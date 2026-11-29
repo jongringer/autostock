@@ -489,7 +489,7 @@ const wonShort = (usdVal) => {
 const usdShort = (v) => {
   const n = Number(v), sign = n > 0 ? "+" : n < 0 ? "−" : "";
   const a = Math.abs(n);
-  return sign + "$" + (a >= 100 ? fmt(a,0) : fmt(a,1));
+  return sign + "$" + (a >= 1000 ? fmt(a,0) : fmt(a,1));
 };
 const signed = (v, d=0) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d);
 const pct = (v, d=2) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d) + "%";
