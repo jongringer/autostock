@@ -230,7 +230,8 @@
   .preview{margin:6px 0 14px;padding:14px;border:1px dashed var(--line2);border-radius:14px;background:#0a0d13}
   .preview .line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(30,35,46,.8);font-size:15px;font-weight:700;color:var(--fg2)}
   .preview .line:last-child{border-bottom:0}
-  .preview .line b{color:var(--fg);font-weight:800;font-size:16px}
+  .preview .line b{color:var(--fg);font-weight:800;font-size:16px;white-space:nowrap}
+  .preview .line span{flex:1 1 auto;min-width:0}
   .preview .line.big b{color:#8fe9c9;font-size:19px}
   .flowlist{max-height:320px;overflow:auto;margin:-4px 0 12px}
   .flowrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -1349,7 +1350,7 @@ function renderAll(){
   const usCash = Number(us.performance.cash_usd||0), krCash = Number(kr.performance.cash_usd||0);
   const totalEq = usEq*FX + krEq;
   $("allEquity").textContent = krw(totalEq);
-  $("allEquityS").textContent = `${usd(usEq)} + ${krw(krEq)} · $${fmt(totalEq/FX,2)}`;
+  $("allEquityS").textContent = `코스피 ${krw(krEq)} + 미국 ${usd(usEq)}`;
   $("allCash").textContent = krw(usCash*FX + krCash);
   $("allCashS").textContent = `미국 ${usd(usCash)} · 코스피 ${krw(krCash)}`;
   $("allUsd").textContent = usd(usEq);
@@ -1465,7 +1466,7 @@ function depositPreview(currency, amount){
     <div class="line"><span>${state.dep.kind === "DEPOSIT" ? "입금액" : "출금액"}</span><b>${m(amount)}</b></div>
     <div class="line"><span>현재 시드</span><b>${m(base)}</b></div>
     <div class="line big"><span>컨펌 후 시드</span><b>${m(after)}</b></div>
-    <div class="line"><span>안전 버퍼 ${isUsd ? "max(15%, $55)" : "max(15%, 100,000원)"}</span><b>${m(sz.buffer)}</b></div>
+    <div class="line"><span>안전 버퍼</span><b>${m(sz.buffer)}</b></div>
     <div class="line"><span>슬롯 한도 (2슬롯)</span><b>${m(sz.slotCap)}</b></div>
     <div class="line"><span>1차 매수금</span><b>${m(sz.entry)}</b></div>
     <div class="line"><span>물타기</span><b>${m(sz.add)}</b></div>
