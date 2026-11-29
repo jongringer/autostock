@@ -477,7 +477,7 @@ const wonShort = (usdVal) => {
   const sign = n > 0 ? "+" : n < 0 ? "−" : "";
   const a = Math.abs(n);
   if (a >= 1e8) return sign + fmt(a/1e8, a/1e8 >= 10 ? 0 : 1) + "억";
-  if (a >= 1e4) return sign + fmt(a/1e4, a/1e4 >= 100 ? 0 : 1).replace(/\.0$/,"") + "만";
+  if (a >= 1e4) return sign + fmt(a/1e4, a/1e4 >= 100 ? 0 : 1) + "만";
   return sign + fmt(a, 0) + "원";
 };
 const signed = (v, d=0) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d);
