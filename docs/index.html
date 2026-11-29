@@ -795,12 +795,20 @@ function drawChart(){
   const yOf = (v)=> padT + innerH - ((v - vmin) / span) * innerH;
   const xOf = (i)=> padL + (data.length === 1 ? innerW/2 : (i/(data.length-1))*innerW);
 
+  // 마지막 점 태그 자리를 먼저 잡아 두고, 겹치는 축 라벨은 건너뛴다
+  const li = data.length-1, lx = xOf(li), ly = yOf(data[li].v);
+  const tag = (data[li].pnl>=0?"+":"−") + (state.currency==="pct"? fmt(Math.abs(data[li].v),2)+"%" : compactMoney(Math.abs(data[li].v), state.currency));
+  ctx.font = "800 12px Pretendard, sans-serif";
+  const tw = ctx.measureText(tag).width + 16;
+  const tx = Math.min(lx + 10, w - tw - 4), ty = clamp(ly-13, padT, h-padB-20);
+
   // 가로 기준선 4개 + 우측 라벨
   ctx.font = "600 11.5px Pretendard, sans-serif"; ctx.textAlign="left";
   for (let k=0;k<=4;k++){
     const v = vmin + (span*k)/4, y = yOf(v);
     ctx.strokeStyle = "rgba(255,255,255,.055)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR+8,y); ctx.stroke();
+    if (Math.abs(y - (ty + 11)) < 15) continue;   // 태그와 겹치는 라벨은 생략
     ctx.fillStyle = "#6d7688";
     const label = state.currency === "pct" ? fmt(v,1)+"%" : compactMoney(v, state.currency);
     ctx.fillText(label, w-padR+12, y+4);
@@ -844,13 +852,8 @@ function drawChart(){
   }
 
   // 마지막 점 + 금액 태그
-  const li = data.length-1, lx = xOf(li), ly = yOf(data[li].v);
   ctx.beginPath(); ctx.arc(lx,ly,4.6,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill();
   ctx.beginPath(); ctx.arc(lx,ly,8.4,0,Math.PI*2); ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.lineWidth=2; ctx.stroke();
-  const tag = (data[li].pnl>=0?"+":"−") + (state.currency==="pct"? fmt(Math.abs(data[li].v),2)+"%" : compactMoney(Math.abs(data[li].v), state.currency));
-  ctx.font = "800 12px Pretendard, sans-serif";
-  const tw = ctx.measureText(tag).width + 16;
-  const tx = Math.min(lx + 10, w - tw - 4), ty = clamp(ly-13, padT, h-padB-20);
   roundRect(ctx, tx, ty, tw, 22, 7);
   ctx.fillStyle = data[li].pnl>=0 ? "#ff5d73" : "#5b8cff"; ctx.fill();
   ctx.fillStyle = "#fff"; ctx.textAlign="center"; ctx.fillText(tag, tx+tw/2, ty+15.5);
