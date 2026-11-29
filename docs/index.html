@@ -973,7 +973,9 @@ function renderPerf(){
   drawChart();
   $("footNote").textContent = state.mode === "live"
     ? `봇 연결 · ${state.market === "kr" ? "코스피" : state.market === "us" ? "미국장" : "통합"} · 입출금 분리 집계`
-    : "시작 전 상태 · 모든 수치 0 · 입금 컨펌을 누르면 시드만 반영됩니다";
+    : (a.net > 0
+        ? "화면 시뮬레이션 · 입금 컨펌한 금액만 시드로 반영했습니다 (실제 돈은 움직이지 않습니다)"
+        : "시작 전 상태 · 모든 수치 0 · 입금 컨펌을 누르면 시드만 반영됩니다");
 }
 function rangeLabel(a){
   if (state.period === "month") return "이번 달";
