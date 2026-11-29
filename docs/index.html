@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>toss자동매매 · 성과판 & 투자상황</title>
-<meta name="description" content="toss자동매매 성과판 & 투자상황 — 미국장 8종목·코스피 10종목 2슬롯 자동매매. 달러/원화 입금 확인과 동적 시드·돌파 80% 사이징 자동 계산.">
-<meta name="theme-color" content="#06080f">
+<title>toss자동매매 · 올인원 콕핏 ( 성과판 & 투자상황 )</title>
+<meta name="description" content="toss자동매매 올인원 콕핏 — 미국장 8종목·코스피 10종목 2슬롯 자동매매. 달러/원화 원탭 입금 확인과 동적 시드·돌파 80% 사이징.">
+<meta name="theme-color" content="#05070e">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -17,717 +17,762 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
-    --bg:#05070e; --bg2:#090c15;
-    --card:rgba(17,22,34,.82); --card2:rgba(22,28,43,.88); --card3:rgba(28,35,54,.92);
-    --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.13); --line-glow:rgba(91,140,255,.32);
-    --fg:#f8faff; --fg2:#cfd7e6; --muted:#8c96ab; --muted2:#687287;
-    --red:#ff526a; --red2:#ff334f; --redsoft:#ffd7dd;
-    --blue:#4e86ff; --green:#2ee5a8; --amber:#ffc44d; --violet:#b98eff;
-    --radius:22px; --radius-sm:15px;
-    --shadow:0 18px 46px -14px rgba(0,0,0,.62), inset 0 1px 0 0 rgba(255,255,255,.08);
-    --shadow-sm:0 10px 26px -10px rgba(0,0,0,.48), inset 0 1px 0 0 rgba(255,255,255,.06);
+    --bg:#04060c; --bg2:#080c17;
+    --card:rgba(16,22,36,.84); --card2:rgba(21,29,47,.88); --card3:rgba(28,38,60,.92);
+    --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.14);
+    --fg:#f8faff; --fg2:#d1d9e8; --muted:#8c97ad; --muted2:#647087;
+    --red:#ff4f69; --red2:#ff2e4c;
+    --blue:#4d88ff; --green:#26e6a6; --amber:#ffc44d; --violet:#b88cff;
+    --radius:24px; --radius-md:18px; --radius-sm:13px;
+    --shadow:0 22px 54px -16px rgba(0,0,0,.68), inset 0 1px 0 0 rgba(255,255,255,.10);
+    --shadow-sm:0 12px 28px -10px rgba(0,0,0,.52), inset 0 1px 0 0 rgba(255,255,255,.07);
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(78,134,255,.18)}
-  html,body{margin:0;padding:0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(77,136,255,.16)}
+  html,body{margin:0;padding:0;scroll-behavior:smooth}
   body{
     background:
-      radial-gradient(1050px 580px at 8% -12%, rgba(255,82,106,.13) 0%, rgba(5,7,14,0) 62%),
-      radial-gradient(920px 540px at 94% -8%, rgba(78,134,255,.13) 0%, rgba(5,7,14,0) 64%),
-      radial-gradient(760px 500px at 50% 106%, rgba(46,229,168,.06) 0%, rgba(5,7,14,0) 68%),
+      radial-gradient(1100px 600px at 8% -10%, rgba(255,79,105,.14) 0%, rgba(4,6,12,0) 60%),
+      radial-gradient(960px 560px at 95% -5%, rgba(77,136,255,.14) 0%, rgba(4,6,12,0) 62%),
+      radial-gradient(800px 520px at 50% 108%, rgba(38,230,166,.07) 0%, rgba(4,6,12,0) 68%),
       var(--bg);
     background-attachment:fixed;
     color:var(--fg);
     font-family:Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
-    font-size:16.5px;line-height:1.52;-webkit-text-size-adjust:100%;
-    padding-bottom:calc(48px + env(safe-area-inset-bottom, 0px));
+    font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%;
+    padding-bottom:calc(56px + env(safe-area-inset-bottom, 0px));
     font-variant-numeric:tabular-nums;
-    letter-spacing:-.012em;
+    letter-spacing:-.014em;
   }
-  .wrap{max-width:1200px;margin:0 auto;padding:0 clamp(14px,2.8vw,28px)}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 clamp(14px,2.8vw,28px)}
 
-  /* ---------- 상단 프리미엄 헤더 ---------- */
+  /* ==================== 1. 상단 콕핏 헤더 & 스티키 마켓 도크 ==================== */
   header.top{
-    display:flex;align-items:center;justify-content:space-between;gap:14px;
-    padding:calc(18px + env(safe-area-inset-top, 0px)) 0 12px;flex-wrap:wrap;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:calc(16px + env(safe-area-inset-top, 0px)) 0 10px;flex-wrap:wrap;
   }
-  .brand{display:flex;align-items:center;gap:14px;min-width:0}
+  .brand{display:flex;align-items:center;gap:13px;min-width:0}
   .logo{
-    width:50px;height:50px;border-radius:16px;flex:0 0 auto;position:relative;
-    background:conic-gradient(from 210deg,#ff6a53,#ff4275 28%,#b95eff 55%,#4485ff 80%,#ff6a53);
+    width:46px;height:46px;border-radius:15px;flex:0 0 auto;position:relative;
+    background:conic-gradient(from 210deg,#ff6a53,#ff3d72 28%,#b95eff 55%,#4485ff 80%,#ff6a53);
     display:grid;place-items:center;
-    box-shadow:0 12px 28px -6px rgba(255,66,117,.38), inset 0 1px 1px rgba(255,255,255,.35);
+    box-shadow:0 12px 26px -6px rgba(255,61,114,.42), inset 0 1px 1px rgba(255,255,255,.38);
   }
   .logo::after{
-    content:"";position:absolute;inset:2px;border-radius:14px;
-    background:linear-gradient(145deg,rgba(20,25,38,.45),rgba(10,13,22,.15));pointer-events:none;
+    content:"";position:absolute;inset:2px;border-radius:13px;
+    background:linear-gradient(145deg,rgba(18,23,36,.42),rgba(8,11,18,.12));pointer-events:none;
   }
-  .logo svg{width:26px;height:26px;position:relative;z-index:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
-  .brand h1{margin:0;font-size:clamp(25px,4.6vw,33px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+  .logo svg{width:24px;height:24px;position:relative;z-index:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+  .brand-title{display:flex;flex-direction:column}
   .brand .eyebrow{
     display:inline-flex;align-items:center;gap:6px;
-    color:#a7b4cc;font-size:12.5px;font-weight:800;letter-spacing:.05em;margin-bottom:3px;text-transform:uppercase;
+    color:#9fb0cc;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
   }
   .brand .eyebrow::before{
-    content:"";width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#ff526a,#4e86ff);
+    content:"";width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#ff4f69,#4d88ff);
   }
-  .head-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .brand h1{margin:1px 0 0;font-size:clamp(21px,3.8vw,27px);font-weight:900;letter-spacing:-.03em;line-height:1.12}
+  .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .live{
-    display:inline-flex;align-items:center;gap:8px;
-    border:1px solid var(--line2);background:rgba(18,23,36,.85);backdrop-filter:blur(12px);
-    border-radius:999px;padding:6px 14px;font-size:13px;color:var(--fg2);font-weight:700;
-    box-shadow:var(--shadow-sm);
+    display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+    border:1px solid var(--line2);background:rgba(16,22,36,.88);backdrop-filter:blur(12px);
+    border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--fg2);font-weight:800;
+    box-shadow:var(--shadow-sm);transition:border-color .15s ease;
   }
+  .live:hover{border-color:rgba(255,255,255,.28)}
   .live .dot{
     width:8px;height:8px;border-radius:50%;background:var(--green);
-    box-shadow:0 0 0 4px rgba(46,229,168,.18), 0 0 12px rgba(46,229,168,.6);
+    box-shadow:0 0 0 4px rgba(38,230,166,.18), 0 0 12px rgba(38,230,166,.65);
     animation:pulseDot 2.2s infinite ease-in-out;
   }
-  .live.offline .dot{background:var(--muted);box-shadow:0 0 0 4px rgba(140,150,171,.12);animation:none}
-  @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.78}}
+  .live.offline .dot{background:var(--muted);box-shadow:0 0 0 4px rgba(140,151,173,.12);animation:none}
+  @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.2);opacity:.75}}
   .clock{
-    font-size:clamp(28px,5.2vw,42px);font-weight:800;letter-spacing:-.025em;line-height:1;
-    background:linear-gradient(180deg,#ffffff 30%,#b8c4dc 100%);
+    font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:-.025em;line-height:1;
+    background:linear-gradient(180deg,#ffffff 35%,#b2c0da 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .dateline{
-    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-    padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:8px;
-  }
-  .dateline .d{font-size:clamp(18px,3.2vw,23px);font-weight:800;letter-spacing:-.02em}
-  .dateline .y{color:var(--muted);font-weight:700;font-size:14.5px}
-  .chip{
-    display:inline-flex;align-items:center;gap:7px;
-    border:1px solid var(--line2);background:var(--card2);
-    border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;color:var(--fg2);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
-  }
-  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
-  .chip.open{color:#9effdd;border-color:rgba(46,229,168,.38);background:linear-gradient(135deg,rgba(16,64,49,.82),rgba(11,42,33,.9))}
-  .chip.open .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
-  .chip.pre{color:#ffe4a8;border-color:rgba(255,196,77,.38);background:linear-gradient(135deg,rgba(66,49,14,.82),rgba(40,30,10,.9))}
-  .chip.pre .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
-  .etline{color:var(--muted);font-size:13px;font-weight:600;margin-left:auto}
 
-  /* ---------- 탭·시장 전환 (글래스 도크) ---------- */
-  nav.tabs{
-    position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;
-    padding:10px 0;margin-bottom:6px;
-    background:linear-gradient(180deg,rgba(5,7,14,.92) 0%,rgba(5,7,14,.78) 100%);
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);flex-wrap:wrap;
+  /* 날짜 & 장 상태 바 */
+  .status-strip{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:4px 0 12px;border-bottom:1px solid var(--line);font-size:13px;
   }
-  .segtab{
+  .dateline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dateline .d{font-weight:800;color:var(--fg)}
+  .dateline .y{color:var(--muted);font-weight:700}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--line2);background:var(--card2);
+    border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;color:var(--fg2);
+  }
+  .chip .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+  .chip.open{color:#9effdd;border-color:rgba(38,230,166,.4);background:rgba(13,54,41,.85)}
+  .chip.open .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .chip.pre{color:#ffe4a8;border-color:rgba(255,196,77,.4);background:rgba(58,43,12,.85)}
+  .chip.pre .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .etline{color:var(--muted);font-size:12px;font-weight:700}
+
+  /* 스티키 네비게이션 + 마켓 도크 */
+  nav.cockpit-bar{
+    position:sticky;top:0;z-index:40;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    padding:10px 0;margin-bottom:8px;
+    background:linear-gradient(180deg,rgba(4,6,12,.94) 0%,rgba(4,6,12,.82) 100%);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+  .marketbar{
     display:inline-flex;gap:4px;padding:4px;
-    border:1px solid var(--line2);background:rgba(13,17,27,.88);
-    border-radius:999px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45);
+    border:1px solid var(--line2);background:rgba(12,16,26,.92);
+    border-radius:16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5);
+  }
+  .mkt{
+    border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:800;
+    padding:8px 16px;border-radius:12px;cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:6px;transition:all .18s cubic-bezier(.2,.8,.2,1);
+  }
+  .mkt:hover{color:var(--fg)}
+  .mkt.on{
+    background:linear-gradient(135deg,#2b3c63 0%,#1b2640 100%);
+    color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  .mkt small{font-size:11px;font-weight:700;color:#9eb5e8;display:none}
+  @media (min-width:640px){ .mkt small{display:inline} }
+
+  .segtab{
+    display:inline-flex;gap:3px;padding:3px;
+    border:1px solid var(--line2);background:rgba(12,16,26,.88);border-radius:999px;
   }
   .segtab button{
     border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;
-    font-size:15px;padding:9px 20px;border-radius:999px;cursor:pointer;white-space:nowrap;
-    transition:all .18s cubic-bezier(.2,.8,.2,1);
+    font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
   }
-  .segtab button:hover{color:var(--fg)}
   .segtab button.on{
-    background:linear-gradient(135deg,#2a354d 0%,#1c2436 100%);
-    color:#fff;
-    box-shadow:0 4px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14);
+    background:linear-gradient(135deg,#2a354d,#1c2436);color:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12);
   }
-  .segtab.mini{padding:3px}
-  .segtab.mini button{padding:4px 11px;font-size:12.5px;font-weight:800}
-  .spacer{flex:1}
+  .segtab.mini button{padding:3px 10px;font-size:12px}
   .install{
-    border:1px solid rgba(78,134,255,.4);
-    background:linear-gradient(135deg,rgba(35,58,112,.85),rgba(23,37,74,.9));
-    color:#dbe7ff;font:inherit;font-size:13.5px;font-weight:800;
-    padding:9px 15px;border-radius:999px;cursor:pointer;
-    box-shadow:0 6px 18px rgba(78,134,255,.22);transition:transform .15s ease,filter .15s ease;
+    border:1px solid rgba(77,136,255,.45);
+    background:linear-gradient(135deg,rgba(35,58,112,.88),rgba(23,37,74,.94));
+    color:#dbe7ff;font:inherit;font-size:12.5px;font-weight:800;
+    padding:7px 13px;border-radius:999px;cursor:pointer;
   }
-  .install:hover{filter:brightness(1.12)}
   .install[hidden]{display:none}
-  .marketbar{display:flex;align-items:center;gap:9px;padding:4px 0 14px;flex-wrap:wrap}
-  .marketbar .lbl{color:var(--muted);font-size:13px;font-weight:800;letter-spacing:.03em;margin-right:2px;text-transform:uppercase}
-  .mkt{
-    border:1px solid var(--line2);background:var(--card);backdrop-filter:blur(12px);
-    color:var(--fg2);font:inherit;font-size:14.5px;font-weight:800;
-    padding:10px 18px;border-radius:16px;cursor:pointer;white-space:nowrap;min-height:48px;
-    transition:all .18s cubic-bezier(.2,.8,.2,1);box-shadow:var(--shadow-sm);
-    display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;
-  }
-  .mkt:hover{border-color:rgba(255,255,255,.22);transform:translateY(-1px)}
-  .mkt.on{
-    background:linear-gradient(135deg,rgba(45,67,115,.92) 0%,rgba(24,35,62,.96) 100%);
-    border-color:rgba(104,152,255,.55);color:#fff;
-    box-shadow:0 10px 26px -8px rgba(78,134,255,.38), inset 0 1px 0 rgba(255,255,255,.18);
-  }
-  .mkt small{display:block;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.01em;margin-top:1px}
-  .mkt.on small{color:#a8c3ff}
 
-  /* ---------- 글래스모피즘 카드 공통 ---------- */
+  /* 숨겨진 봇 연결 설정 드로어 */
+  .conn-drawer{
+    margin-bottom:12px;padding:13px 16px;border-radius:18px;
+    background:rgba(15,21,35,.94);border:1px solid rgba(77,136,255,.32);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    box-shadow:var(--shadow-sm);
+  }
+  .conn-drawer[hidden]{display:none}
+  .cstat{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px}
+  .cstat .dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+  .cstat.live .dot{background:var(--green)}
+  .cstat small{color:var(--muted);font-weight:600;font-size:12px}
+  .connform{display:flex;gap:7px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+  .connform input{
+    background:rgba(7,10,18,.9);border:1px solid var(--line2);color:var(--fg);
+    font:inherit;font-size:13px;padding:7px 11px;border-radius:10px;min-width:130px;
+  }
+  .connform input#botUrl{min-width:210px}
+
+  /* ==================== 2. 프리미엄 웰스 히어로 슈퍼 카드 ==================== */
   .card{
-    background:linear-gradient(165deg,rgba(22,28,44,.86) 0%,rgba(13,17,27,.92) 100%);
+    background:linear-gradient(165deg,rgba(20,27,44,.86) 0%,rgba(11,15,25,.94) 100%);
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    padding:clamp(16px,2.4vw,24px);
-    box-shadow:var(--shadow);
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:clamp(16px,2.4vw,24px);box-shadow:var(--shadow);
     position:relative;overflow:hidden;
-    transition:border-color .2s ease, transform .2s ease;
   }
   .card::before{
     content:"";position:absolute;inset:0 0 auto 0;height:1px;
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent);pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);pointer-events:none;
   }
-  .card.flat{background:rgba(15,19,30,.78)}
-  .label{color:var(--muted);font-size:13.5px;font-weight:800;letter-spacing:.01em;display:inline-flex;align-items:center;gap:6px}
-  .h2{font-size:15.5px;font-weight:800;color:var(--fg);margin:0 0 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .muted{color:var(--muted)}
-  .up{color:var(--red)} .down{color:var(--blue)}
-  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-
-  /* ---------- 기간 필터 ---------- */
-  .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 14px}
-  .flabel{color:var(--muted);font-size:13.5px;font-weight:800;margin-right:2px}
-  .pill{
-    border:1px solid var(--line2);background:rgba(16,21,33,.85);color:var(--fg2);
-    font:inherit;font-size:14px;font-weight:700;padding:8px 15px;border-radius:12px;cursor:pointer;white-space:nowrap;
-    transition:all .16s ease;
-  }
-  .pill:hover{border-color:rgba(255,255,255,.24);color:#fff}
-  .pill.on{
-    background:linear-gradient(135deg,#2c364f,#1c2336);color:#fff;
-    border-color:rgba(120,155,255,.45);box-shadow:0 4px 14px rgba(0,0,0,.35);
-  }
-  input[type=date].pill{color-scheme:dark}
-
-  /* ---------- 히어로 (출퇴근 앱 스타일 대시보드 카드) ---------- */
-  .hero{display:grid;grid-template-columns:1.68fr 1fr;gap:14px;margin-bottom:14px}
-  .hero-main{
-    display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:248px;
+  .wealth-card{
     background:
-      radial-gradient(520px 260px at 0% 0%, rgba(255,82,106,.11), transparent 70%),
-      radial-gradient(440px 240px at 100% 100%, rgba(78,134,255,.10), transparent 70%),
-      linear-gradient(165deg,rgba(24,31,49,.92) 0%,rgba(13,17,28,.96) 100%);
-    border-color:rgba(255,255,255,.11);
+      radial-gradient(640px 300px at 0% 0%, rgba(255,79,105,.13), transparent 70%),
+      radial-gradient(560px 280px at 100% 100%, rgba(77,136,255,.13), transparent 70%),
+      linear-gradient(165deg,rgba(22,30,49,.94) 0%,rgba(11,15,26,.97) 100%);
+    border-color:rgba(255,255,255,.12);
+    margin-bottom:14px;
   }
-  .hero-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .range{
-    color:var(--fg2);font-size:12.5px;font-weight:700;
-    background:rgba(255,255,255,.05);border:1px solid var(--line);
-    padding:4px 10px;border-radius:999px;
+  .wealth-top{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding-bottom:12px;border-bottom:1px solid var(--line);
   }
-  .amount-line{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0}
+  .filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pill{
+    border:1px solid var(--line2);background:rgba(14,19,31,.85);color:var(--fg2);
+    font:inherit;font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    transition:all .15s ease;
+  }
+  .pill:hover{border-color:rgba(255,255,255,.25);color:#fff}
+  .pill.on{
+    background:linear-gradient(135deg,#2e3b59,#1d253a);color:#fff;
+    border-color:rgba(120,158,255,.5);
+  }
+  input[type=date].pill{color-scheme:dark;padding:4px 10px;font-size:12px}
+
+  .wealth-grid{
+    display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:center;
+    padding:16px 0 14px;
+  }
+  .label{color:var(--muted);font-size:12.5px;font-weight:800;letter-spacing:.02em;display:inline-flex;align-items:center;gap:6px}
+  .amount-line{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0}
   .big{
-    font-size:clamp(38px,7vw,64px);font-weight:900;letter-spacing:-.04em;line-height:1.04;
-    background:linear-gradient(180deg,#ff94a4 0%,#ff3b58 75%);
+    font-size:clamp(36px,6.4vw,56px);font-weight:900;letter-spacing:-.04em;line-height:1.04;
+    background:linear-gradient(180deg,#ff94a5 0%,#ff3553 78%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 6px 22px rgba(255,59,88,.22));
+    filter:drop-shadow(0 6px 24px rgba(255,53,83,.24));
   }
   .big.blue{
-    background:linear-gradient(180deg,#a6c4ff 0%,#3f72ff 75%);
+    background:linear-gradient(180deg,#a6c4ff 0%,#3d70ff 78%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 6px 22px rgba(63,114,255,.22));
+    filter:drop-shadow(0 6px 24px rgba(61,112,255,.24));
   }
   .big.norm{background:none;color:var(--fg);-webkit-text-fill-color:var(--fg);filter:none}
   .pct{
-    display:inline-flex;align-items:center;border-radius:13px;padding:7px 14px;
-    font-size:clamp(16px,2.4vw,20px);font-weight:800;
-    background:rgba(255,59,85,.14);color:#ff93a2;border:1px solid rgba(255,59,85,.32);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+    display:inline-flex;align-items:center;border-radius:11px;padding:5px 11px;
+    font-size:clamp(14.5px,2vw,18px);font-weight:800;
+    background:rgba(255,53,83,.15);color:#ff94a4;border:1px solid rgba(255,53,83,.34);
   }
-  .pct.blue{background:rgba(63,109,255,.14);color:#a3c0ff;border-color:rgba(63,109,255,.32)}
-  .pct.norm{background:rgba(138,147,166,.12);color:var(--fg2);border-color:var(--line2)}
-  .meta-line{color:var(--fg2);font-size:14.5px;font-weight:700;letter-spacing:0}
-  .chips{
-    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-    margin-top:8px;padding-top:13px;border-top:1px solid var(--line);
-  }
-  .kchip{
-    border:1px solid rgba(78,134,255,.35);
-    background:linear-gradient(135deg,rgba(45,72,135,.35),rgba(25,40,78,.45));
-    border-radius:10px;padding:5px 11px;font-size:12.5px;font-weight:800;color:#b8d0ff;
-  }
-  .kline{color:var(--fg2);font-size:13.5px;font-weight:600}
-  .side{display:grid;grid-template-rows:auto 1fr;gap:14px}
-  .seed .seedval,.withdraw .seedval{
-    font-size:clamp(25px,4.2vw,32px);font-weight:900;letter-spacing:-.025em;margin:5px 0 3px;line-height:1.1;
-  }
-  .asof{color:var(--muted);font-size:12.5px;font-weight:600}
-  .btnrow{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
-  .btn{
-    border:1px solid var(--line2);background:rgba(28,36,54,.85);color:var(--fg2);
-    font:inherit;font-size:13.5px;font-weight:800;padding:8px 13px;border-radius:11px;
-    cursor:pointer;white-space:nowrap;transition:all .16s ease;
-  }
-  .btn:hover{border-color:rgba(255,255,255,.28);color:#fff;transform:translateY(-1px)}
-  .btn:active{transform:translateY(0)}
-  .btn.primary{
-    background:linear-gradient(135deg,#ff5d73,#e62e49);
-    border-color:rgba(255,120,138,.6);color:#fff;
-    box-shadow:0 8px 20px -6px rgba(255,59,85,.45);
-  }
-  .btn.blue{
-    background:linear-gradient(135deg,#528bff,#3366e6);
-    border-color:rgba(120,166,255,.55);color:#fff;
-    box-shadow:0 8px 20px -6px rgba(78,134,255,.45);
-  }
+  .pct.blue{background:rgba(61,112,255,.15);color:#a3c0ff;border-color:rgba(61,112,255,.34)}
+  .pct.norm{background:rgba(140,151,173,.12);color:var(--fg2);border-color:var(--line2)}
+  .meta-line{color:var(--fg2);font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .range{color:var(--muted);font-size:12px;font-weight:700}
 
-  /* ---------- 입금 확인 버튼 (출퇴근 펀치 버튼 감성) ---------- */
-  .confirmrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+  /* 우측 시드 & 액션 블록 */
+  .seed-box{
+    background:rgba(10,14,24,.58);border:1px solid var(--line2);border-radius:18px;
+    padding:14px 16px;display:flex;flex-direction:column;gap:8px;
+  }
+  .seed-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .seedval{font-size:clamp(24px,3.6vw,31px);font-weight:900;letter-spacing:-.025em;line-height:1.1}
+  .asof{color:var(--muted);font-size:12px;font-weight:600}
+  .badge{
+    display:inline-flex;align-items:center;border-radius:7px;padding:2px 8px;
+    font-size:11px;font-weight:800;background:rgba(255,255,255,.07);color:var(--fg2);border:1px solid var(--line2);
+  }
+  .confirmrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
   .cbtn{
-    display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;border-radius:15px;
-    font:inherit;font-size:15px;font-weight:800;cursor:pointer;border:1px solid;line-height:1.18;text-align:left;
-    padding:10px 13px;transition:all .18s cubic-bezier(.2,.8,.2,1);
-    box-shadow:0 10px 24px -8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18);
+    display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:13px;
+    font:inherit;font-size:13.8px;font-weight:800;cursor:pointer;border:1px solid;line-height:1.15;text-align:left;
+    padding:7px 11px;transition:all .18s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 8px 20px -8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18);
   }
   .cbtn b{
-    font-size:19px;width:34px;height:34px;border-radius:10px;
-    display:grid;place-items:center;background:rgba(0,0,0,.22);flex:0 0 auto;
+    font-size:16px;width:28px;height:28px;border-radius:8px;
+    display:grid;place-items:center;background:rgba(0,0,0,.24);flex:0 0 auto;
   }
-  .cbtn.usd{
-    background:linear-gradient(145deg,#157356 0%,#0c4937 100%);
-    border-color:rgba(58,212,160,.45);color:#e3fff3;
-  }
-  .cbtn.krw{
-    background:linear-gradient(145deg,#43489c 0%,#282c69 100%);
-    border-color:rgba(130,140,248,.48);color:#eef0ff;
-  }
+  .cbtn.usd{background:linear-gradient(145deg,#147557 0%,#0b4735 100%);border-color:rgba(38,230,166,.45);color:#e3fff3}
+  .cbtn.krw{background:linear-gradient(145deg,#43489e 0%,#262a66 100%);border-color:rgba(130,140,248,.48);color:#eef0ff}
   .cbtn:hover{transform:translateY(-1.5px);filter:brightness(1.08)}
   .cbtn:active{transform:translateY(1px)}
 
-  /* ---------- 요약 3열 ---------- */
-  .sum-card{padding:clamp(15px,2vw,22px)}
-  .sum-card .big2{font-size:clamp(26px,4.4vw,34px);font-weight:900;letter-spacing:-.025em;line-height:1.15;margin:7px 0 3px}
-  .sum-card .p{font-size:15px;font-weight:800;margin-bottom:10px}
-  .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.07);display:flex;overflow:hidden;margin:10px 0 9px}
+  /* 3단 미니 필 (오늘 / 이번 주 / 이번 달) */
+  .buckets-strip{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+    padding-top:12px;border-top:1px solid var(--line);
+  }
+  .b-pill{
+    background:rgba(13,18,30,.72);border:1px solid var(--line);border-radius:15px;
+    padding:11px 14px;display:flex;flex-direction:column;gap:3px;
+  }
+  .b-pill .b-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .b-pill .b-val{font-size:clamp(17px,2.6vw,22px);font-weight:900;letter-spacing:-.02em}
+  .b-pill .b-sub{font-size:11.8px;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;gap:6px}
+  .b-pill .b-sub b{color:var(--fg2)}
+  .bar{height:4px;border-radius:99px;background:rgba(255,255,255,.07);display:flex;overflow:hidden;margin:3px 0 1px}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff4d67,#ff8fa0);border-radius:99px}
-  .bar i.blue{background:linear-gradient(90deg,#3f6dff,#7ba1ff)}
-  .barfoot{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;font-weight:700}
-  .barfoot b{color:var(--fg2);font-weight:800}
 
-  /* ---------- 리스크 3열 ---------- */
-  .mdds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
-  .mddv{font-size:clamp(26px,4.2vw,33px);font-weight:900;color:#82a8ff;letter-spacing:-.025em;line-height:1.1}
-  .mddsub{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:3px}
-  .spark{width:100%;height:64px;display:block;margin-top:4px}
-  .rank{display:flex;flex-direction:column;gap:10px}
-  .rrow{
-    display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;
-    padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.04);
+  /* 웰스 카드 하단: 투트랙 시드 배분 요약 띠 */
+  .sizing-ribbon{
+    margin-top:12px;padding:10px 14px;border-radius:13px;
+    background:linear-gradient(90deg,rgba(40,62,115,.28),rgba(20,30,56,.38));
+    border:1px solid rgba(77,136,255,.24);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    font-size:12.8px;
   }
-  .rno{
-    width:24px;height:24px;border-radius:8px;
-    background:linear-gradient(135deg,#252e42,#181f2e);color:var(--fg2);
-    font-size:12px;font-weight:900;display:grid;place-items:center;
+  .kchip{
+    border:1px solid rgba(77,136,255,.4);background:rgba(45,72,135,.4);
+    border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:800;color:#bfd5ff;
   }
-  .rname{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rsub{color:var(--muted);font-size:12px;font-weight:600}
-  .rval{font-size:15.5px;font-weight:800;text-align:right;white-space:nowrap}
-  .empty{color:var(--muted);font-size:14px;font-weight:600;padding:8px 0}
+  .kline{color:var(--fg2);font-weight:700;flex:1}
 
-  /* ---------- 그래프 ---------- */
-  .graph{margin-top:14px;padding-bottom:14px}
-  .chartwrap{position:relative;margin-top:8px}
-  #chart{width:100%;height:300px;display:block;touch-action:pan-y}
-  .tip{
-    position:absolute;pointer-events:none;
-    background:rgba(15,20,32,.95);backdrop-filter:blur(10px);
-    border:1px solid var(--line2);border-radius:12px;padding:8px 12px;
-    font-size:13px;font-weight:800;color:var(--fg);opacity:0;
-    transform:translate(-50%,-118%);white-space:nowrap;
-    box-shadow:0 12px 28px rgba(0,0,0,.55);transition:opacity .12s ease;
+  .btn{
+    border:1px solid var(--line2);background:rgba(28,36,54,.85);color:var(--fg2);
+    font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:9px;
+    cursor:pointer;white-space:nowrap;transition:all .15s ease;
   }
-  .tip small{display:block;color:var(--muted);font-weight:700;font-size:11.5px;margin-bottom:1px}
+  .btn.xs{padding:3px 8px;font-size:11.5px;border-radius:7px;background:rgba(255,255,255,.05)}
+  .btn:hover{border-color:rgba(255,255,255,.28);color:#fff}
+  .btn.primary{background:linear-gradient(135deg,#ff5d73,#e62e49);border-color:rgba(255,120,138,.6);color:#fff}
+  .btn.blue{background:linear-gradient(135deg,#528bff,#3366e6);border-color:rgba(120,166,255,.55);color:#fff}
 
-  /* ---------- 투자상황 ---------- */
-  .connect{
-    display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;
-    background:linear-gradient(135deg,rgba(22,30,48,.9),rgba(14,19,31,.94));
-  }
-  .cstat{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
-  .cstat .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(255,196,77,.15)}
-  .cstat.live .dot{background:var(--green);box-shadow:0 0 0 4px rgba(46,229,168,.18)}
-  .cstat small{color:var(--muted);font-weight:600;font-size:13px}
-  .connform{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-  .connform input{
-    background:rgba(8,11,19,.85);border:1px solid var(--line2);color:var(--fg);
-    font:inherit;font-size:14px;padding:9px 13px;border-radius:11px;min-width:150px;
-    transition:border-color .15s ease;
-  }
-  .connform input:focus{outline:none;border-color:var(--blue)}
-  .connform input#botUrl{min-width:230px}
-  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
-  .kpi .v{font-size:clamp(22px,3.4vw,29px);font-weight:900;letter-spacing:-.025em;margin-top:5px;line-height:1.15}
-  .kpi .s{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:4px}
-  .formula{
-    margin-top:10px;padding:14px 16px;
-    border:1px solid rgba(78,134,255,.22);border-radius:15px;
-    background:linear-gradient(135deg,rgba(14,20,34,.85),rgba(10,14,24,.92));
-    color:var(--fg2);font-size:13.8px;font-weight:600;line-height:1.78;
-  }
-  .formula b{color:#ff9eab;font-weight:800}
-  .formula b.brk{color:#8be9fd}
-  .calc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-  .calc input{
-    background:rgba(8,11,19,.9);border:1px solid var(--line2);color:var(--fg);
-    font:inherit;font-size:15px;font-weight:800;padding:10px 14px;border-radius:11px;width:190px;
-  }
-  .calc input:focus{outline:none;border-color:var(--blue)}
-  .calcout{color:var(--fg2);font-size:14px;font-weight:700}
-  .exrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .exbtn{
-    border:1px solid var(--line2);background:var(--card2);color:var(--fg2);
-    font:inherit;font-size:13.5px;font-weight:800;padding:8px 13px;border-radius:11px;cursor:pointer;
-    transition:all .15s ease;
-  }
-  .exbtn:hover{border-color:rgba(255,255,255,.25);color:#fff}
+  .up{color:var(--red)} .down{color:var(--blue)} .muted{color:var(--muted)}
 
-  /* ---------- 슬롯 카드 ---------- */
-  .slots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-  .slot{position:relative;overflow:hidden}
-  .slot .num{
-    position:absolute;right:16px;top:10px;
-    color:rgba(255,255,255,.05);font-size:56px;font-weight:900;line-height:1;pointer-events:none;
+  /* ==================== 3. 라이브 타겟 게이지 슬롯 & 계좌 KPI ==================== */
+  .sec-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    margin:18px 0 10px;
   }
-  .slot .head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-  .sym{font-size:22px;font-weight:900;letter-spacing:-.01em}
-  .sym small{display:block;font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:0}
+  .sec-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900}
+  .sec-title .flag{font-size:19px}
+  .sec-title .sub{color:var(--muted);font-size:12.5px;font-weight:700}
+
+  /* 컴팩트 4대 KPI 리본 */
+  .kpis{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px;
+  }
+  .kpi{
+    padding:12px 15px;border-radius:18px;
+    background:rgba(16,22,36,.78);border:1px solid var(--line);
+  }
+  .kpi .v{font-size:clamp(18px,2.6vw,23px);font-weight:900;letter-spacing:-.02em;margin-top:2px}
+  .kpi .s{color:var(--muted);font-size:11.5px;font-weight:600;margin-top:2px}
+
+  /* 스마트 슬롯 (보유 중: 라이브 타겟 게이지 / 빈 슬롯: 슬림 스캔 배너) */
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .slot{position:relative;overflow:hidden;border-radius:20px}
+  .slot.empty-slot{
+    padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    background:linear-gradient(135deg,rgba(15,21,34,.75),rgba(11,15,25,.85));
+    border:1px dashed rgba(255,255,255,.14);box-shadow:var(--shadow-sm);
+  }
+  .scan-left{display:flex;align-items:center;gap:11px}
+  .radar-dot{
+    width:10px;height:10px;border-radius:50%;background:var(--blue);
+    box-shadow:0 0 0 5px rgba(77,136,255,.16);animation:pulseDot 2s infinite;flex:0 0 auto;
+  }
+  .scan-title{font-size:14.5px;font-weight:900;color:var(--fg)}
+  .scan-sub{font-size:12px;color:var(--muted);font-weight:700;margin-top:1px}
+  .scan-sub b{color:var(--fg2);font-weight:800}
+
+  .slot.active-slot{
+    padding:16px 18px;
+    background:linear-gradient(165deg,rgba(24,33,54,.92),rgba(13,18,30,.96));
+    border:1px solid rgba(104,152,255,.35);
+  }
+  .slot .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .sym{font-size:19px;font-weight:900;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
+  .sym small{font-size:12.5px;color:var(--muted);font-weight:700}
   .tag{
-    border-radius:9px;padding:4px 9px;font-size:12px;font-weight:800;
-    background:rgba(46,229,168,.13);color:#8ef4d0;border:1px solid rgba(46,229,168,.28);
+    border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:800;
+    background:rgba(38,230,166,.14);color:#8ef4d0;border:1px solid rgba(38,230,166,.3);
   }
-  .tag.dim{background:rgba(255,255,255,.05);color:var(--muted);border-color:var(--line2)}
-  .tag.red{background:rgba(255,82,106,.14);color:#ff9baa;border-color:rgba(255,82,106,.3)}
-  .tag.brk{background:rgba(185,142,255,.15);color:#d7bfff;border-color:rgba(185,142,255,.35)}
-  .tag.pull{background:rgba(78,134,255,.14);color:#a8c5ff;border-color:rgba(78,134,255,.32)}
-  .slot .row{
-    display:flex;justify-content:space-between;gap:10px;padding:6px 0;
-    font-size:14px;font-weight:600;color:var(--fg2);border-bottom:1px solid rgba(255,255,255,.055);
-  }
-  .slot .row:last-of-type{border-bottom:0}
-  .slot .row b{font-weight:800;color:var(--fg)}
-  .track{height:8px;border-radius:99px;background:rgba(255,255,255,.07);margin:12px 0 6px;position:relative;overflow:hidden}
-  .track i{position:absolute;left:50%;top:0;bottom:0;background:linear-gradient(90deg,#ff4d67,#ff8fa0);transform-origin:left;border-radius:99px}
-  .track i.neg{background:linear-gradient(270deg,#3f6dff,#7ba1ff)}
-  .targets{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:700}
+  .tag.dim{background:rgba(255,255,255,.06);color:var(--muted);border-color:var(--line2)}
+  .tag.red{background:rgba(255,79,105,.15);color:#ff9baa;border-color:rgba(255,79,105,.32)}
+  .tag.brk{background:rgba(184,140,255,.16);color:#dfcaff;border-color:rgba(184,140,255,.38)}
+  .tag.pull{background:rgba(77,136,255,.15);color:#a8c5ff;border-color:rgba(77,136,255,.34)}
 
-  /* ---------- 종목 유니버스 카드 ---------- */
-  .uni{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+  /* 라이브 타겟 게이지 바 (손절 ◀── 평단 ── +3%트레일링 ──▶ 익절) */
+  .gauge-box{
+    margin:10px 0 8px;padding:11px 13px;border-radius:14px;
+    background:rgba(8,11,19,.72);border:1px solid var(--line);
+  }
+  .gauge-labels{
+    display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;margin-bottom:7px;
+  }
+  .gauge-track{
+    position:relative;height:9px;border-radius:99px;
+    background:linear-gradient(90deg,rgba(77,136,255,.35) 0%,rgba(255,255,255,.12) 42%,rgba(38,230,166,.28) 68%,rgba(255,79,105,.45) 100%);
+  }
+  .gauge-mark{
+    position:absolute;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.35);
+  }
+  .gauge-mark.trail{background:var(--green);box-shadow:0 0 6px var(--green)}
+  .gauge-dot{
+    position:absolute;top:50%;width:15px;height:15px;border-radius:50%;
+    transform:translate(-50%,-50%);background:#fff;
+    border:3px solid var(--red);box-shadow:0 0 12px rgba(255,79,105,.8);
+    transition:left .25s ease;
+  }
+  .gauge-dot.neg{border-color:var(--blue);box-shadow:0 0 12px rgba(77,136,255,.8)}
+  .gauge-foot{
+    display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700;margin-top:6px;
+  }
+  .slot-kv{
+    display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12.8px;color:var(--fg2);margin-top:8px;
+  }
+  .slot-kv div{display:flex;justify-content:space-between;gap:6px}
+  .slot-kv b{color:var(--fg);font-weight:800}
+
+  /* ==================== 4. 스마트 시그널 보드 (종목 레이더) ==================== */
+  .radar-card{padding:clamp(15px,2vw,20px);margin-bottom:14px}
+  .h2{font-size:15px;font-weight:900;color:var(--fg);margin:0 0 11px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .uni{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .ucard{
     border:1px solid var(--line);
-    background:linear-gradient(165deg,rgba(19,25,39,.85),rgba(11,15,24,.92));
-    border-radius:16px;padding:13px 14px;
+    background:linear-gradient(165deg,rgba(18,24,38,.88),rgba(10,14,23,.94));
+    border-radius:16px;padding:12px 13px;cursor:pointer;
     transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease;
-    display:flex;flex-direction:column;justify-content:space-between;
+    display:flex;flex-direction:column;justify-content:space-between;gap:7px;
   }
   .ucard:hover{transform:translateY(-2px);border-color:var(--line2)}
   .ucard .top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .ucard .s{font-size:17px;font-weight:900;letter-spacing:-.01em}
-  .ucard .nm{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
-  .ucard .px{font-size:17px;font-weight:800;margin-top:8px}
-  .ucard .ch{font-size:12.5px;font-weight:800;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.04)}
-  .ucard .ch.up{background:rgba(255,82,106,.12)}
-  .ucard .ch.down{background:rgba(78,134,255,.12)}
-  .ucard .st{margin-top:7px;font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ucard .s{font-size:15.5px;font-weight:900;letter-spacing:-.01em}
+  .ucard .nm{font-size:11.8px;color:var(--muted);font-weight:700;margin-left:5px}
+  .ucard .ch{font-size:11.8px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.04)}
+  .ucard .ch.up{background:rgba(255,79,105,.13)}
+  .ucard .ch.down{background:rgba(77,136,255,.13)}
+  .ucard .px-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  .ucard .px{font-size:16.5px;font-weight:900}
   .ucard .st-badge{
-    margin-top:8px;display:inline-flex;align-items:center;gap:5px;
-    padding:4px 9px;border-radius:8px;font-size:11.8px;font-weight:800;
-    background:rgba(255,255,255,.04);color:var(--muted);border:1px solid rgba(255,255,255,.06);
-    width:fit-content;
+    display:inline-flex;align-items:center;gap:4px;
+    padding:2px 8px;border-radius:7px;font-size:11px;font-weight:800;
+    background:rgba(255,255,255,.05);color:var(--muted);border:1px solid rgba(255,255,255,.07);
   }
-  .ucard .st-badge.ready{background:rgba(46,229,168,.14);color:#8ef4d0;border-color:rgba(46,229,168,.32)}
-  .ucard .st-badge.breakout{background:rgba(185,142,255,.16);color:#dfcaff;border-color:rgba(185,142,255,.38)}
-  .ucard .st-badge.warn{background:rgba(255,196,77,.14);color:#ffe094;border-color:rgba(255,196,77,.32)}
-  .ucard .st-badge.block{background:rgba(255,82,106,.14);color:#ffa1b0;border-color:rgba(255,82,106,.32)}
+  .ucard .st-badge.ready{background:rgba(38,230,166,.15);color:#8ef4d0;border-color:rgba(38,230,166,.35)}
+  .ucard .st-badge.breakout{background:rgba(184,140,255,.18);color:#e3ceff;border-color:rgba(184,140,255,.42)}
+  .ucard .st-badge.warn{background:rgba(255,196,77,.15);color:#ffe094;border-color:rgba(255,196,77,.35)}
+  .ucard .st-badge.block{background:rgba(255,79,105,.15);color:#ffa1b0;border-color:rgba(255,79,105,.35)}
+
+  /* 타점 근접도 프로그레스 바 */
+  .prox-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+  .prox-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4d88ff,#26e6a6);transition:width .25s ease}
+  .ucard.breakout .prox-bar i{background:linear-gradient(90deg,#8b5cf6,#ec4899)}
+
+  .ucard .st{font-size:11.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+  .ucard .st b{color:var(--fg2);font-weight:800}
   .ucard .rvol-pill{
-    display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;
-    font-size:11px;font-weight:800;background:rgba(78,134,255,.14);color:#a6c4ff;
+    display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;
+    font-size:10.5px;font-weight:800;background:rgba(77,136,255,.14);color:#a6c4ff;
   }
-  .ucard .rvol-pill.hot{background:rgba(185,142,255,.18);color:#e2ceff}
+  .ucard .rvol-pill.hot{background:rgba(184,140,255,.2);color:#e5d2ff}
+  .ucard .detail{
+    display:none;padding-top:7px;border-top:1px dashed rgba(255,255,255,.1);
+    font-size:11.2px;color:var(--muted);font-weight:600;grid-template-columns:1fr 1fr;gap:4px 8px;
+  }
+  .ucard.open .detail{display:grid}
+  .ucard .detail b{color:var(--fg2);font-weight:800}
   .ucard.ready{
-    border-color:rgba(46,229,168,.45);
-    box-shadow:0 8px 24px -8px rgba(46,229,168,.22), inset 0 0 0 1px rgba(46,229,168,.15);
+    border-color:rgba(38,230,166,.55);
+    box-shadow:0 10px 26px -10px rgba(38,230,166,.28), inset 0 0 0 1px rgba(38,230,166,.2);
   }
   .ucard.breakout{
-    border-color:rgba(185,142,255,.5);
-    box-shadow:0 8px 24px -8px rgba(185,142,255,.25), inset 0 0 0 1px rgba(185,142,255,.18);
+    border-color:rgba(184,140,255,.6);
+    box-shadow:0 10px 26px -10px rgba(184,140,255,.32), inset 0 0 0 1px rgba(184,140,255,.22);
   }
 
-  .def{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px;margin-top:14px}
+  /* ==================== 5. 누적 수익 그래프 & 접이식 드로어들 ==================== */
+  .graph{margin-top:14px;padding-bottom:14px}
+  .chartwrap{position:relative;margin-top:6px}
+  #chart{width:100%;height:250px;display:block;touch-action:pan-y}
+  .tip{
+    position:absolute;pointer-events:none;
+    background:rgba(14,19,31,.96);backdrop-filter:blur(10px);
+    border:1px solid var(--line2);border-radius:11px;padding:7px 11px;
+    font-size:12.5px;font-weight:800;color:var(--fg);opacity:0;
+    transform:translate(-50%,-118%);white-space:nowrap;
+    box-shadow:0 12px 28px rgba(0,0,0,.55);transition:opacity .12s ease;
+  }
+  .tip small{display:block;color:var(--muted);font-weight:700;font-size:11px;margin-bottom:1px}
+
+  details.fold{
+    margin-top:10px;border:1px solid var(--line2);border-radius:18px;
+    background:rgba(13,18,29,.78);backdrop-filter:blur(14px);overflow:hidden;
+  }
+  details.fold[open]{border-color:rgba(104,152,255,.35);background:rgba(16,22,36,.9)}
+  details.fold > summary{
+    list-style:none;cursor:pointer;padding:13px 18px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-size:13.8px;font-weight:800;color:var(--fg2);user-select:none;
+  }
+  details.fold > summary::-webkit-details-marker{display:none}
+  details.fold > summary:hover{color:#fff;background:rgba(255,255,255,.02)}
+  details.fold > summary .sum-left{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  details.fold > summary .sum-pill{
+    font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;
+    background:rgba(255,255,255,.06);color:var(--fg2);border:1px solid var(--line);
+  }
+  details.fold > summary .chev{font-size:12px;color:var(--muted)}
+  details.fold > .fold-body{padding:14px 18px 18px;border-top:1px solid var(--line)}
+
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .card.flat{background:rgba(14,18,29,.76);padding:14px 16px;border-radius:16px}
+  .mdds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+  .mddv{font-size:clamp(21px,3.4vw,26px);font-weight:900;color:#82a8ff;letter-spacing:-.025em;line-height:1.1}
+  .mddsub{color:var(--muted);font-size:11.8px;font-weight:600;margin-top:2px}
+  .spark{width:100%;height:52px;display:block;margin-top:4px}
+  .rank{display:flex;flex-direction:column;gap:7px}
+  .rrow{
+    display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;
+    padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.04);
+  }
+  .rno{
+    width:22px;height:22px;border-radius:6px;background:#1e2638;color:var(--fg2);
+    font-size:11px;font-weight:900;display:grid;place-items:center;
+  }
+  .rname{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsub{color:var(--muted);font-size:11px;font-weight:600}
+  .rval{font-size:14px;font-weight:800;text-align:right;white-space:nowrap}
+  .empty{color:var(--muted);font-size:13px;font-weight:600;padding:4px 0}
+
+  .formula{
+    padding:11px 14px;border:1px solid rgba(77,136,255,.22);border-radius:12px;
+    background:rgba(9,13,22,.9);color:var(--fg2);font-size:12.8px;font-weight:600;line-height:1.7;
+  }
+  .formula b{color:#ff9eab;font-weight:800}
+  .formula b.brk{color:#8be9fd}
+  .calc{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px}
+  .calc input{
+    background:rgba(7,10,18,.9);border:1px solid var(--line2);color:var(--fg);
+    font:inherit;font-size:14px;font-weight:800;padding:7px 11px;border-radius:9px;width:170px;
+  }
+  .calcout{color:var(--fg2);font-size:13px;font-weight:700}
+  .exrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .exbtn{
+    border:1px solid var(--line2);background:var(--card2);color:var(--fg2);
+    font:inherit;font-size:12px;font-weight:800;padding:5px 10px;border-radius:8px;cursor:pointer;
+  }
+  .def{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:12px;margin-top:12px}
   .check{
-    display:flex;align-items:center;gap:9px;padding:7px 0;
-    font-size:13.8px;font-weight:600;color:var(--fg2);border-bottom:1px solid rgba(255,255,255,.055);
+    display:flex;align-items:center;gap:8px;padding:5px 0;
+    font-size:12.8px;font-weight:600;color:var(--fg2);border-bottom:1px solid rgba(255,255,255,.05);
   }
   .check:last-child{border-bottom:0}
   .check .ok{
-    width:20px;height:20px;border-radius:7px;
-    background:rgba(46,229,168,.15);color:#7fe3bf;
-    display:grid;place-items:center;font-size:11px;font-weight:900;flex:0 0 auto;
+    width:18px;height:18px;border-radius:6px;background:rgba(38,230,166,.15);color:#7fe3bf;
+    display:grid;place-items:center;font-size:10.5px;font-weight:900;flex:0 0 auto;
   }
   .check .no{background:rgba(255,196,77,.15);color:#ffd27a}
-  .badge{
-    display:inline-flex;align-items:center;border-radius:9px;padding:4px 10px;
-    font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:var(--fg2);border:1px solid var(--line2);
-  }
-  .sectitle{display:flex;align-items:center;gap:10px;margin:20px 0 12px;font-size:18px;font-weight:900;flex-wrap:wrap}
-  .sectitle .flag{font-size:21px}
-  .sectitle .sub{color:var(--muted);font-size:13px;font-weight:700}
 
-  /* ---------- 모달 ---------- */
+  /* ==================== 6. 네이티브 풀-블리드 바텀 시트 (원탭 입금 확인) ==================== */
   .backdrop{
-    position:fixed;inset:0;background:rgba(3,5,11,.76);
+    position:fixed;inset:0;background:rgba(2,4,9,.76);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    z-index:80;display:none;align-items:center;justify-content:center;padding:18px;
+    z-index:80;display:none;align-items:flex-end;justify-content:center;padding:0;
   }
   .backdrop.on{display:flex}
-  .modal{
-    width:min(490px,100%);
-    background:linear-gradient(170deg,#171e30 0%,#0d111c 100%);
-    border:1px solid var(--line2);border-radius:24px;padding:24px;
-    box-shadow:0 32px 84px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.12);
+  @media (min-width:640px){
+    .backdrop{align-items:center;padding:18px}
   }
-  .modal h3{margin:0 0 5px;font-size:21px;font-weight:900}
-  .modal p.sub{margin:0 0 16px;color:var(--muted);font-size:13.5px;font-weight:600;line-height:1.5}
-  .modal .field{margin-bottom:13px}
-  .modal .field label{display:block;color:var(--muted);font-size:13px;font-weight:800;margin-bottom:6px}
-  .modal input,.modal textarea{
-    width:100%;background:rgba(7,10,17,.9);border:1px solid var(--line2);color:var(--fg);
-    font:inherit;font-size:19px;font-weight:800;padding:13px 15px;border-radius:14px;
+  .modal{
+    width:min(500px,100%);
+    background:linear-gradient(175deg,#172034 0%,#0c101b 100%);
+    border:1px solid var(--line2);
+    border-radius:26px 26px 0 0;
+    padding:20px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+    box-shadow:0 -18px 60px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.14);
+    animation:sheetUp .22s cubic-bezier(.2,.8,.2,1);
+  }
+  @media (min-width:640px){
+    .modal{border-radius:24px;padding:22px;box-shadow:0 32px 84px rgba(0,0,0,.75)}
+  }
+  @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .sheet-handle{
+    width:40px;height:4px;border-radius:99px;background:rgba(255,255,255,.18);
+    margin:0 auto 14px;
+  }
+  .modal h3{margin:0 0 4px;font-size:19.5px;font-weight:900}
+  .modal p.sub{margin:0 0 13px;color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.48}
+  .modal .field{margin-bottom:10px}
+  .modal .field label{display:block;color:var(--muted);font-size:12px;font-weight:800;margin-bottom:5px}
+  .modal input{
+    width:100%;background:rgba(6,9,16,.92);border:1px solid var(--line2);color:var(--fg);
+    font:inherit;font-size:21px;font-weight:900;padding:11px 14px;border-radius:13px;
   }
   .modal input:focus{outline:none;border-color:var(--blue)}
-  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
-  .modal .actions .btn,.modal .actions .cbtn{min-width:116px}
+  .quick-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+  .qchip{
+    border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--fg2);
+    font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:999px;cursor:pointer;
+    transition:all .14s ease;
+  }
+  .qchip:hover{background:rgba(77,136,255,.18);border-color:rgba(77,136,255,.45);color:#fff}
   .preview{
-    margin:6px 0 16px;padding:15px;
-    border:1px solid rgba(78,134,255,.25);border-radius:16px;background:rgba(8,11,19,.88);
+    margin:8px 0 14px;padding:12px 14px;
+    border:1px solid rgba(77,136,255,.26);border-radius:15px;background:rgba(7,10,18,.9);
   }
   .preview .line{
-    display:flex;justify-content:space-between;gap:10px;padding:7px 0;
-    border-bottom:1px solid rgba(255,255,255,.06);font-size:14.5px;font-weight:700;color:var(--fg2);
+    display:flex;justify-content:space-between;gap:10px;padding:5px 0;
+    border-bottom:1px solid rgba(255,255,255,.055);font-size:13.2px;font-weight:700;color:var(--fg2);
   }
   .preview .line:last-child{border-bottom:0}
-  .preview .line b{color:var(--fg);font-weight:800;font-size:15.5px;white-space:nowrap}
-  .preview .line span{flex:1 1 auto;min-width:0}
-  .preview .line.big b{color:#7ef5c9;font-size:19px}
-  .flowlist{max-height:330px;overflow:auto;margin:-4px 0 14px}
-  .flowrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
-  .flowrow .k{font-size:15px;font-weight:800}
-  .flowrow .n{color:var(--muted);font-size:12px;font-weight:600}
-  .flowrow .v{font-size:15.5px;font-weight:800}
+  .preview .line b{color:var(--fg);font-weight:800;font-size:14px;white-space:nowrap}
+  .preview .line.big b{color:#7ef5c9;font-size:17px}
+  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .modal .actions .btn,.modal .actions .cbtn{min-width:110px}
+  .flowlist{max-height:300px;overflow:auto;margin:-4px 0 12px}
+  .flowrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .flowrow .k{font-size:14px;font-weight:800}
+  .flowrow .n{color:var(--muted);font-size:11.5px;font-weight:600}
+  .flowrow .v{font-size:14.5px;font-weight:800}
+
   .toast{
-    pointer-events:none;position:fixed;left:50%;bottom:28px;
+    pointer-events:none;position:fixed;left:50%;bottom:26px;
     transform:translateX(-50%) translateY(20px);
-    background:rgba(17,23,37,.96);backdrop-filter:blur(12px);
+    background:rgba(15,21,35,.96);backdrop-filter:blur(12px);
     border:1px solid var(--line2);color:var(--fg);
-    padding:12px 20px;border-radius:14px;font-size:14px;font-weight:800;
+    padding:11px 18px;border-radius:13px;font-size:13.5px;font-weight:800;
     opacity:0;transition:.22s cubic-bezier(.2,.8,.2,1);z-index:90;
-    max-width:min(92vw,520px);text-align:center;box-shadow:0 16px 38px rgba(0,0,0,.6);
+    max-width:min(92vw,520px);text-align:center;box-shadow:0 16px 38px rgba(0,0,0,.65);
   }
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
   .foot{
-    margin-top:20px;padding-top:14px;border-top:1px solid var(--line);
-    color:var(--muted2);font-size:12.5px;line-height:1.8;
-    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    margin-top:18px;padding-top:12px;border-top:1px solid var(--line);
+    color:var(--muted2);font-size:11.8px;line-height:1.75;
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
   }
   .foot a{color:#96b5f8;text-decoration:none;font-weight:700}
-  .foot a:hover{text-decoration:underline}
 
   @media (max-width:920px){
-    .hero{grid-template-columns:1fr}
-    .hero-main{min-height:0}
+    .wealth-grid{grid-template-columns:1fr;gap:14px}
     .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
     .def{grid-template-columns:1fr}
     .uni{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (max-width:680px){
-    body{font-size:16px}
-    .etline{margin-left:0;width:100%}
-    .grid3.summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .grid3.summary .sum-card{padding:12px 11px}
-    .grid3.summary .big2{font-size:clamp(18px,5.2vw,25px)}
-    .grid3.summary .p{font-size:12.5px;margin-bottom:6px}
-    .grid3.summary .barfoot{flex-direction:column;gap:2px;font-size:11.5px;line-height:1.35}
-    .grid3.summary .label{font-size:12px}
-    .filters{gap:6px;padding:6px 0 12px;row-gap:6px}
-    .filters .pill{padding:7px 11px;font-size:13px}
-    .flabel{font-size:12.5px;width:100%}
-    input[type=date].pill{max-width:136px;font-size:13px;min-width:0}
-    .head-right{flex-direction:row;align-items:center;gap:10px}
-    .live{padding:5px 11px;font-size:12px}
-    .clock{font-size:28px}
-    .grid3{grid-template-columns:1fr}
+    body{font-size:15.5px}
     .slots{grid-template-columns:1fr}
-    .mdds{gap:8px}
-    #chart{height:250px}
-    .connform{margin-left:0;width:100%}
-    .connform input{flex:1 1 140px;min-width:0}
-    .connform input#botUrl{min-width:0;flex:1 1 200px}
-    .mkt{padding:9px 14px;font-size:13.8px;flex:1 1 auto}
-    .mkt small{font-size:10.5px}
-    .confirmrow{grid-template-columns:1fr 1fr}
-    .cbtn{min-height:54px;font-size:14px}
+    .grid3{grid-template-columns:1fr}
+    .buckets-strip{gap:7px}
+    .b-pill{padding:9px 10px}
+    .b-pill .b-val{font-size:16px}
+    .b-pill .b-sub{flex-direction:column;gap:1px;font-size:10.8px}
+    #chart{height:220px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <!-- ==================== 1. 상단 헤더 ==================== -->
   <header class="top">
     <div class="brand">
       <div class="logo">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17.5 8.2 11l3.6 3.2L21 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="5" r="2" fill="#fff"/></svg>
       </div>
-      <div>
-        <div class="eyebrow">ALPHA SHIELD v3.4 · toss자동매매</div>
-        <h1 id="pageTitle">성과판</h1>
+      <div class="brand-title">
+        <div class="eyebrow">ALPHA SHIELD v3.4 · ALL-IN-ONE COCKPIT</div>
+        <h1 id="pageTitle">toss자동매매</h1>
       </div>
     </div>
     <div class="head-right">
-      <div class="live offline" id="livePill"><span class="dot"></span><span id="liveLabel">시작 전 · </span><span id="liveSec">--:--:--</span></div>
+      <div class="live offline" id="livePill" title="클릭하여 봇 연결 설정 열기">
+        <span class="dot"></span>
+        <span id="liveLabel">시작 전 · </span>
+        <span id="liveSec">--:--:--</span>
+        <span style="opacity:.65;font-size:11px">⚙️</span>
+      </div>
       <div class="clock" id="bigClock">--:--:--</div>
     </div>
   </header>
 
-  <div class="dateline">
-    <span class="d" id="koDate">—</span>
-    <span class="y" id="koYear"></span>
-    <span class="chip" id="marketChip"><span class="dot"></span><span id="marketText">확인 중</span></span>
+  <div class="status-strip">
+    <div class="dateline">
+      <span class="d" id="koDate">—</span>
+      <span class="y" id="koYear"></span>
+      <span class="chip" id="marketChip"><span class="dot"></span><span id="marketText">확인 중</span></span>
+    </div>
     <span class="etline" id="etLine"></span>
   </div>
 
-  <nav class="tabs">
-    <div class="segtab" role="tablist">
-      <button class="on" data-tab="perf" role="tab">📊 성과판</button>
-      <button data-tab="live" role="tab">⚡ 투자상황</button>
+  <!-- 숨김형 봇 연결 설정 드로어 (상단 상태 알약 클릭 시 토글) -->
+  <div class="conn-drawer" id="connDrawer" hidden>
+    <div class="cstat" id="connStat">
+      <span class="dot"></span>
+      <b id="connLabel">봇 미연결 · 시작 전</b>
+      <small id="connNote">모든 수치 0에서 시작합니다</small>
     </div>
-    <span class="spacer"></span>
-    <button class="install" id="installBtn" hidden>⬇ 앱 설치</button>
-  </nav>
-
-  <!-- ============ 시장 전환 (성과판·투자상황 공통) ============ -->
-  <div class="marketbar" role="group" aria-label="시장 선택">
-    <span class="lbl">시장</span>
-    <button class="mkt on" data-market="us">🇺🇸 미국장<small>8종목 · 달러</small></button>
-    <button class="mkt" data-market="kr">🇰🇷 코스피<small>10종목 · 원화</small></button>
-    <button class="mkt" data-market="all">🌐 통합<small>미국 + 코스피</small></button>
+    <div class="connform">
+      <input id="botUrl" placeholder="봇 주소 (http://127.0.0.1:8080)" value="http://127.0.0.1:8080" inputmode="url">
+      <input id="botToken" placeholder="봇 토큰 (선택)" autocomplete="off">
+      <button class="btn blue" id="connectBtn">연결</button>
+      <button class="btn" id="demoBtn">초기화(0)</button>
+    </div>
   </div>
 
-  <!-- ============================ 성과판 ============================ -->
-  <section id="tab-perf">
-    <div class="filters">
-      <span class="flabel">시작일</span>
-      <input class="pill" type="date" id="startDate" aria-label="시작일">
-      <button class="pill on" data-period="all">처음부터</button>
-      <button class="pill" data-period="month">이번 달</button>
-      <button class="pill" data-period="30d">최근 30일</button>
+  <!-- 스티키 마켓 스위치 & 빠른 스크롤 도크 -->
+  <nav class="cockpit-bar">
+    <div class="marketbar" role="group" aria-label="시장 선택">
+      <button class="mkt on" data-market="us">🇺🇸 미국장<small>8종목 · 달러</small></button>
+      <button class="mkt" data-market="kr">🇰🇷 코스피<small>10종목 · 원화</small></button>
+      <button class="mkt" data-market="all">🌐 통합<small>미국 + 코스피</small></button>
     </div>
-
-    <div class="hero">
-      <div class="card hero-main">
-        <div class="hero-head">
-          <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="label">토탈 수익</span>
-            <span class="segtab mini" id="unitToggle">
-              <button data-unit="krw" class="on">원</button>
-              <button data-unit="usd">$</button>
-            </span>
-          </span>
-          <span class="range" id="rangeText"></span>
-        </div>
-        <div class="amount-line">
-          <span class="big norm" id="totalPnl">0원</span>
-          <span class="pct norm" id="totalPct">0.00%</span>
-        </div>
-        <div class="meta-line" id="tradeMeta">0거래일 · 0건 · 승률 —</div>
-        <div class="chips">
-          <span class="kchip" id="sizingBadge">동적 시드 엔진</span>
-          <span class="kline" id="seedLine">입금 확인을 누르면 눌림(50%+50%)·돌파(80%)·버퍼가 자동 계산됩니다</span>
-        </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="segtab" role="tablist" aria-label="영역 바로가기">
+        <button class="on" data-tab="perf" role="tab">📊 수익·슬롯</button>
+        <button data-tab="live" role="tab">📡 종목 레이더</button>
       </div>
-      <div class="side">
-        <div class="card seed">
-          <div class="label">현재 시드 <span id="seedCurrency" class="badge">USD</span></div>
+      <button class="install" id="installBtn" hidden>⬇ 앱 설치</button>
+    </div>
+  </nav>
+
+  <!-- ==================== 2. 프리미엄 웰스 히어로 슈퍼 카드 ==================== -->
+  <section id="tab-perf">
+    <div class="card wealth-card">
+      <div class="wealth-top">
+        <div class="filters">
+          <button class="pill on" data-period="all">처음부터</button>
+          <button class="pill" data-period="month">이번 달</button>
+          <button class="pill" data-period="30d">최근 30일</button>
+          <input class="pill" type="date" id="startDate" aria-label="시작일">
+        </div>
+        <span style="display:inline-flex;align-items:center;gap:8px">
+          <span class="range" id="rangeText">거래 시작 전</span>
+          <span class="segtab mini" id="unitToggle">
+            <button data-unit="krw" class="on">원</button>
+            <button data-unit="usd">$</button>
+          </span>
+        </span>
+      </div>
+
+      <div class="wealth-grid">
+        <!-- 좌측: 누적 수익 메인 -->
+        <div>
+          <div class="label">누적 토탈 수익</div>
+          <div class="amount-line">
+            <span class="big norm" id="totalPnl">0원</span>
+            <span class="pct norm" id="totalPct">0.00%</span>
+          </div>
+          <div class="meta-line" id="tradeMeta">0거래일 · 0건 · 승률 —</div>
+        </div>
+
+        <!-- 우측: 현재 시드 & 원탭 입금 확인 펀치 버튼 -->
+        <div class="seed-box">
+          <div class="seed-head">
+            <span class="label">현재 시드 <span id="seedCurrency" class="badge">USD</span></span>
+            <span style="display:flex;gap:5px">
+              <button class="btn xs" data-flow="WITHDRAWAL">출금 기록</button>
+              <button class="btn xs" data-flow="DEPOSIT" hidden>+입금</button>
+              <button class="btn xs" id="flowListBtn">내역 (<span id="withdrawVal">$0.00</span>)</button>
+            </span>
+          </div>
           <div class="seedval" id="seedVal">$0.00</div>
           <div class="asof" id="seedAsOf">아직 입금 없음 · 원금 $0.00</div>
+          <span id="withdrawNote" hidden></span>
           <div class="confirmrow">
             <button class="cbtn usd" data-deposit="USD"><b>💵</b><span>달러 입금<br>확인</span></button>
             <button class="cbtn krw" data-deposit="KRW"><b>₩</b><span>원화 입금<br>확인</span></button>
           </div>
         </div>
-        <div class="card withdraw">
-          <div class="label">출금한 금액</div>
-          <div class="seedval" id="withdrawVal">$0.00</div>
-          <div class="asof" id="withdrawNote">아직 없음</div>
-          <div class="btnrow">
-            <button class="btn" data-flow="WITHDRAWAL">+ 출금 입력</button>
-            <button class="btn" data-flow="DEPOSIT">+ 입금 입력</button>
-            <button class="btn" id="flowListBtn">내역 보기</button>
-          </div>
-        </div>
       </div>
-    </div>
 
-    <div class="grid3 summary" id="buckets"></div>
+      <!-- 중단: 오늘 · 이번 주 · 이번 달 3단 미니 필 -->
+      <div class="buckets-strip" id="buckets"></div>
 
-    <div class="grid3" style="margin-top:14px">
-      <div class="card">
-        <div class="label" style="margin-bottom:6px">MDD (고점에서 내려온 폭)</div>
-        <div class="mdds">
-          <div>
-            <div style="color:var(--muted);font-size:12.5px;font-weight:700">현재 MDD</div>
-            <div class="mddv" id="mddCur">0.00%</div>
-          </div>
-          <div>
-            <div style="color:var(--muted);font-size:12.5px;font-weight:700">역대 MDD</div>
-            <div class="mddv" id="mddPeak">0.00%</div>
-          </div>
-        </div>
-        <div class="mddsub" id="mddNote">거래가 쌓이면 표시됩니다</div>
-        <canvas class="spark" id="mddSpark"></canvas>
+      <!-- 하단: 동적 시드 투트랙 요약 띠 -->
+      <div class="sizing-ribbon">
+        <span class="kchip" id="sizingBadge">동적 시드 엔진</span>
+        <span class="kline" id="seedLine">입금 확인을 누르면 눌림(50%)·돌파(80%)·버퍼가 자동 계산됩니다</span>
       </div>
-      <div class="card">
-        <div class="h2"><span>🏆 수익 TOP 3</span></div>
-        <div class="rank" id="winners"><div class="empty">아직 거래 내역 없음</div></div>
-      </div>
-      <div class="card">
-        <div class="h2"><span>🛡️ 손실 TOP 3</span></div>
-        <div class="rank" id="losers"><div class="empty">아직 거래 내역 없음</div></div>
-      </div>
-    </div>
-
-    <div class="card graph">
-      <div class="h2">
-        <span>📈 누적 수익 그래프</span>
-        <span class="segtab" style="padding:3px">
-          <button data-cur="krw" class="on" style="padding:6px 13px;font-size:13.5px">원</button>
-          <button data-cur="usd" style="padding:6px 13px;font-size:13.5px">$</button>
-          <button data-cur="pct" style="padding:6px 13px;font-size:13.5px">%</button>
-        </span>
-      </div>
-      <div class="chartwrap">
-        <canvas id="chart"></canvas>
-        <div class="tip" id="chartTip"></div>
-      </div>
-    </div>
-
-    <div class="foot">
-      <span id="footNote">시작 전 상태 · 모든 수치 0 · 입금 확인을 누르면 시드만 반영됩니다</span>
-      <span>환율 <span id="fxNote">1,450</span>원 기준 · <a href="./simulator.html">기존 모의매매 시뮬레이터</a></span>
     </div>
   </section>
 
-  <!-- ============================ 투자상황 ============================ -->
-  <section id="tab-live" hidden>
-    <div class="card connect">
-      <div class="cstat" id="connStat"><span class="dot"></span><b id="connLabel">봇 미연결 · 시작 전</b><small id="connNote">모든 수치 0에서 시작합니다</small></div>
-      <div class="connform">
-        <input id="botUrl" placeholder="봇 주소 (http://127.0.0.1:8080)" value="http://127.0.0.1:8080" inputmode="url">
-        <input id="botToken" placeholder="봇 토큰 (선택)" autocomplete="off">
-        <button class="btn blue" id="connectBtn">연결</button>
-        <button class="btn" id="demoBtn">초기화(0)</button>
-      </div>
-    </div>
-
-    <!-- ---------- 🇺🇸 미국장 ---------- -->
+  <!-- ==================== 3. 올인원 라이브 슬롯 & 스마트 시그널 보드 ==================== -->
+  <section id="tab-live">
+    <!-- ---------- 🇺🇸 미국장 콕핏 ---------- -->
     <div class="market-block" id="block-us">
-      <div class="sectitle"><span class="flag">🇺🇸</span>미국장 <span class="sub">8종목 · 2슬롯 · 달러 · 09:30~15:00 ET · 눌림목(50%) & 거래량 돌파(80%)</span></div>
+      <div class="sec-head">
+        <div class="sec-title"><span class="flag">🇺🇸</span>미국장 라이브 슬롯 & 레이더 <span class="sub">8종목 · 2슬롯 · 09:30~15:00 ET</span></div>
+      </div>
+
+      <!-- 라이브 타겟 게이지 슬롯 2개 (맨 위로 전진 배치) -->
+      <div class="slots" id="slots-us"></div>
+
+      <!-- 컴팩트 4대 계좌 KPI -->
       <div class="kpis">
         <div class="card kpi"><div class="label">계좌 총자산</div><div class="v" id="kEquity">$0.00</div><div class="s" id="kEquityS">0원 · 시작 전</div></div>
         <div class="card kpi"><div class="label">예수금</div><div class="v" id="kCash">$0.00</div><div class="s" id="kCashS">주문 가능 $0.00</div></div>
@@ -735,27 +780,26 @@
         <div class="card kpi"><div class="label">자동 1회 매수금</div><div class="v up" id="kEntry">$0.00</div><div class="s" id="kEntryS">슬롯 한도 $0.00</div></div>
       </div>
 
-      <div class="card" style="margin-bottom:14px">
-        <div class="h2"><span>동적 시드 — 투트랙(눌림 50% / 돌파 80%) 자동 계산</span><span class="badge" id="sizingMode">dynamic_proportional</span></div>
-        <div class="formula" id="sizingFormula">입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 눌림 1차(50%)+물타기(50%) · 돌파 1회(80% · 손절 -3%)가 자동으로 계산됩니다.</div>
-        <div class="calc">
-          <span class="label">총자산 넣어보기 ($)</span>
-          <input id="calcInput" type="number" min="0" step="10" value="0" inputmode="decimal">
-          <span class="calcout" id="calcOut">—</span>
+      <!-- 스마트 시그널 보드 (타점 임박순 자동 정렬 + 근접도 바) -->
+      <div class="card radar-card">
+        <div class="h2">
+          <span>📡 미국장 8종목 스마트 시그널 보드</span>
+          <span class="muted" style="font-size:12px" id="uniNote">타점 임박순 자동 정렬 · 클릭 시 상세</span>
         </div>
-      </div>
-
-      <div class="slots" id="slots-us"></div>
-
-      <div class="card" style="margin-bottom:14px">
-        <div class="h2"><span>미국장 8종목 감시 현황</span><span class="muted" style="font-size:12.5px" id="uniNote">봇 미연결 · 시세 대기</span></div>
         <div class="uni" id="universe-us"></div>
       </div>
     </div>
 
-    <!-- ---------- 🇰🇷 코스피 ---------- -->
+    <!-- ---------- 🇰🇷 코스피 콕핏 ---------- -->
     <div class="market-block" id="block-kr">
-      <div class="sectitle"><span class="flag">🇰🇷</span>코스피 <span class="sub">10종목 · 2슬롯 · 원화 · 09:00~15:20 KST · 눌림목(50%) & 거래량 돌파(80%)</span></div>
+      <div class="sec-head">
+        <div class="sec-title"><span class="flag">🇰🇷</span>코스피 라이브 슬롯 & 레이더 <span class="sub">10종목 · 2슬롯 · 09:00~15:20 KST</span></div>
+      </div>
+
+      <!-- 코스피 라이브 타겟 게이지 슬롯 2개 -->
+      <div class="slots" id="slots-kr"></div>
+
+      <!-- 코스피 컴팩트 4대 KPI -->
       <div class="kpis">
         <div class="card kpi"><div class="label">원화 총자산</div><div class="v" id="krEquity">0원</div><div class="s" id="krEquityS">시작 전</div></div>
         <div class="card kpi"><div class="label">원화 예수금</div><div class="v" id="krCash">0원</div><div class="s" id="krCashS">주문 가능 0원</div></div>
@@ -763,112 +807,185 @@
         <div class="card kpi"><div class="label">자동 1회 매수금</div><div class="v up" id="krEntry">0원</div><div class="s" id="krEntryS">슬롯 한도 0원</div></div>
       </div>
 
-      <div class="card" style="margin-bottom:14px">
-        <div class="h2"><span>원화 동적 시드 — 정수 1주 자동 계산</span><span class="badge">dynamic_proportional_krw</span></div>
-        <div class="formula" id="krFormula">버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 눌림 1차 50% + 물타기 50% / <b class="brk">돌파 1회 80%(물타기 없음 · 손절 -3%)</b> → <b>floor(금액/현재가)</b> 정수 주문</div>
-        <div class="calc">
-          <span class="label">총자산 넣어보기 (원)</span>
-          <input id="krCalcInput" type="number" min="0" step="100000" value="0" inputmode="numeric">
-          <span class="calcout" id="krCalcOut">—</span>
+      <!-- 코스피 대형주 10종목 스마트 시그널 보드 -->
+      <div class="card radar-card">
+        <div class="h2">
+          <span>📡 코스피 대형주 10종목 스마트 시그널 보드</span>
+          <span class="muted" style="font-size:12px" id="krUniNote">타점 임박순 자동 정렬 · 클릭 시 상세</span>
         </div>
-        <div class="exrow">
-          <button class="exbtn" data-krw="1000000">100만원</button>
-          <button class="exbtn" data-krw="3000000">300만원</button>
-          <button class="exbtn" data-krw="10000000">1,000만원</button>
-        </div>
-      </div>
-
-      <div class="slots" id="slots-kr"></div>
-
-      <div class="card" style="margin-bottom:14px">
-        <div class="h2"><span>코스피 대형주 10종목 감시 현황</span><span class="muted" style="font-size:12.5px" id="krUniNote">봇 미연결 · 시세 대기</span></div>
         <div class="uni" id="universe-kr"></div>
-      </div>
-
-      <div class="def">
-        <div class="card">
-          <div class="h2">코스피 전략 (ALPHA_SHIELD KR v3.4)</div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">눌림목 진입</span><span class="muted" style="font-size:12.5px">-0.52×ATR 눌림 · RSI2 ≤ 15 · 슬롯 50%</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">거래량 돌파</span><span class="muted" style="font-size:12.5px">RVOL ≥ 2.5x · 고점밀착 · 당일 +5% 이하 · 슬롯 80%</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">물타기</span><span class="muted" style="font-size:12.5px">눌림 전용 2시간 후 -1.5% · 돌파는 물타기 금지</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">청산·트레일링</span><span class="muted" style="font-size:12.5px">+3% 도달 즉시 조기 트레일링(-2%) · 손절 -5%/-3.5%/-3%</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">시장·일손실 가드</span><span class="muted" style="font-size:12.5px">일손실 -2.5% 매수중단 · 코스피 동반급락 차단 · Kill -4%/-12%</span></div>
-        </div>
-        <div class="card">
-          <div class="h2">정수 1주 규칙</div>
-          <div class="check"><span class="ok">1</span><span style="flex:1">수량</span><span class="muted" style="font-size:12.5px">floor(배정금액 ÷ 현재가)</span></div>
-          <div class="check"><span class="ok">2</span><span style="flex:1">1주도 못 사면</span><span class="muted" style="font-size:12.5px">건너뛰고 차순위 시그널</span></div>
-          <div class="check"><span class="ok">3</span><span style="flex:1">발주 전</span><span class="muted" style="font-size:12.5px">미체결 확인·취소 (409 방지)</span></div>
-          <div class="check"><span class="ok">4</span><span style="flex:1">수동 매도</span><span class="muted" style="font-size:12.5px">토스 앱 직접 매도 → 슬롯 자동 정리</span></div>
-        </div>
-        <div class="card">
-          <div class="h2">연결 · 안전 상태</div>
-          <div id="safety"><div class="check"><span class="ok no">!</span><span style="flex:1">봇</span><span class="muted" style="font-size:12.5px">미연결</span></div></div>
-        </div>
       </div>
     </div>
 
-    <!-- ---------- 🌐 통합 ---------- -->
-    <div class="market-block" id="block-all">
-      <div class="sectitle"><span class="flag">🌐</span>통합 <span class="sub">미국장 + 코스피 (환율 1,450원 기준)</span></div>
+    <!-- ---------- 🌐 통합 요약 ---------- -->
+    <div class="market-block" id="block-all" hidden>
+      <div class="sec-head">
+        <div class="sec-title"><span class="flag">🌐</span>통합 자산 & 양대 시장 슬롯 <span class="sub">환율 1,450원 기준</span></div>
+      </div>
       <div class="kpis">
         <div class="card kpi"><div class="label">통합 총자산</div><div class="v" id="allEquity">0원</div><div class="s" id="allEquityS">$0.00 + 0원</div></div>
         <div class="card kpi"><div class="label">통합 예수금</div><div class="v" id="allCash">0원</div><div class="s" id="allCashS">주문 가능 0원</div></div>
         <div class="card kpi"><div class="label">미국장 시드</div><div class="v" id="allUsd">$0.00</div><div class="s">8종목 · 2슬롯</div></div>
         <div class="card kpi"><div class="label">코스피 시드</div><div class="v" id="allKrw">0원</div><div class="s">10종목 · 2슬롯</div></div>
       </div>
-      <div class="formula" id="allFormula">두 시장의 시드·슬롯·수익을 한 화면에서 봅니다. 입금은 통화별로 따로 확인합니다.</div>
-      <div class="def">
-        <div class="card">
-          <div class="h2">🇺🇸 미국장 슬롯</div>
-          <div id="allSlotsUs"></div>
-        </div>
-        <div class="card">
-          <div class="h2">🇰🇷 코스피 슬롯</div>
-          <div id="allSlotsKr"></div>
-        </div>
-        <div class="card">
-          <div class="h2">오늘 수익</div>
-          <div id="allToday"></div>
-        </div>
+      <div class="def" style="margin-top:0;margin-bottom:14px">
+        <div class="card flat"><div class="h2">🇺🇸 미국장 슬롯</div><div id="allSlotsUs"></div></div>
+        <div class="card flat"><div class="h2">🇰🇷 코스피 슬롯</div><div id="allSlotsKr"></div></div>
+        <div class="card flat"><div class="h2">오늘 수익</div><div id="allToday"></div></div>
       </div>
-    </div>
-
-    <div class="foot">
-      <span>실주문은 <b>LIVE_ORDERS=true</b> + <b>state/ARMED</b> 두 조건이 모두 있을 때만 열립니다.</span>
-      <span>봇 실행: <code>python -m alpha_shield --web</code></span>
+      <div class="formula" id="allFormula" hidden></div>
     </div>
   </section>
+
+  <!-- ==================== 4. 누적 수익 그래프 & 하단 아코디언 드로어 ==================== -->
+  <div class="card graph">
+    <div class="h2">
+      <span>📈 누적 수익 곡선</span>
+      <span class="segtab mini">
+        <button data-cur="krw" class="on">원</button>
+        <button data-cur="usd">$</button>
+        <button data-cur="pct">%</button>
+      </span>
+    </div>
+    <div class="chartwrap">
+      <canvas id="chart"></canvas>
+      <div class="tip" id="chartTip"></div>
+    </div>
+  </div>
+
+  <!-- 드로어 1: MDD & 수익/손실 TOP 3 -->
+  <details class="fold" id="riskFold">
+    <summary>
+      <span class="sum-left">
+        <span>🛡️ 리스크(MDD) & 수익·손실 TOP 3</span>
+        <span class="sum-pill" id="riskFoldSummary">현재 MDD 0.00% · 역대 0.00%</span>
+      </span>
+      <span class="chev">▾ 펼치기</span>
+    </summary>
+    <div class="fold-body">
+      <div class="grid3">
+        <div class="card flat">
+          <div class="label">MDD (고점 대비 낙폭)</div>
+          <div class="mdds">
+            <div><div style="color:var(--muted);font-size:11.5px;font-weight:700">현재 MDD</div><div class="mddv" id="mddCur">0.00%</div></div>
+            <div><div style="color:var(--muted);font-size:11.5px;font-weight:700">역대 MDD</div><div class="mddv" id="mddPeak">0.00%</div></div>
+          </div>
+          <div class="mddsub" id="mddNote">거래가 쌓이면 표시됩니다</div>
+          <canvas class="spark" id="mddSpark"></canvas>
+        </div>
+        <div class="card flat">
+          <div class="h2"><span>🏆 수익 TOP 3</span></div>
+          <div class="rank" id="winners"><div class="empty">아직 거래 내역 없음</div></div>
+        </div>
+        <div class="card flat">
+          <div class="h2"><span>🛡️ 손실 TOP 3</span></div>
+          <div class="rank" id="losers"><div class="empty">아직 거래 내역 없음</div></div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- 드로어 2: 시드 시뮬레이션 계산기 & 투트랙 전략 규칙 -->
+  <details class="fold">
+    <summary>
+      <span class="sum-left">
+        <span>📐 동적 시드 시뮬레이터 & v3.4 투트랙(눌림 50% / 돌파 80%) 규칙</span>
+        <span class="sum-pill" id="sizingMode">dynamic_proportional</span>
+      </span>
+      <span class="chev">▾ 펼치기</span>
+    </summary>
+    <div class="fold-body">
+      <div class="grid3" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+        <div class="card flat">
+          <div class="h2">🇺🇸 달러 동적 시드 계산기</div>
+          <div class="formula" id="sizingFormula">입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 눌림 1차(50%) · 돌파 1회(80%)가 자동 계산됩니다.</div>
+          <div class="calc">
+            <span class="label">총자산 ($)</span>
+            <input id="calcInput" type="number" min="0" step="10" value="0" inputmode="decimal">
+            <span class="calcout" id="calcOut">—</span>
+          </div>
+        </div>
+        <div class="card flat">
+          <div class="h2">🇰🇷 원화 동적 시드 계산기 (정수 1주)</div>
+          <div class="formula" id="krFormula">버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 눌림 50% / 돌파 80% → floor(금액/현재가) 정수 주문</div>
+          <div class="calc">
+            <span class="label">총자산 (원)</span>
+            <input id="krCalcInput" type="number" min="0" step="100000" value="0" inputmode="numeric">
+            <span class="calcout" id="krCalcOut">—</span>
+          </div>
+          <div class="exrow">
+            <button class="exbtn" data-krw="1000000">100만원</button>
+            <button class="exbtn" data-krw="3000000">300만원</button>
+            <button class="exbtn" data-krw="10000000">1,000만원</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="def">
+        <div class="card flat">
+          <div class="h2">ALPHA SHIELD v3.4 투트랙 전략</div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">눌림목 진입</span><span class="muted" style="font-size:12px">-0.52×ATR · RSI2 ≤ 15 · 슬롯 50%+50%</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">거래량 돌파</span><span class="muted" style="font-size:12px">RVOL ≥ 2.5x · 당일 +5% 이하 · 슬롯 80%</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">전용 손절</span><span class="muted" style="font-size:12px">단일 -5.0% · 물타기 -3.5% · 돌파 -3.0%</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">조기 트레일링</span><span class="muted" style="font-size:12px">+3.0% 수익 즉시 고점 대비 -2.0% 가동</span></div>
+        </div>
+        <div class="card flat">
+          <div class="h2">코스피 정수 1주 & 시장 가드</div>
+          <div class="check"><span class="ok">1</span><span style="flex:1">정수 주문</span><span class="muted" style="font-size:12px">floor(배정금액 ÷ 현재가) · 미달 시 차순위</span></div>
+          <div class="check"><span class="ok">2</span><span style="flex:1">일일 손실 가드</span><span class="muted" style="font-size:12px">일 -2.5% 도달 시 당일 신규 매수 중단</span></div>
+          <div class="check"><span class="ok">3</span><span style="flex:1">코스피 급락 가드</span><span class="muted" style="font-size:12px">평균 -2.0% 또는 과반 -2.5% 시 매수 차단</span></div>
+          <div class="check"><span class="ok">4</span><span style="flex:1">입출금 분리</span><span class="muted" style="font-size:12px">장중 입출금은 손익/Kill Switch에서 자동 분리</span></div>
+        </div>
+        <div class="card flat">
+          <div class="h2">연결 · 안전 상태</div>
+          <div id="safety"><div class="check"><span class="ok no">!</span><span style="flex:1">봇</span><span class="muted" style="font-size:12px">미연결</span></div></div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <div class="foot">
+    <span id="footNote">시작 전 상태 · 모든 수치 0 · 입금 확인을 누르면 시드만 반영됩니다</span>
+    <span>환율 <span id="fxNote">1,450</span>원 기준 · 실주문 이중 잠금(<code>LIVE_ORDERS=true</code> + <code>state/ARMED</code>) · <a href="./simulator.html">시뮬레이터</a></span>
+  </div>
 </div>
 
-<!-- ---------- 입금/출금 확인 모달 ---------- -->
+<!-- ==================== 5. 네이티브 풀-블리드 바텀 시트 (원탭 입금 확인) ==================== -->
 <div class="backdrop" id="depositModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
+    <div class="sheet-handle"></div>
     <h3 id="depTitle">💵 달러 입금 확인</h3>
-    <p class="sub" id="depSub">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·돌파 매수금·슬롯 한도를 다시 계산합니다.</p>
+    <p class="sub" id="depSub">입금은 수익이 아닙니다 — 숫자를 입력하거나 퀵 칩을 누르면 아래 배분 금액이 실시간으로 갱신되며 원탭으로 반영됩니다.</p>
 
     <div id="depStep1">
-      <div class="field"><label id="depAmountLabel">금액 (USD)</label><input id="depAmount" type="number" min="0" step="10" placeholder="0" inputmode="decimal"></div>
-      <div class="field"><label>메모 (선택)</label><input id="depNote" type="text" placeholder="예: 11월 추가 입금" style="font-size:16px;font-weight:700"></div>
-      <div class="actions">
-        <button class="btn" data-close>취소</button>
-        <button class="btn primary" id="depNext">확인 화면으로</button>
+      <div class="field">
+        <label id="depAmountLabel">금액 (USD)</label>
+        <input id="depAmount" type="number" min="0" step="10" placeholder="0" inputmode="decimal">
+      </div>
+      <!-- 퀵 탭 금액 칩 -->
+      <div class="quick-chips" id="depQuickChips"></div>
+      <div class="field">
+        <input id="depNote" type="text" placeholder="메모 (선택, 예: 11월 추가 입금)" style="font-size:14px;font-weight:700;padding:9px 12px">
       </div>
     </div>
 
-    <div id="depStep2" hidden>
+    <!-- 실시간 시드·투트랙 배분 프리뷰 (동일 시트에 상시 표시) -->
+    <div id="depStep2">
       <div class="preview" id="depPreview"></div>
       <div class="actions">
-        <button class="btn" id="depBack">← 금액 수정</button>
-        <button class="cbtn usd" id="depConfirm" style="min-height:48px;font-size:16px">✓ 입금 확인</button>
+        <button class="btn" id="depBack" hidden>초기화</button>
+        <button class="btn" data-close>취소</button>
+        <button class="btn" id="depNext" hidden>미리보기</button>
+        <button class="cbtn usd" id="depConfirm" style="min-height:46px;font-size:14.5px;flex:1">✓ 원탭 입금 확인</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ---------- 내역 모달 ---------- -->
+<!-- 입출금 내역 바텀 시트 -->
 <div class="backdrop" id="listModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+    <div class="sheet-handle"></div>
     <h3 id="listTitle">입출금 내역</h3>
     <p class="sub">순입금이 수익률·MDD의 기준입니다 (입출금으로 인한 Kill Switch 오작동 방지 적용).</p>
     <div class="flowlist" id="flowRows"></div>
@@ -880,15 +997,7 @@
 
 <script>
 "use strict";
-/* ============================================================================
-   toss자동매매 성과판 · 투자상황 (미국장 / 코스피 / 통합) — v3.4 프리미엄 UI
-   - 기본 상태는 '시작 전' = 모든 수치 0. 가짜 데모 숫자를 쓰지 않는다.
-   - 💵 달러 입금 확인 / ₩ 원화 입금 확인 → 금액 입력 → 확인 → 해당 통화 시드와
-     자동 계산(버퍼·슬롯 한도·눌림 50%+50%·돌파 80%)이 즉시 갱신된다.
-   - 봇 연결 시 /api/performance · /api/status · /api/cashflows 를 쓰고,
-     미연결이면 화면 안( localStorage )에서만 시드 계산을 시뮬레이션한다.
-   ========================================================================== */
-const FX = 1450;                       // 원/달러 표시 기준 (화면 표기용)
+const FX = 1450;
 const US_UNIVERSE = [
   ["NVDA","엔비디아"],["TSLA","테슬라"],["AMZN","아마존"],["TSM","TSMC"],
   ["AVGO","브로드컴"],["QQQ","나스닥100"],["AAPL","애플"],["GOOGL","구글"]
@@ -902,10 +1011,8 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n, d=2) => Number(n).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});
 const r2 = (v) => Math.round(v*100)/100;
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-const signed = (v, d=0) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d);
 const pct = (v, d=2) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d) + "%";
 
-/* ---------- 통화 표기 ---------- */
 const usd = (v, d=2) => "$" + fmt(Number(v)||0, d);
 const krw = (v, d=0) => fmt(Number(v)||0, d) + "원";
 const krwShort = (v) => {
@@ -927,7 +1034,6 @@ function moneyText(amount, currency, unit, short){
   return short ? krwShort(v) : krw(Math.abs(v));
 }
 
-/* ---------- 동적 시드 (봇과 같은 공식: 눌림 50%+50% / 돌파 80%) ---------- */
 function sizingUsd(equity){
   const total = Math.max(0, Number(equity) || 0);
   const buffer = Math.max(r2(total * 0.15), 55);
@@ -948,17 +1054,15 @@ function sizingKrw(equity){
   const breakout = Math.round(slot * 0.8);
   return {buffer, usable, slotCap: slot, entry, add, breakout};
 }
-function sharesFor(amount, price){ return (price > 0) ? Math.floor(amount / price) : 0; }
 
-/* ---------- 상태 ---------- */
 const state = {
   tab: "perf",
-  market: "us",          // us | kr | all
+  market: "us",
   period: "all",
   startDate: "",
-  currency: "krw",       // 그래프 토글: krw | usd | pct
-  unit: "krw",           // 성과판 표시 통화: krw | usd
-  mode: "offline",       // offline(시작 전) | live(봇 연결)
+  currency: "krw",
+  unit: "krw",
+  mode: "offline",
   botUrl: "http://127.0.0.1:8080",
   token: "",
   lastFetchOk: null,
@@ -968,7 +1072,6 @@ const state = {
   flowKind: "DEPOSIT"
 };
 
-/* ---------- 0(시작 전) 보드 ---------- */
 function zeroPerf(currency){
   return {
     currency, market: currency === "KRW" ? "KR" : "US",
@@ -1018,7 +1121,6 @@ function ensureBoards(){
   if (!state.boards.kr) state.boards.kr = {performance: zeroPerf("KRW"), status: zeroStatus("kr")};
 }
 
-/* ---------- 로컬 입출금(localStorage) ---------- */
 function loadLocal(){
   try{
     const raw = localStorage.getItem("ts_local_flows");
@@ -1073,7 +1175,6 @@ function applyLocalToBoard(market){
   }
 }
 
-/* ---------- 시계·장 상태 ---------- */
 const WEEK = ["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
 function etParts(){
   const f = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour12:false,
@@ -1119,13 +1220,12 @@ function tick(){
   $("koDate").textContent = `${Number(g("month").replace("월",""))}월 ${Number(g("day").replace("일",""))}일 ${WEEK[now.getDay()]}`;
   $("koYear").textContent = g("year").replace("년","").trim();
   const e = etParts();
-  $("etLine").textContent = `KST ${hhmmss.slice(0,5)} · ET ${e.hour}:${e.minute} · ${e.month}/${e.day}`;
+  $("etLine").textContent = `KST ${hhmmss.slice(0,5)} · ET ${e.hour}:${e.minute} (${e.month}/${e.day})`;
   const ms = marketStatus();
   $("marketChip").className = "chip " + ms.cls;
   $("marketText").textContent = ms.text;
 }
 
-/* ---------- 선택 시장 집계 ---------- */
 function marketBoard(market){
   ensureBoards();
   return market === "kr" ? state.boards.kr : market === "us" ? state.boards.us : null;
@@ -1214,7 +1314,6 @@ function mergeCurve(us, kr){
     .map(([date,pnl])=>({date, pnl_usd:String(pnl), equity_usd:String(0)}));
 }
 
-/* ---------- 렌더: 성과판 ---------- */
 function renderPerf(){
   const a = aggregate();
   const cur = a.currency;
@@ -1241,16 +1340,14 @@ function renderPerf(){
     ? `원금 ${nativeAmt(a.net, nativeCur)}${conv} · 입금 확인 반영`
     : "아직 입금 없음 · 원금 0";
   $("withdrawVal").textContent = nativeAmt(a.withdrawals, nativeCur);
-  $("withdrawNote").textContent = a.withdrawals > 0
-    ? `입금 누계 ${nativeAmt(a.deposits, nativeCur)}` : "아직 없음";
   $("sizingBadge").textContent = seedCur === "KRW" ? "원화 동적 시드 · 정수 1주" : "달러 동적 시드 · 투트랙";
   if (seedVal > 0){
     const sz = seedCur === "KRW" ? sizingKrw(seedVal) : sizingUsd(seedVal);
     $("seedLine").textContent = seedCur === "KRW"
-      ? `눌림 1차 ${krw(sz.entry)} · 물타기 ${krw(sz.add)} · 돌파(80%) ${krw(sz.breakout)} · 슬롯 ${krw(sz.slotCap)} · 버퍼 ${krw(sz.buffer)}`
-      : `눌림 1차 ${usd(sz.entry)} · 물타기 ${usd(sz.add)} · 돌파(80%) ${usd(sz.breakout)} · 슬롯 ${usd(sz.slotCap)} · 버퍼 ${usd(sz.buffer)}`;
+      ? `눌림 1차(50%) ${krw(sz.entry)} · 돌파 1회(80%) ${krw(sz.breakout)} · 슬롯 ${krw(sz.slotCap)} · 버퍼 ${krw(sz.buffer)}`
+      : `눌림 1차(50%) ${usd(sz.entry)} · 돌파 1회(80%) ${usd(sz.breakout)} · 슬롯 ${usd(sz.slotCap)} · 버퍼 ${usd(sz.buffer)}`;
   } else {
-    $("seedLine").textContent = "입금 확인을 누르면 눌림(50%+50%)·돌파(80%)·버퍼가 자동 계산됩니다";
+    $("seedLine").textContent = "입금 확인을 누르면 눌림(50%)·돌파(80%)·버퍼가 자동 계산됩니다";
   }
 
   renderBuckets(a);
@@ -1281,23 +1378,26 @@ function renderBuckets(a){
     const v = Number(x.pnl_usd), p = Number(x.pnl_pct);
     const noTrade = !x.trades && Math.abs(v) < 0.005;
     const main = noTrade ? moneyText(0, cur, state.unit, true) : (v>0?"+":"−")+moneyText(Math.abs(v), cur, state.unit, true);
-    const mainCls = noTrade ? "big2 muted" : ("big2 " + (v>=0?"up":"down"));
+    const mainCls = noTrade ? "b-val muted" : ("b-val " + (v>=0?"up":"down"));
     const wr = x.win_rate_pct == null ? "—" : x.win_rate_pct + "%";
     const closed = (x.wins||0)+(x.losses||0);
     const winPct = closed ? (x.wins/closed*100) : 0;
-    return `<div class="card sum-card">
-      <div class="label">${label}</div>
+    return `<div class="b-pill">
+      <div class="b-top"><span class="label">${label}</span><span class="${noTrade?'muted':(p>=0?'up':'down')}" style="font-size:11.5px;font-weight:800">${noTrade?"0.00%":pct(p)}</span></div>
       <div class="${mainCls}">${main}</div>
-      <div class="p ${noTrade?'':(p>=0?'up':'down')}" style="${noTrade?'color:var(--muted)':''}">${noTrade?"거래 없음":pct(p)}</div>
       <div class="bar"><i style="width:${clamp(winPct,0,100)}%"></i></div>
-      <div class="barfoot"><span>승률 <b>${wr}</b></span><span>${x.wins||0}승 ${x.losses||0}패 · ${x.trades||0}건</span></div>
+      <div class="b-sub"><span>승률 <b>${wr}</b></span><span>${x.wins||0}승 ${x.losses||0}패 (${x.trades||0}건)</span></div>
     </div>`;
   }).join("");
 }
 function renderMdd(a){
   const m = a.mdd || {};
-  $("mddCur").textContent = (Number(m.current_pct||0) === 0) ? "0.00%" : (Number(m.current_pct)<0?"−":"+") + fmt(Math.abs(Number(m.current_pct)),2) + "%";
-  $("mddPeak").textContent = (Number(m.peak_pct||0) === 0) ? "0.00%" : "−" + fmt(Math.abs(Number(m.peak_pct)),2) + "%";
+  const curStr = (Number(m.current_pct||0) === 0) ? "0.00%" : (Number(m.current_pct)<0?"−":"+") + fmt(Math.abs(Number(m.current_pct)),2) + "%";
+  const peakStr = (Number(m.peak_pct||0) === 0) ? "0.00%" : "−" + fmt(Math.abs(Number(m.peak_pct)),2) + "%";
+  $("mddCur").textContent = curStr;
+  $("mddPeak").textContent = peakStr;
+  const topW = (a.winners && a.winners[0]) ? ` · 최고수익 ${symbolName(a.winners[0].symbol, a.winners[0].market)}` : "";
+  if ($("riskFoldSummary")) $("riskFoldSummary").textContent = `현재 MDD ${curStr} · 역대 ${peakStr}${topW}`;
   const cur = a.curve || [];
   $("mddNote").textContent = cur.length > 1
     ? `${cur[cur.length-1].date} 기준 · 누적 순입금을 뺀 조정 자산으로 계산`
@@ -1327,7 +1427,6 @@ function symbolName(symbol, market){
   return hit ? `${hit[1]}` : symbol;
 }
 
-/* ---------- 차트 ---------- */
 function prepCanvas(canvas, h){
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || canvas.parentElement.clientWidth || 320;
@@ -1355,12 +1454,12 @@ function seriesFor(mode){
 }
 function drawChart(){
   const canvas = $("chart");
-  const h = canvas.clientHeight || 300;
+  const h = canvas.clientHeight || 250;
   const {ctx,w} = prepCanvas(canvas, h);
   const a = aggregate();
   const data = seriesFor(state.currency);
   const flat = !a.curve.length;
-  const padL = 6, padR = 68, padT = 18, padB = 56;
+  const padL = 6, padR = 68, padT = 16, padB = 48;
   const innerW = w - padL - padR, innerH = h - padT - padB;
 
   if (flat){
@@ -1368,10 +1467,10 @@ function drawChart(){
     ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 1.4; ctx.setLineDash([6,6]);
     ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w-padR+8, y0); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "#6e7991"; ctx.font = "700 15px Pretendard, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("0 기준선 · 거래 시작 전", w/2, y0 - 16);
-    ctx.font = "600 13px Pretendard, sans-serif"; ctx.fillStyle = "#525b70";
-    ctx.fillText("입금 확인 후 거래가 시작되면 자산 곡선이 그려집니다", w/2, y0 + 28);
+    ctx.fillStyle = "#6e7991"; ctx.font = "700 14px Pretendard, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("0 기준선 · 거래 시작 전", w/2, y0 - 12);
+    ctx.font = "600 12px Pretendard, sans-serif"; ctx.fillStyle = "#525b70";
+    ctx.fillText("입금 확인 후 거래가 시작되면 실시간 자산 곡선이 그려집니다", w/2, y0 + 22);
     ctx.font = "700 12px Pretendard, sans-serif"; ctx.fillStyle = "#6d7688"; ctx.textAlign = "right";
     ctx.fillText("0", w - padR + 4, y0 + 4);
     chartGeo = null;
@@ -1394,9 +1493,9 @@ function drawChart(){
     ctx.fillText(label, w-padR+12, y+4);
   }
   const grad = ctx.createLinearGradient(0,padT,0,padT+innerH);
-  grad.addColorStop(0,"rgba(255,82,106,.36)");
-  grad.addColorStop(.65,"rgba(255,82,106,.07)");
-  grad.addColorStop(1,"rgba(255,82,106,0)");
+  grad.addColorStop(0,"rgba(255,79,105,.36)");
+  grad.addColorStop(.65,"rgba(255,79,105,.07)");
+  grad.addColorStop(1,"rgba(255,79,105,0)");
   ctx.beginPath();
   data.forEach((d,i)=> i? ctx.lineTo(xOf(i), yOf(d.v)) : ctx.moveTo(xOf(i), yOf(d.v)));
   ctx.lineTo(xOf(data.length-1), yOf(vmin));
@@ -1405,7 +1504,7 @@ function drawChart(){
 
   ctx.beginPath();
   data.forEach((d,i)=> i? ctx.lineTo(xOf(i), yOf(d.v)) : ctx.moveTo(xOf(i), yOf(d.v)));
-  ctx.strokeStyle = "#ff526a"; ctx.lineWidth = 2.6; ctx.lineJoin="round"; ctx.lineCap="round";
+  ctx.strokeStyle = "#ff4f69"; ctx.lineWidth = 2.6; ctx.lineJoin="round"; ctx.lineCap="round";
   ctx.shadowColor = "rgba(255,59,85,.38)"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
 
   ctx.fillStyle="#6d7688"; ctx.font="600 11.5px Pretendard, sans-serif"; ctx.textAlign="center";
@@ -1440,7 +1539,8 @@ function compactMoney(v, mode){
 }
 function drawSpark(curve){
   const canvas = $("mddSpark");
-  const {ctx,w,h} = prepCanvas(canvas, 64);
+  if (!canvas || !canvas.clientWidth) return;
+  const {ctx,w,h} = prepCanvas(canvas, 52);
   if (!curve || curve.length < 2){
     ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 1.4; ctx.setLineDash([5,5]);
     ctx.beginPath(); ctx.moveTo(2, h/2); ctx.lineTo(w-2, h/2); ctx.stroke(); ctx.setLineDash([]);
@@ -1455,16 +1555,15 @@ function drawSpark(curve){
   });
   const lo = Math.min(...dd, -1), hi = 0;
   const xOf = i => (i/(dd.length-1))*(w-4)+2;
-  const yOf = v => 8 + (v - hi)/(lo - hi) * (h-16);
+  const yOf = v => 6 + (v - hi)/(lo - hi) * (h-12);
   const grad = ctx.createLinearGradient(0,0,0,h);
-  grad.addColorStop(0,"rgba(78,134,255,.36)"); grad.addColorStop(1,"rgba(78,134,255,0)");
+  grad.addColorStop(0,"rgba(77,136,255,.36)"); grad.addColorStop(1,"rgba(77,136,255,0)");
   ctx.beginPath(); dd.forEach((v,i)=> i?ctx.lineTo(xOf(i),yOf(v)):ctx.moveTo(xOf(i),yOf(v)));
   ctx.lineTo(xOf(dd.length-1),h); ctx.lineTo(xOf(0),h); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
   ctx.beginPath(); dd.forEach((v,i)=> i?ctx.lineTo(xOf(i),yOf(v)):ctx.moveTo(xOf(i),yOf(v)));
   ctx.strokeStyle="#6f9bff"; ctx.lineWidth=2; ctx.stroke();
 }
 
-/* ---------- 렌더: 투자상황 ---------- */
 function renderLive(){
   ensureBoards();
   const showUs = state.market === "us" || state.market === "all";
@@ -1509,21 +1608,20 @@ function renderUs(board){
   $("kEntryS").textContent = `돌파(80%) ${usd(S.breakout)} · 슬롯 ${usd(S.slotCap)}`;
   $("sizingMode").textContent = s.mode || "dynamic_proportional";
   $("sizingFormula").innerHTML = equity > 0
-    ? `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(S.buffer)}</b> = 운용 가능 <b>${usd(S.usable)}</b> (2슬롯 · 슬롯당 <b>${usd(S.slotCap)}</b>)<br>` +
-      `• 눌림목 진입: 1차(50%) <b>${usd(S.entry)}</b> + 물타기(50%) <b>${usd(S.add)}</b> (단일 손절 -5.0% / 물타기 후 -3.5%)<br>` +
-      `• 거래량 돌파: 1회(80%) <b class="brk">${usd(S.breakout)}</b> 투입 · 물타기 금지 · 전용 손절 <b>-3.0%</b> · <b>+3.0%</b> 도달 즉시 조기 트레일링(-2.0%)`
-    : `입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 눌림 1차(50%)+물타기(50%) · <b class="brk">돌파 1회(80% · 손절 -3%)</b>가 자동으로 계산됩니다.`;
+    ? `총자산 <b>${usd(equity)}</b> − 버퍼 <b>${usd(S.buffer)}</b> = 운용 <b>${usd(S.usable)}</b> (슬롯당 <b>${usd(S.slotCap)}</b>)<br>` +
+      `• 눌림목: 1차(50%) <b>${usd(S.entry)}</b> + 물타기(50%) <b>${usd(S.add)}</b> · 돌파: 1회(80%) <b class="brk">${usd(S.breakout)}</b> (손절 -3%)`
+    : `입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 눌림(50%) · <b class="brk">돌파(80%)</b>가 자동 계산됩니다.`;
   if (document.activeElement !== $("calcInput")) $("calcInput").value = String(r2(equity));
   updateCalcUs();
   renderSlots("slots-us", st, "us");
   renderUniverse("universe-us", st, "us");
-  $("uniNote").textContent = st.universe_note || (state.mode === "live" ? "" : "봇 미연결 · 시세 대기");
+  $("uniNote").textContent = st.universe_note || "타점 임박순 자동 정렬 · 클릭 시 상세";
 }
 function updateCalcUs(){
   const v = Number($("calcInput").value || 0);
   const s = sizingUsd(v);
   $("calcOut").innerHTML = v > 0
-    ? `→ 눌림 1차 <b>${usd(s.entry)}</b> · 물타기 <b>${usd(s.add)}</b> · 돌파(80%) <b>${usd(s.breakout)}</b> · 슬롯 <b>${usd(s.slotCap)}</b> · 버퍼 ${usd(s.buffer)}`
+    ? `→ 눌림 1차 <b>${usd(s.entry)}</b> · 돌파(80%) <b>${usd(s.breakout)}</b> · 슬롯 <b>${usd(s.slotCap)}</b>`
     : "—";
 }
 
@@ -1549,83 +1647,100 @@ function renderKr(board){
   $("krEntry").textContent = krw(S.entry);
   $("krEntryS").textContent = `돌파(80%) ${krw(S.breakout)} · 슬롯 ${krw(S.slotCap)}`;
   $("krFormula").innerHTML = equity > 0
-    ? `총자산 <b>${krw(equity)}</b> − 안전 버퍼 <b>${krw(S.buffer)}</b> = 운용 가능 <b>${krw(S.usable)}</b> (2슬롯 · 슬롯당 <b>${krw(S.slotCap)}</b>)<br>` +
-      `• 눌림목 진입: 1차(50%) <b>${krw(S.entry)}</b> + 물타기(50%) <b>${krw(S.add)}</b> · 거래량 돌파(80%): <b class="brk">${krw(S.breakout)}</b> (물타기 없음 · 손절 -3%)<br>` +
-      `• 주문 수량 = <b>floor(금액 ÷ 현재가)</b> 정수 1주 · <b>+3.0%</b> 수익 시 즉시 조기 트레일링(-2.0%) 가동`
-    : `버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 눌림 1차 50% + 물타기 50% / <b class="brk">돌파 1회 80%(물타기 없음 · 손절 -3%)</b> → <b>floor(금액/현재가)</b> 정수 주문`;
+    ? `총자산 <b>${krw(equity)}</b> − 버퍼 <b>${krw(S.buffer)}</b> = 운용 <b>${krw(S.usable)}</b> (슬롯당 <b>${krw(S.slotCap)}</b>)<br>` +
+      `• 눌림목: 1차(50%) <b>${krw(S.entry)}</b> · 돌파(80%): <b class="brk">${krw(S.breakout)}</b> → <b>floor(금액/현재가)</b> 정수 주문`
+    : `버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 눌림 50% / <b class="brk">돌파 80%</b> → 정수 1주 주문`;
   if (document.activeElement !== $("krCalcInput")) $("krCalcInput").value = String(Math.round(equity));
   updateCalcKr();
   renderSlots("slots-kr", st, "kr");
   renderUniverse("universe-kr", st, "kr");
-  $("krUniNote").textContent = st.universe_note || (state.mode === "live" ? "" : "봇 미연결 · 시세 대기");
+  $("krUniNote").textContent = st.universe_note || "타점 임박순 자동 정렬 · 클릭 시 상세";
 }
 function updateCalcKr(){
   const v = Number($("krCalcInput").value || 0);
   const s = sizingKrw(v);
   $("krCalcOut").innerHTML = v > 0
-    ? `눌림 1차 <b>${krw(s.entry)}</b> · 물타기 <b>${krw(s.add)}</b> · 돌파(80%) <b>${krw(s.breakout)}</b> · 슬롯 <b>${krw(s.slotCap)}</b> · 버퍼 ${krw(s.buffer)}`
+    ? `→ 눌림 1차 <b>${krw(s.entry)}</b> · 돌파(80%) <b>${krw(s.breakout)}</b> · 슬롯 <b>${krw(s.slotCap)}</b>`
     : "—";
 }
 
+/* ---------- 라이브 타겟 게이지 슬롯 ---------- */
 function renderSlots(id, st, market){
   const isKr = market === "kr";
   const pos = st.positions || [];
   const s = (st.slots && st.slots.sizing) || (isKr ? sizingKrw(0) : sizingUsd(0));
   const entry = Number(isKr ? (s.entry_krw ?? 0) : (s.entry_usd ?? 0));
   const cap = Number(isKr ? (s.symbol_cap_krw ?? s.slot_cap_krw ?? 0) : (s.symbol_cap_usd ?? s.slot_cap_usd ?? 0));
-  const addAmt = Number(isKr ? (s.add_krw ?? 0) : (s.add_usd ?? 0));
   const brkAmt = Number(isKr ? (s.breakout_entry_krw ?? Math.round(cap*0.8)) : (s.breakout_entry_usd ?? r2(cap*0.8)));
   const m = (v) => isKr ? krw(v) : usd(v);
+
   const cells = [0,1].map(i=>{
     const p = pos[i];
     if (!p){
-      return `<div class="card slot flat">
-        <div class="num">${i+1}</div>
-        <div class="head"><span class="sym">보유 종목 없음<small>대기 중</small></span><span class="tag dim">빈 슬롯</span></div>
-        <div class="row"><span>눌림 1차 (50%) / 물타기</span><b>${m(entry)} / ${m(addAmt)}</b></div>
-        <div class="row"><span>돌파 1회 (80% · 물타기 없음)</span><b>${m(brkAmt)}</b></div>
-        <div class="row"><span>슬롯 상한</span><b>${m(cap)}</b></div>
-        <div class="row"><span>청산 규칙</span><b>+3% 조기 트레일링 · 손절 -5%/-3%</b></div>
-        <div class="track"><i style="width:0"></i></div>
-        <div class="targets"><span>−5.0% (돌파 −3.0%)</span><span>+5.0%~+8.0% 익절</span></div>
+      return `<div class="slot empty-slot">
+        <div class="scan-left">
+          <span class="radar-dot"></span>
+          <div>
+            <div class="scan-title">SLOT 0${i+1} · 타점 스캔 대기 중</div>
+            <div class="scan-sub">눌림 1차(50%) <b>${m(entry)}</b> · 돌파 1회(80%) <b>${m(brkAmt)}</b> · 상한 <b>${m(cap)}</b></div>
+          </div>
+        </div>
+        <span class="tag dim">빈 슬롯</span>
       </div>`;
     }
     const pnl = Number(p.pnl_pct ?? 0);
     const avg = Number(p.avg_price ?? 0), last = Number(p.last_price ?? avg), qty = Number(p.qty ?? 0);
-    const mv = qty * last;
     const isBrk = p.entry_mode === "breakout";
     const tpPct = Number(p.tp_target_pct ?? 8);
     const stopPct = p.stop_loss_pct != null ? -Math.abs(Number(p.stop_loss_pct)) : (isBrk ? -3 : -5);
     const tpPrice = p.tp_price != null ? Number(p.tp_price) : avg * (1 + tpPct/100);
     const stopPrice = p.stop_price != null ? Number(p.stop_price) : avg * (1 + stopPct/100);
-    const holdDays = p.trading_days ?? "—";
+    const holdDays = p.trading_days ?? "0";
     const span = Math.abs(stopPct) + tpPct;
-    const width = clamp(Math.abs(pnl)/span*50, 0, 50);
-    const cls = pnl >= 0 ? "" : "neg";
-    const tagCls = pnl >= 0 ? "" : "red";
+    const dotLeft = clamp(((pnl - stopPct) / Math.max(span, 1)) * 100, 3, 97);
+    const avgLeft = clamp((Math.abs(stopPct) / Math.max(span, 1)) * 100, 10, 90);
+    const trailLeft = clamp(((3 - stopPct) / Math.max(span, 1)) * 100, 15, 92);
     const modeTag = isBrk
       ? `<span class="tag brk">⚡ 돌파 80%</span>`
-      : `<span class="tag pull">🛡️ 눌림목</span>`;
+      : `<span class="tag pull">🛡️ 눌림목 50%</span>`;
     const trailTxt = p.trailing
       ? `가동 중 (고점 ${m(p.trailing.high)} · -${p.trailing.stop_pct}%)`
       : (pnl >= 3 ? "조기 트레일링 활성(+3%↑)" : "+3.0% 도달 시 즉시 가동");
     const nm = p.name || symbolName(p.symbol, isKr ? "KR" : "US");
-    return `<div class="card slot">
-      <div class="num">${i+1}</div>
-      <div class="head"><span class="sym">${p.symbol}<small>${nm}</small></span>${modeTag}<span class="tag ${tagCls}">${pct(pnl)}</span>
-        <span class="tag dim">${holdDays}일 보유</span></div>
-      <div class="row"><span>수량 · 평단</span><b>${isKr ? fmt(qty,0) : fmt(qty,4)}주 · ${m(avg)}</b></div>
-      <div class="row"><span>현재가 · 평가</span><b>${m(last)} · ${m(mv)}</b></div>
-      <div class="row"><span>평가손익</span><b class="${pnl>=0?'up':'down'}">${pnl>=0?"+":"−"}${m(Math.abs(Number(p.pnl_usd||0)))} (${pct(pnl)})</b></div>
-      <div class="row"><span>익절 / 손절 (${isBrk?"돌파 -3%":"눌림"})</span><b>${m(tpPrice)} / ${m(stopPrice)}</b></div>
-      <div class="row"><span>조기 트레일링</span><b>${trailTxt}</b></div>
-      <div class="track"><i class="${cls}" style="width:${width}%"></i></div>
-      <div class="targets"><span>손절 ${pct(stopPct,1)}</span><span>평단</span><span>익절 ${pct(tpPct,1)}</span></div>
+    return `<div class="card slot active-slot">
+      <div class="head">
+        <span class="sym">${p.symbol}<small>${nm}</small>${modeTag}</span>
+        <span style="display:flex;align-items:center;gap:6px">
+          <span class="tag ${pnl>=0?'':'red'}">${pct(pnl)} (${pnl>=0?"+":"−"}${m(Math.abs(Number(p.pnl_usd||0)))})</span>
+          <span class="tag dim">${holdDays}일차</span>
+        </span>
+      </div>
+      <div class="gauge-box">
+        <div class="gauge-labels">
+          <span class="down">손절 ${pct(stopPct,1)} (${m(stopPrice)})</span>
+          <span class="up">익절 +${fmt(tpPct,1)}% (${m(tpPrice)})</span>
+        </div>
+        <div class="gauge-track">
+          <span class="gauge-mark" style="left:${avgLeft}%" title="평단가"></span>
+          <span class="gauge-mark trail" style="left:${trailLeft}%" title="+3.0% 조기 트레일링 발동선"></span>
+          <span class="gauge-dot ${pnl>=0?'':'neg'}" style="left:${dotLeft}%"></span>
+        </div>
+        <div class="gauge-foot">
+          <span>평단 ${m(avg)}</span>
+          <span style="color:#8ef4d0">● +3% 조기트레일링</span>
+          <span>현재 ${m(last)}</span>
+        </div>
+      </div>
+      <div class="slot-kv">
+        <div><span>보유 수량</span><b>${isKr ? fmt(qty,0) : fmt(qty,4)}주</b></div>
+        <div><span>트레일링</span><b>${trailTxt}</b></div>
+      </div>
     </div>`;
   });
   $(id).innerHTML = cells.join("");
 }
 
+/* ---------- 스마트 시그널 보드 (타점 근접도 계산 & 자동 정렬) ---------- */
 function statusBadgeClass(u){
   const r = u.reason || "";
   const lbl = u.status_label || "";
@@ -1636,10 +1751,24 @@ function statusBadgeClass(u){
   if (u.status === "dip-ok") return "warn";
   return "";
 }
+function signalProximity(u){
+  if (u.status === "ready") return 100;
+  if (u.held) return 95;
+  if (u.last_price == null) return 0;
+  const dd = Math.abs(Math.min(0, Number(u.drawdown_pct || 0)));
+  const th = Math.max(0.5, Math.abs(Number(u.threshold_pct || 1.5)));
+  const dipRatio = clamp((dd / th) * 60, 0, 60);
+  const rsi = u.rsi2 == null ? 50 : Number(u.rsi2);
+  const rsiScore = rsi <= 15 ? 30 : clamp(((50 - rsi) / 35) * 25, 0, 25);
+  const rvol = Number(u.rvol || 0);
+  const brkScore = rvol >= 2.0 ? clamp((rvol / 2.5) * 75, 0, 88) : 0;
+  return Math.round(Math.max(dipRatio + rsiScore, brkScore));
+}
 
 function renderUniverse(id, st, market){
   const isKr = market === "kr";
-  const rows = (st.universe && st.universe.length) ? st.universe : (isKr ? KR_UNIVERSE : US_UNIVERSE).map(([symbol,name])=>({symbol,name,status:"nodata",status_label:"시작 전"}));
+  const rawRows = (st.universe && st.universe.length) ? st.universe : (isKr ? KR_UNIVERSE : US_UNIVERSE).map(([symbol,name])=>({symbol,name,status:"nodata",status_label:"시작 전"}));
+  const rows = rawRows.slice().sort((a,b) => signalProximity(b) - signalProximity(a));
   $(id).innerHTML = rows.map(u=>{
     const ch = u.change_pct == null ? null : Number(u.change_pct);
     const ready = u.status === "ready";
@@ -1648,23 +1777,33 @@ function renderUniverse(id, st, market){
     const dd = u.drawdown_pct == null ? "—" : pct(Number(u.drawdown_pct));
     const rvolNum = u.rvol == null ? null : Number(u.rvol);
     const rvolPill = rvolNum != null
-      ? `<span class="rvol-pill ${rvolNum >= 2.5 ? 'hot' : ''}">거래량 ${u.rvol}x</span>`
-      : "";
-    const modePill = u.last_price != null
-      ? `<span class="rvol-pill ${isBrk ? 'hot' : ''}">${isBrk ? "⚡돌파" : "눌림"}</span>`
+      ? `<span class="rvol-pill ${rvolNum >= 2.5 ? 'hot' : ''}">RVOL ${u.rvol}x</span>`
       : "";
     const name = u.name || symbolName(u.symbol, isKr ? "KR" : "US");
     const bCls = statusBadgeClass(u);
     const cardCls = ready ? (isBrk ? "breakout" : "ready") : "";
-    return `<div class="ucard ${cardCls}">
-      <div>
-        <div class="top"><span class="s">${u.symbol}</span>
-          <span class="ch ${ch==null?'':(ch>=0?'up':'down')}">${ch==null?"—":pct(ch)}</span></div>
-        <div class="nm">${name}</div>
-        <div class="px">${price}</div>
-        <div class="st"><span>낙폭 ${dd}</span><span>· RSI <b>${u.rsi2 ?? "—"}</b></span>${rvolPill}${modePill}</div>
+    const prox = signalProximity(u);
+    const smaTxt = u.sma200 ? (isKr ? krw(u.sma200) : usd(u.sma200)) : "—";
+    return `<div class="ucard ${cardCls}" onclick="this.classList.toggle('open')">
+      <div class="top">
+        <span><span class="s">${u.symbol}</span><span class="nm">${name}</span></span>
+        <span class="ch ${ch==null?'':(ch>=0?'up':'down')}">${ch==null?"—":pct(ch)}</span>
       </div>
-      <div class="st-badge ${bCls}">${u.status_label || "시작 전"}</div>
+      <div class="px-row">
+        <span class="px">${price}</span>
+        <span class="st-badge ${bCls}">${u.status_label || "시작 전"}</span>
+      </div>
+      <div class="prox-bar" title="타점 근접도 ${prox}%"><i style="width:${prox}%"></i></div>
+      <div class="st">
+        <span>낙폭 <b>${dd}</b> · RSI <b>${u.rsi2 ?? "—"}</b></span>
+        ${rvolPill}
+      </div>
+      <div class="detail">
+        <span>임계 <b>${u.threshold_pct ? u.threshold_pct+"%" : "—"}</b></span>
+        <span>ATR <b>${u.atr_pct ? u.atr_pct+"%" : "—"}</b></span>
+        <span>SMA200 <b>${smaTxt}</b></span>
+        <span>점수 <b>${u.score ?? "—"}</b></span>
+      </div>
     </div>`;
   }).join("");
 }
@@ -1680,7 +1819,7 @@ function renderAll(){
   $("allCashS").textContent = `미국 ${usd(usCash)} · 코스피 ${krw(krCash)}`;
   $("allUsd").textContent = usd(usEq);
   $("allKrw").textContent = krw(krEq);
-  const line = (label, value, cls) => `<div class="check"><span style="flex:1">${label}</span><span class="${cls||'muted'}" style="font-size:13px;font-weight:800">${value}</span></div>`;
+  const line = (label, value, cls) => `<div class="check"><span style="flex:1">${label}</span><span class="${cls||'muted'}" style="font-size:12.5px;font-weight:800">${value}</span></div>`;
   $("allSlotsUs").innerHTML = (us.status.positions||[]).length
     ? (us.status.positions||[]).map((p,i)=>line(`${i+1} ${p.symbol} ${symbolName(p.symbol,"US")}`, `${fmt(p.qty,4)}주 · ${pct(Number(p.pnl_pct||0))}`, Number(p.pnl_pct||0)>=0?'up':'down')).join("")
     : line("1·2 슬롯", "보유 종목 없음 (대기 중)");
@@ -1692,8 +1831,6 @@ function renderAll(){
   $("allToday").innerHTML = line("미국장", todayUs===0 ? "$0.00" : (todayUs>0?"+":"−")+usd(Math.abs(todayUs)/FX), todayUs>0?'up':todayUs<0?'down':'muted')
     + line("코스피", todayKr===0 ? "0원" : (todayKr>0?"+":"−")+krw(Math.abs(todayKr)), todayKr>0?'up':todayKr<0?'down':'muted')
     + line("합계(원)", todayUs+todayKr===0 ? "0원" : (todayUs+todayKr>0?"+":"−")+krw(Math.abs(todayUs+todayKr)), "muted");
-  $("allFormula").innerHTML = `통합은 코스피는 원화 그대로, 미국장은 환율 <b>${fmt(FX,0)}원</b>으로 환산해 더합니다.<br>` +
-    `입금은 통화별로 따로 확인합니다 — 💵 달러 입금 확인 / ₩ 원화 입금 확인.`;
 }
 
 function renderSafety(){
@@ -1701,14 +1838,12 @@ function renderSafety(){
   const sf = st.safety || {};
   const ar = st.account_rules || {};
   $("safety").innerHTML = `
-    <div class="check"><span class="ok ${sf.halted?'no':''}">${sf.halted?"!":"✓"}</span><span style="flex:1">킬 스위치</span><span class="muted" style="font-size:12.5px">${sf.halted?"정지":"정상"}</span></div>
-    <div class="check"><span class="ok ${sf.live_allowed?'':'no'}">${sf.live_allowed?"✓":"!"}</span><span style="flex:1">실주문 잠금</span><span class="muted" style="font-size:12.5px">${sf.live_allowed?"열림":"잠김"}</span></div>
-    <div class="check"><span class="ok">✓</span><span style="flex:1">계좌 규정</span><span class="muted" style="font-size:12.5px">${ar.label || "시작 전"}</span></div>
-    <div class="check"><span class="ok">✓</span><span style="flex:1">보유 대조</span><span class="muted" style="font-size:12.5px">${(sf.reconcile&&sf.reconcile.ok)? "일치" : "확인 필요"}</span></div>
-    <div style="margin-top:10px;color:var(--muted);font-size:12.5px;line-height:1.6">${sf.live_block_reason || "실주문이 열려 있습니다 — 주문이 나갈 수 있습니다."}</div>`;
+    <div class="check"><span class="ok ${sf.halted?'no':''}">${sf.halted?"!":"✓"}</span><span style="flex:1">킬 스위치</span><span class="muted" style="font-size:12px">${sf.halted?"정지":"정상"}</span></div>
+    <div class="check"><span class="ok ${sf.live_allowed?'':'no'}">${sf.live_allowed?"✓":"!"}</span><span style="flex:1">실주문 잠금</span><span class="muted" style="font-size:12px">${sf.live_allowed?"열림":"잠김"}</span></div>
+    <div class="check"><span class="ok">✓</span><span style="flex:1">계좌 규정</span><span class="muted" style="font-size:12px">${ar.label || "시작 전"}</span></div>
+    <div class="check"><span class="ok">✓</span><span style="flex:1">보유 대조</span><span class="muted" style="font-size:12px">${(sf.reconcile&&sf.reconcile.ok)? "일치" : "확인 필요"}</span></div>`;
 }
 
-/* ---------- 데이터 로딩 ---------- */
 function periodParam(){
   if (state.period === "from" && state.startDate) return "from:" + state.startDate;
   return state.period;
@@ -1757,26 +1892,50 @@ async function load(showToast){
   renderPerf(); renderLive();
 }
 
-/* ---------- 입금/출금 확인 ---------- */
+/* ---------- 네이티브 바텀 시트 (퀵 칩 + 실시간 프리뷰 + 원탭 입금 확인) ---------- */
+function renderQuickChips(currency){
+  const isUsd = currency === "USD";
+  const presets = isUsd
+    ? [[100,"+$100"],[380,"+$380"],[500,"+$500"],[1000,"+$1,000"]]
+    : [[100000,"+10만"],[500000,"+50만"],[1000000,"+100만"],[3000000,"+300만"]];
+  $("depQuickChips").innerHTML = presets.map(([val,label]) =>
+    `<button type="button" class="qchip" data-qadd="${val}">${label}</button>`
+  ).join("") + `<button type="button" class="qchip" data-qclear="1">초기화</button>`;
+  $("depQuickChips").querySelectorAll("[data-qadd]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const cur = Number($("depAmount").value || 0);
+      $("depAmount").value = String(cur + Number(btn.dataset.qadd));
+      updateLiveDepositPreview();
+    });
+  });
+  const clr = $("depQuickChips").querySelector("[data-qclear]");
+  if (clr) clr.addEventListener("click", ()=>{ $("depAmount").value = ""; updateLiveDepositPreview(); });
+}
+function updateLiveDepositPreview(){
+  const amount = Math.max(0, Number($("depAmount").value || 0));
+  state.dep.amount = amount;
+  $("depPreview").innerHTML = depositPreview(state.dep.currency, amount);
+}
 function openDeposit(currency, kind){
   state.dep = {currency, kind: kind || "DEPOSIT", amount: 0};
   const isUsd = currency === "USD";
   $("depTitle").textContent = isUsd ? "💵 달러 입금 확인" : "₩ 원화 입금 확인";
-  $("depSub").textContent = "입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·돌파 매수금·슬롯 한도를 다시 계산합니다.";
   $("depAmountLabel").textContent = isUsd ? "금액 (USD)" : "금액 (원)";
   $("depAmount").placeholder = isUsd ? "예: 380" : "예: 1000000";
   $("depAmount").step = isUsd ? "10" : "100000";
   $("depAmount").value = "";
   $("depNote").value = "";
-  $("depStep1").hidden = false;
-  $("depStep2").hidden = true;
+  renderQuickChips(currency);
+  updateLiveDepositPreview();
+  $("depConfirm").className = "cbtn " + (isUsd ? "usd" : "krw");
+  $("depConfirm").textContent = (kind === "WITHDRAWAL") ? "✓ 원탭 출금 확인" : "✓ 원탭 입금 확인";
   $("depositModal").classList.add("on");
   setTimeout(()=>$("depAmount").focus(), 60);
 }
 function openFlow(kind){
   state.flowKind = kind;
   openDeposit(state.market === "kr" ? "KRW" : "USD", kind);
-  $("depTitle").textContent = (kind === "DEPOSIT" ? "입금 입력" : "출금 입력") + (state.market === "kr" ? " (원화)" : " (달러)");
+  $("depTitle").textContent = (kind === "DEPOSIT" ? "입금 입력" : "출금 기록") + (state.market === "kr" ? " (원화)" : " (달러)");
 }
 function depositPreview(currency, amount){
   const isUsd = currency === "USD";
@@ -1786,28 +1945,18 @@ function depositPreview(currency, amount){
   const after = Math.max(0, base + sign * amount);
   const sz = isUsd ? sizingUsd(after) : sizingKrw(after);
   const m = isUsd ? usd : krw;
-  return `<div class="line"><span>입금 통화</span><b>${isUsd ? "💵 달러 (USD)" : "₩ 원화 (KRW)"}</b></div>
-    <div class="line"><span>${state.dep.kind === "DEPOSIT" ? "입금액" : "출금액"}</span><b>${m(amount)}</b></div>
-    <div class="line"><span>현재 시드</span><b>${m(base)}</b></div>
-    <div class="line big"><span>확인 후 시드</span><b>${m(after)}</b></div>
-    <div class="line"><span>안전 버퍼</span><b>${m(sz.buffer)}</b></div>
-    <div class="line"><span>슬롯 한도 (2슬롯)</span><b>${m(sz.slotCap)}</b></div>
-    <div class="line"><span>눌림 1차 (50%) / 물타기 (50%)</span><b>${m(sz.entry)} / ${m(sz.add)}</b></div>
-    <div class="line"><span>돌파 1회 (80% · 손절 -3%)</span><b>${m(sz.breakout)}</b></div>
-    ${isUsd ? "" : `<div class="line"><span>삼성전자 예시(71,000원)</span><b>눌림 ${fmt(Math.floor(sz.entry/71000),0)}주 / 돌파 ${fmt(Math.floor(sz.breakout/71000),0)}주</b></div>`}`;
+  return `<div class="line"><span>현재 시드 → <b>확인 후 시드</b></span><b>${m(base)} → <span style="color:#7ef5c9;font-size:16px">${m(after)}</span></b></div>
+    <div class="line"><span>안전 버퍼 / 슬롯 한도</span><b>${m(sz.buffer)} / ${m(sz.slotCap)}</b></div>
+    <div class="line"><span>🛡️ 눌림 1차(50%) / 물타기(50%)</span><b>${m(sz.entry)} / ${m(sz.add)}</b></div>
+    <div class="line"><span>⚡ 돌파 1회(80% · 손절 -3%)</span><b>${m(sz.breakout)}</b></div>
+    ${isUsd ? "" : `<div class="line"><span>삼성전자(71,000원) 주문 주수</span><b>눌림 ${fmt(Math.floor(sz.entry/71000),0)}주 / 돌파 ${fmt(Math.floor(sz.breakout/71000),0)}주</b></div>`}`;
 }
-function depNext(){
-  const amount = Number($("depAmount").value);
-  if (!(amount > 0)){ toast("금액을 입력하세요"); return; }
-  state.dep.amount = amount;
-  $("depPreview").innerHTML = depositPreview(state.dep.currency, amount);
-  $("depConfirm").className = "cbtn " + (state.dep.currency === "USD" ? "usd" : "krw");
-  $("depConfirm").textContent = state.dep.kind === "DEPOSIT" ? "✓ 입금 확인" : "✓ 출금 확인";
-  $("depStep1").hidden = true;
-  $("depStep2").hidden = false;
-}
+function depNext(){ updateLiveDepositPreview(); }
 async function depConfirm(){
-  const {currency, kind, amount} = state.dep;
+  const amount = Number($("depAmount").value || state.dep.amount || 0);
+  if (!(amount > 0)){ toast("금액을 입력하거나 퀵 칩을 눌러 주세요"); return; }
+  state.dep.amount = amount;
+  const {currency, kind} = state.dep;
   const note = $("depNote").value || "";
   if (state.mode === "live"){
     try{
@@ -1831,7 +1980,7 @@ async function depConfirm(){
   saveLocal();
   applyLocalToBoard(currency === "USD" ? "us" : "kr");
   $("depositModal").classList.remove("on");
-  toast(`${currency === "USD" ? "달러" : "원화"} ${kind === "DEPOSIT" ? "입금" : "출금"} 확인 · 시드에 반영했습니다 (화면 시뮬레이션)`);
+  toast(`${currency === "USD" ? "달러" : "원화"} ${kind === "DEPOSIT" ? "입금" : "출금"} 확인 완료 · 시드에 즉시 반영했습니다`);
   state.market = currency === "USD" ? "us" : "kr";
   syncMarketButtons(); renderPerf(); renderLive();
 }
@@ -1851,16 +2000,12 @@ function openList(){
   $("listModal").classList.add("on");
 }
 
-/* ---------- 탭·시장·이벤트 ---------- */
+/* ---------- 올인원 콕핏 영역 점프 & 마켓 전환 ---------- */
 function setTab(tab){
   state.tab = tab;
-  const title = document.querySelector(".brand h1");
-  if (title) title.textContent = tab === "live" ? "투자상황" : "성과판";
   document.querySelectorAll(".segtab button[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
-  $("tab-perf").hidden = tab !== "perf";
-  $("tab-live").hidden = tab !== "live";
-  if (tab === "perf") requestAnimationFrame(()=>{drawChart();});
-  else renderLive();
+  const target = $(tab === "live" ? "tab-live" : "tab-perf");
+  if (target) target.scrollIntoView({behavior:"smooth", block:"start"});
 }
 function syncMarketButtons(){
   document.querySelectorAll(".mkt[data-market]").forEach(b=>b.classList.toggle("on", b.dataset.market===state.market));
@@ -1870,7 +2015,7 @@ function setMarket(market){
   syncMarketButtons();
   if (state.market === "kr") { state.currency = "krw"; }
   document.querySelectorAll(".graph .segtab button[data-cur]").forEach(x=>x.classList.toggle("on", x.dataset.cur===state.currency));
-  if (state.tab === "perf") renderPerf(); else renderLive();
+  renderPerf(); renderLive();
   tick();
 }
 document.querySelectorAll(".segtab button[data-tab]").forEach(b=>{
@@ -1910,10 +2055,10 @@ document.querySelectorAll(".graph .segtab button[data-cur]").forEach(b=>{
 document.querySelectorAll("[data-deposit]").forEach(b=> b.addEventListener("click", ()=>openDeposit(b.dataset.deposit, "DEPOSIT")));
 document.querySelectorAll("[data-flow]").forEach(b=> b.addEventListener("click", ()=>openFlow(b.dataset.flow)));
 $("flowListBtn").addEventListener("click", openList);
+$("depAmount").addEventListener("input", updateLiveDepositPreview);
 $("depNext").addEventListener("click", depNext);
-$("depBack").addEventListener("click", ()=>{ $("depStep1").hidden = false; $("depStep2").hidden = true; });
 $("depConfirm").addEventListener("click", depConfirm);
-$("depAmount").addEventListener("keydown", (e)=>{ if (e.key === "Enter") depNext(); });
+$("depAmount").addEventListener("keydown", (e)=>{ if (e.key === "Enter") depConfirm(); });
 document.querySelectorAll("[data-close]").forEach(b=> b.addEventListener("click", ()=> {
   $("depositModal").classList.remove("on"); $("listModal").classList.remove("on");
 }));
@@ -1924,6 +2069,12 @@ document.querySelectorAll("[data-krw]").forEach(b=> b.addEventListener("click", 
   $("krCalcInput").value = b.dataset.krw;
   updateCalcKr();
 }));
+$("livePill").addEventListener("click", ()=>{
+  $("connDrawer").hidden = !$("connDrawer").hidden;
+});
+$("riskFold").addEventListener("toggle", ()=>{
+  if ($("riskFold").open) requestAnimationFrame(()=>drawSpark(aggregate().curve));
+});
 $("connectBtn").addEventListener("click", async ()=>{
   state.botUrl = $("botUrl").value.trim() || "http://127.0.0.1:8080";
   state.token = $("botToken").value.trim();
@@ -1931,6 +2082,7 @@ $("connectBtn").addEventListener("click", async ()=>{
     toast("보안을 위해 https 또는 로컬(127.0.0.1) 주소만 연결합니다"); return;
   }
   state.mode = "live";
+  $("connDrawer").hidden = true;
   try { localStorage.setItem("ts_bot_url", state.botUrl); } catch(e){}
   await load(true);
 });
@@ -1970,7 +2122,6 @@ window.addEventListener("resize", ()=>{
   resizeTimer = setTimeout(()=>{ drawChart(); drawSpark(aggregate().curve); }, 120);
 });
 
-/* ---------- PWA 설치 ---------- */
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", (e)=>{
   e.preventDefault(); deferredPrompt = e; $("installBtn").hidden = false;
@@ -1985,7 +2136,6 @@ if ("serviceWorker" in navigator){
   window.addEventListener("load", ()=> navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
 
-/* ---------- 부팅 ---------- */
 function toast(msg){
   const el = $("toast");
   el.textContent = msg; el.classList.add("on");
@@ -2008,11 +2158,9 @@ function toast(msg){
   } catch(e){}
   $("fxNote").textContent = fmt(FX,0);
   const params = new URLSearchParams(location.search);
-  const tab = params.get("tab");
   const market = params.get("market");
   if (market === "kr" || market === "all") state.market = market;
   syncMarketButtons();
-  if (tab === "live") setTab("live");
   if (/^\/(performance|board)\/?$/.test(location.pathname) && /^https?:$/.test(location.protocol)){
     state.mode = "live";
     state.botUrl = location.origin;
