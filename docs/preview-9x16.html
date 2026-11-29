@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>toss자동매매 · 9:16 미리보기</title>
+<style>
+  html,body{margin:0;padding:0;background:#05070c}
+  /* 9:16 모바일 프레임 (390 x 693 = 9:16) — 실제 폰 화면 비율로 PWA 를 미리 본다 */
+  .frame-wrap{display:flex;justify-content:flex-start;align-items:flex-start;gap:0}
+  iframe{width:390px;height:844px;border:0;display:block;background:#070910}
+</style>
+</head>
+<body>
+<div class="frame-wrap">
+  <iframe id="frame" src="./index.html?tab=perf" title="모바일 미리보기"></iframe>
+</div>
+<script>
+  (function(){
+    var params = new URLSearchParams(location.search);
+    var tab = params.get("tab") || "perf";
+    var market = params.get("market") || "";
+    var src = "./index.html?tab=" + encodeURIComponent(tab);
+    if (market) src += "&market=" + encodeURIComponent(market);
+    document.getElementById("frame").src = src;
+  })();
+</script>
+</body>
+</html>
