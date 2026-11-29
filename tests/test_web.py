@@ -194,6 +194,8 @@ def test_page_is_served_with_token(harness):
     assert "8종목 유니버스 판정" in html
     assert "킬스위치" in html
     assert "Pretendard" in html
+    assert "돌파(80%)" in html
+    assert "거래량 돌파 충족" in html
     assert TOKEN in html
 
 
@@ -218,7 +220,9 @@ def test_status_payload_shape(harness):
     assert slots["sizing"]["buffer_usd"] == "57.00"
     assert slots["sizing"]["usable_usd"] == "323.00"
     assert slots["sizing"]["slot_cap_usd"] == "161.50"
+    assert slots["sizing"]["entry_usd"] == "80.75"
     assert slots["sizing"]["add_usd"] == "80.75"
+    assert slots["sizing"]["breakout_entry_usd"] == "129.20"
     assert len(body["universe"]) == 8
     assert {item["symbol"] for item in body["universe"]} == set(UNIVERSE)
     assert set(body["guards"]) == {

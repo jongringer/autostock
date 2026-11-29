@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>toss자동매매 · 성과판</title>
-<meta name="description" content="toss자동매매 성과판 & 투자상황 — 미국장 8종목·코스피 10종목 2슬롯 자동매매. 달러/원화 입금 확인과 동적 시드 자동 계산.">
-<meta name="theme-color" content="#0b0e14">
+<title>toss자동매매 · 성과판 & 투자상황</title>
+<meta name="description" content="toss자동매매 성과판 & 투자상황 — 미국장 8종목·코스피 10종목 2슬롯 자동매매. 달러/원화 입금 확인과 동적 시드·돌파 80% 사이징 자동 계산.">
+<meta name="theme-color" content="#06080f">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -17,233 +17,520 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
-    --bg:#070910; --bg2:#0b0e14; --card:#101319; --card2:#141821; --card3:#181d28;
-    --line:#1e232e; --line2:#2a3040;
-    --fg:#f6f8fc; --fg2:#c6cddb; --muted:#8a93a6; --muted2:#6d7688;
-    --red:#ff5d73; --red2:#ff3b55; --redsoft:#ffd7dd;
-    --blue:#5b8cff; --green:#3ad4a0; --amber:#ffc247; --violet:#b58cff;
-    --radius:18px;
+    --bg:#05070e; --bg2:#090c15;
+    --card:rgba(17,22,34,.82); --card2:rgba(22,28,43,.88); --card3:rgba(28,35,54,.92);
+    --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.13); --line-glow:rgba(91,140,255,.32);
+    --fg:#f8faff; --fg2:#cfd7e6; --muted:#8c96ab; --muted2:#687287;
+    --red:#ff526a; --red2:#ff334f; --redsoft:#ffd7dd;
+    --blue:#4e86ff; --green:#2ee5a8; --amber:#ffc44d; --violet:#b98eff;
+    --radius:22px; --radius-sm:15px;
+    --shadow:0 18px 46px -14px rgba(0,0,0,.62), inset 0 1px 0 0 rgba(255,255,255,.08);
+    --shadow-sm:0 10px 26px -10px rgba(0,0,0,.48), inset 0 1px 0 0 rgba(255,255,255,.06);
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(91,140,255,.2)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(78,134,255,.18)}
   html,body{margin:0;padding:0}
   body{
     background:
-      radial-gradient(900px 520px at 12% -12%, rgba(255,93,115,.10) 0%, rgba(7,9,16,0) 60%),
-      radial-gradient(760px 460px at 96% -6%, rgba(91,140,255,.10) 0%, rgba(7,9,16,0) 62%),
+      radial-gradient(1050px 580px at 8% -12%, rgba(255,82,106,.13) 0%, rgba(5,7,14,0) 62%),
+      radial-gradient(920px 540px at 94% -8%, rgba(78,134,255,.13) 0%, rgba(5,7,14,0) 64%),
+      radial-gradient(760px 500px at 50% 106%, rgba(46,229,168,.06) 0%, rgba(5,7,14,0) 68%),
       var(--bg);
+    background-attachment:fixed;
     color:var(--fg);
     font-family:Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
-    font-size:17px;line-height:1.5;-webkit-text-size-adjust:100%;
-    padding-bottom:40px;
+    font-size:16.5px;line-height:1.52;-webkit-text-size-adjust:100%;
+    padding-bottom:calc(48px + env(safe-area-inset-bottom, 0px));
     font-variant-numeric:tabular-nums;
+    letter-spacing:-.012em;
   }
-  .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(12px,2.6vw,26px)}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 clamp(14px,2.8vw,28px)}
 
-  /* ---------- 상단 ---------- */
-  header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:20px 0 10px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:13px;min-width:0}
-  .logo{width:46px;height:46px;border-radius:50%;flex:0 0 auto;
-    background:conic-gradient(from 210deg,#ff6a53,#ff4d7e 28%,#c061ff 55%,#4d8bff 78%,#ff6a53);
-    display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 26px rgba(255,77,126,.22)}
-  .logo svg{width:26px;height:26px}
-  .brand h1{margin:0;font-size:clamp(26px,5vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
-  .brand .eyebrow{color:var(--muted);font-size:13.5px;font-weight:700;letter-spacing:.06em;margin-bottom:2px}
-  .head-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-  .live{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:6px 13px;font-size:13.5px;color:var(--fg2);font-weight:700}
-  .live .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(58,212,160,.14)}
-  .live.offline .dot{background:var(--muted);box-shadow:0 0 0 4px rgba(138,147,166,.12)}
-  .clock{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.01em;line-height:1}
-  .dateline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 14px}
-  .dateline .d{font-size:clamp(20px,3.6vw,26px);font-weight:800;letter-spacing:-.02em}
-  .dateline .y{color:var(--muted);font-weight:700;font-size:15px}
-  .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--card2);border-radius:10px;padding:5px 11px;font-size:13.5px;font-weight:700;color:var(--fg2)}
+  /* ---------- 상단 프리미엄 헤더 ---------- */
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:calc(18px + env(safe-area-inset-top, 0px)) 0 12px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:14px;min-width:0}
+  .logo{
+    width:50px;height:50px;border-radius:16px;flex:0 0 auto;position:relative;
+    background:conic-gradient(from 210deg,#ff6a53,#ff4275 28%,#b95eff 55%,#4485ff 80%,#ff6a53);
+    display:grid;place-items:center;
+    box-shadow:0 12px 28px -6px rgba(255,66,117,.38), inset 0 1px 1px rgba(255,255,255,.35);
+  }
+  .logo::after{
+    content:"";position:absolute;inset:2px;border-radius:14px;
+    background:linear-gradient(145deg,rgba(20,25,38,.45),rgba(10,13,22,.15));pointer-events:none;
+  }
+  .logo svg{width:26px;height:26px;position:relative;z-index:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+  .brand h1{margin:0;font-size:clamp(25px,4.6vw,33px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+  .brand .eyebrow{
+    display:inline-flex;align-items:center;gap:6px;
+    color:#a7b4cc;font-size:12.5px;font-weight:800;letter-spacing:.05em;margin-bottom:3px;text-transform:uppercase;
+  }
+  .brand .eyebrow::before{
+    content:"";width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#ff526a,#4e86ff);
+  }
+  .head-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .live{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line2);background:rgba(18,23,36,.85);backdrop-filter:blur(12px);
+    border-radius:999px;padding:6px 14px;font-size:13px;color:var(--fg2);font-weight:700;
+    box-shadow:var(--shadow-sm);
+  }
+  .live .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 4px rgba(46,229,168,.18), 0 0 12px rgba(46,229,168,.6);
+    animation:pulseDot 2.2s infinite ease-in-out;
+  }
+  .live.offline .dot{background:var(--muted);box-shadow:0 0 0 4px rgba(140,150,171,.12);animation:none}
+  @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.78}}
+  .clock{
+    font-size:clamp(28px,5.2vw,42px);font-weight:800;letter-spacing:-.025em;line-height:1;
+    background:linear-gradient(180deg,#ffffff 30%,#b8c4dc 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .dateline{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:8px;
+  }
+  .dateline .d{font-size:clamp(18px,3.2vw,23px);font-weight:800;letter-spacing:-.02em}
+  .dateline .y{color:var(--muted);font-weight:700;font-size:14.5px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;
+    border:1px solid var(--line2);background:var(--card2);
+    border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;color:var(--fg2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  }
   .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
-  .chip.open{color:#a9ffe0;border-color:#1e5f4b;background:#0d2a22}.chip.open .dot{background:var(--green)}
-  .chip.pre{color:#ffe2a8;border-color:#6b5316;background:#241d0c}.chip.pre .dot{background:var(--amber)}
-  .etline{color:var(--muted);font-size:13px;font-weight:600}
+  .chip.open{color:#9effdd;border-color:rgba(46,229,168,.38);background:linear-gradient(135deg,rgba(16,64,49,.82),rgba(11,42,33,.9))}
+  .chip.open .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .chip.pre{color:#ffe4a8;border-color:rgba(255,196,77,.38);background:linear-gradient(135deg,rgba(66,49,14,.82),rgba(40,30,10,.9))}
+  .chip.pre .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .etline{color:var(--muted);font-size:13px;font-weight:600;margin-left:auto}
 
-  /* ---------- 탭·시장 전환 ---------- */
-  nav.tabs{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 0;margin-bottom:6px;
-    background:linear-gradient(180deg,rgba(7,9,16,.94),rgba(7,9,16,.86));backdrop-filter:blur(12px);flex-wrap:wrap}
-  .segtab{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);background:var(--card);border-radius:999px}
-  .segtab button{border:0;background:transparent;color:var(--fg2);font:inherit;font-weight:800;font-size:15.5px;padding:9px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}
-  .segtab button.on{background:linear-gradient(180deg,#232a3a,#1a202c);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.06)}
-  .segtab.mini{padding:2px}
-  .segtab.mini button{padding:4px 10px;font-size:12.5px;font-weight:800}
+  /* ---------- 탭·시장 전환 (글래스 도크) ---------- */
+  nav.tabs{
+    position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;
+    padding:10px 0;margin-bottom:6px;
+    background:linear-gradient(180deg,rgba(5,7,14,.92) 0%,rgba(5,7,14,.78) 100%);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);flex-wrap:wrap;
+  }
+  .segtab{
+    display:inline-flex;gap:4px;padding:4px;
+    border:1px solid var(--line2);background:rgba(13,17,27,.88);
+    border-radius:999px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45);
+  }
+  .segtab button{
+    border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;
+    font-size:15px;padding:9px 20px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    transition:all .18s cubic-bezier(.2,.8,.2,1);
+  }
+  .segtab button:hover{color:var(--fg)}
+  .segtab button.on{
+    background:linear-gradient(135deg,#2a354d 0%,#1c2436 100%);
+    color:#fff;
+    box-shadow:0 4px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .segtab.mini{padding:3px}
+  .segtab.mini button{padding:4px 11px;font-size:12.5px;font-weight:800}
   .spacer{flex:1}
-  .install{border:1px solid var(--line2);background:var(--card);color:var(--fg2);font:inherit;font-size:13.5px;font-weight:700;padding:9px 13px;border-radius:11px;cursor:pointer}
+  .install{
+    border:1px solid rgba(78,134,255,.4);
+    background:linear-gradient(135deg,rgba(35,58,112,.85),rgba(23,37,74,.9));
+    color:#dbe7ff;font:inherit;font-size:13.5px;font-weight:800;
+    padding:9px 15px;border-radius:999px;cursor:pointer;
+    box-shadow:0 6px 18px rgba(78,134,255,.22);transition:transform .15s ease,filter .15s ease;
+  }
+  .install:hover{filter:brightness(1.12)}
   .install[hidden]{display:none}
-  .marketbar{display:flex;align-items:center;gap:8px;padding:4px 0 12px;flex-wrap:wrap}
-  .marketbar .lbl{color:var(--muted);font-size:13.5px;font-weight:800;letter-spacing:.02em;margin-right:2px}
-  .mkt{border:1px solid var(--line2);background:var(--card);color:var(--fg2);font:inherit;font-size:15px;font-weight:800;padding:10px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:46px}
-  .mkt.on{background:linear-gradient(180deg,#2b3550,#1b2233);border-color:#4c5f8e;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-  .mkt small{display:block;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-  .mkt.on small{color:#9fb4e0}
+  .marketbar{display:flex;align-items:center;gap:9px;padding:4px 0 14px;flex-wrap:wrap}
+  .marketbar .lbl{color:var(--muted);font-size:13px;font-weight:800;letter-spacing:.03em;margin-right:2px;text-transform:uppercase}
+  .mkt{
+    border:1px solid var(--line2);background:var(--card);backdrop-filter:blur(12px);
+    color:var(--fg2);font:inherit;font-size:14.5px;font-weight:800;
+    padding:10px 18px;border-radius:16px;cursor:pointer;white-space:nowrap;min-height:48px;
+    transition:all .18s cubic-bezier(.2,.8,.2,1);box-shadow:var(--shadow-sm);
+    display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  }
+  .mkt:hover{border-color:rgba(255,255,255,.22);transform:translateY(-1px)}
+  .mkt.on{
+    background:linear-gradient(135deg,rgba(45,67,115,.92) 0%,rgba(24,35,62,.96) 100%);
+    border-color:rgba(104,152,255,.55);color:#fff;
+    box-shadow:0 10px 26px -8px rgba(78,134,255,.38), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .mkt small{display:block;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.01em;margin-top:1px}
+  .mkt.on small{color:#a8c3ff}
 
-  /* ---------- 카드 공통 ---------- */
-  .card{background:linear-gradient(180deg,#12151d 0%,#0d1017 100%);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(15px,2.4vw,22px)}
-  .card.flat{background:var(--card)}
-  .label{color:var(--muted);font-size:14.5px;font-weight:700;letter-spacing:.01em}
-  .h2{font-size:15px;font-weight:800;color:var(--fg2);margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  /* ---------- 글래스모피즘 카드 공통 ---------- */
+  .card{
+    background:linear-gradient(165deg,rgba(22,28,44,.86) 0%,rgba(13,17,27,.92) 100%);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:clamp(16px,2.4vw,24px);
+    box-shadow:var(--shadow);
+    position:relative;overflow:hidden;
+    transition:border-color .2s ease, transform .2s ease;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent);pointer-events:none;
+  }
+  .card.flat{background:rgba(15,19,30,.78)}
+  .label{color:var(--muted);font-size:13.5px;font-weight:800;letter-spacing:.01em;display:inline-flex;align-items:center;gap:6px}
+  .h2{font-size:15.5px;font-weight:800;color:var(--fg);margin:0 0 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .muted{color:var(--muted)}
   .up{color:var(--red)} .down{color:var(--blue)}
-  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 
   /* ---------- 기간 필터 ---------- */
-  .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0 14px}
-  .flabel{color:var(--muted);font-size:14px;font-weight:700;margin-right:2px}
-  .pill{border:1px solid var(--line2);background:var(--card);color:var(--fg2);font:inherit;font-size:14.5px;font-weight:700;padding:8px 14px;border-radius:11px;cursor:pointer;white-space:nowrap}
-  .pill.on{background:linear-gradient(180deg,#2a2f3f,#1d2330);color:#fff;border-color:#3a4153}
+  .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 14px}
+  .flabel{color:var(--muted);font-size:13.5px;font-weight:800;margin-right:2px}
+  .pill{
+    border:1px solid var(--line2);background:rgba(16,21,33,.85);color:var(--fg2);
+    font:inherit;font-size:14px;font-weight:700;padding:8px 15px;border-radius:12px;cursor:pointer;white-space:nowrap;
+    transition:all .16s ease;
+  }
+  .pill:hover{border-color:rgba(255,255,255,.24);color:#fff}
+  .pill.on{
+    background:linear-gradient(135deg,#2c364f,#1c2336);color:#fff;
+    border-color:rgba(120,155,255,.45);box-shadow:0 4px 14px rgba(0,0,0,.35);
+  }
   input[type=date].pill{color-scheme:dark}
 
-  /* ---------- 히어로 ---------- */
-  .hero{display:grid;grid-template-columns:1.72fr 1fr;gap:12px;margin-bottom:12px}
-  .hero-main{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:230px}
+  /* ---------- 히어로 (출퇴근 앱 스타일 대시보드 카드) ---------- */
+  .hero{display:grid;grid-template-columns:1.68fr 1fr;gap:14px;margin-bottom:14px}
+  .hero-main{
+    display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:248px;
+    background:
+      radial-gradient(520px 260px at 0% 0%, rgba(255,82,106,.11), transparent 70%),
+      radial-gradient(440px 240px at 100% 100%, rgba(78,134,255,.10), transparent 70%),
+      linear-gradient(165deg,rgba(24,31,49,.92) 0%,rgba(13,17,28,.96) 100%);
+    border-color:rgba(255,255,255,.11);
+  }
   .hero-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .range{color:var(--muted2);font-size:13px;font-weight:600}
-  .amount-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:2px 0}
-  .big{font-size:clamp(38px,7.4vw,66px);font-weight:800;letter-spacing:-.035em;line-height:1.05;
-    background:linear-gradient(180deg,#ff8a9a,#ff3b55 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .big.blue{background:linear-gradient(180deg,#9dbcff,#3f6dff 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .big.norm{background:none;color:var(--fg);-webkit-text-fill-color:var(--fg)}
-  .pct{display:inline-flex;align-items:center;border-radius:12px;padding:7px 13px;font-size:clamp(17px,2.6vw,21px);font-weight:800;
-    background:rgba(255,59,85,.12);color:#ff8b9b;border:1px solid rgba(255,59,85,.28)}
-  .pct.blue{background:rgba(63,109,255,.12);color:#9dbcff;border-color:rgba(63,109,255,.28)}
+  .range{
+    color:var(--fg2);font-size:12.5px;font-weight:700;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    padding:4px 10px;border-radius:999px;
+  }
+  .amount-line{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0}
+  .big{
+    font-size:clamp(38px,7vw,64px);font-weight:900;letter-spacing:-.04em;line-height:1.04;
+    background:linear-gradient(180deg,#ff94a4 0%,#ff3b58 75%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 22px rgba(255,59,88,.22));
+  }
+  .big.blue{
+    background:linear-gradient(180deg,#a6c4ff 0%,#3f72ff 75%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 22px rgba(63,114,255,.22));
+  }
+  .big.norm{background:none;color:var(--fg);-webkit-text-fill-color:var(--fg);filter:none}
+  .pct{
+    display:inline-flex;align-items:center;border-radius:13px;padding:7px 14px;
+    font-size:clamp(16px,2.4vw,20px);font-weight:800;
+    background:rgba(255,59,85,.14);color:#ff93a2;border:1px solid rgba(255,59,85,.32);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .pct.blue{background:rgba(63,109,255,.14);color:#a3c0ff;border-color:rgba(63,109,255,.32)}
   .pct.norm{background:rgba(138,147,166,.12);color:var(--fg2);border-color:var(--line2)}
-  .meta-line{color:var(--fg2);font-size:15px;font-weight:600;letter-spacing:.01em}
-  .chips{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-  .kchip{border:1px solid var(--line2);background:var(--card2);border-radius:9px;padding:5px 10px;font-size:13px;font-weight:800;color:var(--fg2)}
-  .kline{color:var(--muted);font-size:13.5px;font-weight:600}
-  .side{display:grid;grid-template-rows:auto 1fr;gap:12px}
-  .seed .seedval,.withdraw .seedval{font-size:clamp(25px,4.4vw,32px);font-weight:800;letter-spacing:-.02em;margin:4px 0 2px;line-height:1.1}
-  .asof{color:var(--muted2);font-size:12.5px;font-weight:600}
-  .btnrow{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
-  .btn{border:1px solid var(--line2);background:var(--card3);color:var(--fg2);font:inherit;font-size:13.5px;font-weight:700;padding:8px 11px;border-radius:9px;cursor:pointer;white-space:nowrap}
-  .btn:hover{border-color:#3d4557}
-  .btn.primary{background:linear-gradient(180deg,#ff5d73,#e83b52);border-color:#ff6b7f;color:#fff}
-  .btn.blue{background:linear-gradient(180deg,#5b8cff,#3e6be0);border-color:#6f9bff;color:#fff}
+  .meta-line{color:var(--fg2);font-size:14.5px;font-weight:700;letter-spacing:0}
+  .chips{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    margin-top:8px;padding-top:13px;border-top:1px solid var(--line);
+  }
+  .kchip{
+    border:1px solid rgba(78,134,255,.35);
+    background:linear-gradient(135deg,rgba(45,72,135,.35),rgba(25,40,78,.45));
+    border-radius:10px;padding:5px 11px;font-size:12.5px;font-weight:800;color:#b8d0ff;
+  }
+  .kline{color:var(--fg2);font-size:13.5px;font-weight:600}
+  .side{display:grid;grid-template-rows:auto 1fr;gap:14px}
+  .seed .seedval,.withdraw .seedval{
+    font-size:clamp(25px,4.2vw,32px);font-weight:900;letter-spacing:-.025em;margin:5px 0 3px;line-height:1.1;
+  }
+  .asof{color:var(--muted);font-size:12.5px;font-weight:600}
+  .btnrow{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--line2);background:rgba(28,36,54,.85);color:var(--fg2);
+    font:inherit;font-size:13.5px;font-weight:800;padding:8px 13px;border-radius:11px;
+    cursor:pointer;white-space:nowrap;transition:all .16s ease;
+  }
+  .btn:hover{border-color:rgba(255,255,255,.28);color:#fff;transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{
+    background:linear-gradient(135deg,#ff5d73,#e62e49);
+    border-color:rgba(255,120,138,.6);color:#fff;
+    box-shadow:0 8px 20px -6px rgba(255,59,85,.45);
+  }
+  .btn.blue{
+    background:linear-gradient(135deg,#528bff,#3366e6);
+    border-color:rgba(120,166,255,.55);color:#fff;
+    box-shadow:0 8px 20px -6px rgba(78,134,255,.45);
+  }
 
-  /* ---------- 입금 확인 버튼 ---------- */
-  .confirmrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-  .cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:13px;
-    font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;border:1px solid;line-height:1.15;text-align:center}
-  .cbtn b{font-size:18px}
-  .cbtn.usd{background:linear-gradient(180deg,#14624a,#0d4535);border-color:#2c8f6c;color:#d7ffef}
-  .cbtn.krw{background:linear-gradient(180deg,#3b3f86,#262a5f);border-color:#6069c4;color:#e9ebff}
+  /* ---------- 입금 확인 버튼 (출퇴근 펀치 버튼 감성) ---------- */
+  .confirmrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+  .cbtn{
+    display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;border-radius:15px;
+    font:inherit;font-size:15px;font-weight:800;cursor:pointer;border:1px solid;line-height:1.18;text-align:left;
+    padding:10px 13px;transition:all .18s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 10px 24px -8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .cbtn b{
+    font-size:19px;width:34px;height:34px;border-radius:10px;
+    display:grid;place-items:center;background:rgba(0,0,0,.22);flex:0 0 auto;
+  }
+  .cbtn.usd{
+    background:linear-gradient(145deg,#157356 0%,#0c4937 100%);
+    border-color:rgba(58,212,160,.45);color:#e3fff3;
+  }
+  .cbtn.krw{
+    background:linear-gradient(145deg,#43489c 0%,#282c69 100%);
+    border-color:rgba(130,140,248,.48);color:#eef0ff;
+  }
+  .cbtn:hover{transform:translateY(-1.5px);filter:brightness(1.08)}
   .cbtn:active{transform:translateY(1px)}
 
   /* ---------- 요약 3열 ---------- */
-  .sum-card{padding:clamp(14px,2vw,20px)}
-  .sum-card .big2{font-size:clamp(27px,4.6vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:6px 0 2px}
-  .sum-card .p{font-size:15.5px;font-weight:800;margin-bottom:10px}
-  .bar{height:6px;border-radius:99px;background:linear-gradient(90deg,#3a4152,#242a37);display:flex;overflow:hidden;margin:10px 0 8px}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff5d73,#ff8b9b)}
+  .sum-card{padding:clamp(15px,2vw,22px)}
+  .sum-card .big2{font-size:clamp(26px,4.4vw,34px);font-weight:900;letter-spacing:-.025em;line-height:1.15;margin:7px 0 3px}
+  .sum-card .p{font-size:15px;font-weight:800;margin-bottom:10px}
+  .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.07);display:flex;overflow:hidden;margin:10px 0 9px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff4d67,#ff8fa0);border-radius:99px}
   .bar i.blue{background:linear-gradient(90deg,#3f6dff,#7ba1ff)}
-  .barfoot{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13.5px;font-weight:600}
+  .barfoot{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;font-weight:700}
   .barfoot b{color:var(--fg2);font-weight:800}
 
   /* ---------- 리스크 3열 ---------- */
-  .mdds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 8px}
-  .mddv{font-size:clamp(28px,4.4vw,34px);font-weight:800;color:#7ba1ff;letter-spacing:-.02em;line-height:1.1}
-  .mddsub{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:2px}
-  .spark{width:100%;height:64px;display:block}
-  .rank{display:flex;flex-direction:column;gap:9px}
-  .rrow{display:grid;grid-template-columns:20px 1fr auto;gap:9px;align-items:center}
-  .rno{width:20px;height:20px;border-radius:6px;background:var(--card3);color:var(--muted);font-size:11.5px;font-weight:800;display:grid;place-items:center}
+  .mdds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+  .mddv{font-size:clamp(26px,4.2vw,33px);font-weight:900;color:#82a8ff;letter-spacing:-.025em;line-height:1.1}
+  .mddsub{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:3px}
+  .spark{width:100%;height:64px;display:block;margin-top:4px}
+  .rank{display:flex;flex-direction:column;gap:10px}
+  .rrow{
+    display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;
+    padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.04);
+  }
+  .rno{
+    width:24px;height:24px;border-radius:8px;
+    background:linear-gradient(135deg,#252e42,#181f2e);color:var(--fg2);
+    font-size:12px;font-weight:900;display:grid;place-items:center;
+  }
   .rname{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rsub{color:var(--muted2);font-size:12px;font-weight:600}
-  .rval{font-size:16px;font-weight:800;text-align:right;white-space:nowrap}
-  .empty{color:var(--muted);font-size:14px;font-weight:600;padding:6px 0}
+  .rsub{color:var(--muted);font-size:12px;font-weight:600}
+  .rval{font-size:15.5px;font-weight:800;text-align:right;white-space:nowrap}
+  .empty{color:var(--muted);font-size:14px;font-weight:600;padding:8px 0}
 
   /* ---------- 그래프 ---------- */
-  .graph{margin-top:12px;padding-bottom:12px}
-  .chartwrap{position:relative;margin-top:6px}
+  .graph{margin-top:14px;padding-bottom:14px}
+  .chartwrap{position:relative;margin-top:8px}
   #chart{width:100%;height:300px;display:block;touch-action:pan-y}
-  .tip{position:absolute;pointer-events:none;background:rgba(20,24,33,.96);border:1px solid var(--line2);border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;color:var(--fg);opacity:0;transform:translate(-50%,-118%);white-space:nowrap;box-shadow:0 10px 24px rgba(0,0,0,.45)}
-  .tip small{display:block;color:var(--muted);font-weight:600;font-size:11.5px}
+  .tip{
+    position:absolute;pointer-events:none;
+    background:rgba(15,20,32,.95);backdrop-filter:blur(10px);
+    border:1px solid var(--line2);border-radius:12px;padding:8px 12px;
+    font-size:13px;font-weight:800;color:var(--fg);opacity:0;
+    transform:translate(-50%,-118%);white-space:nowrap;
+    box-shadow:0 12px 28px rgba(0,0,0,.55);transition:opacity .12s ease;
+  }
+  .tip small{display:block;color:var(--muted);font-weight:700;font-size:11.5px;margin-bottom:1px}
 
   /* ---------- 투자상황 ---------- */
-  .connect{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-  .cstat{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:15px}
-  .cstat .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(255,194,71,.14)}
-  .cstat.live .dot{background:var(--green);box-shadow:0 0 0 4px rgba(58,212,160,.16)}
+  .connect{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;
+    background:linear-gradient(135deg,rgba(22,30,48,.9),rgba(14,19,31,.94));
+  }
+  .cstat{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
+  .cstat .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(255,196,77,.15)}
+  .cstat.live .dot{background:var(--green);box-shadow:0 0 0 4px rgba(46,229,168,.18)}
   .cstat small{color:var(--muted);font-weight:600;font-size:13px}
   .connform{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-  .connform input{background:#0b0e14;border:1px solid var(--line2);color:var(--fg);font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;min-width:150px}
+  .connform input{
+    background:rgba(8,11,19,.85);border:1px solid var(--line2);color:var(--fg);
+    font:inherit;font-size:14px;padding:9px 13px;border-radius:11px;min-width:150px;
+    transition:border-color .15s ease;
+  }
+  .connform input:focus{outline:none;border-color:var(--blue)}
   .connform input#botUrl{min-width:230px}
-  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-  .kpi .v{font-size:clamp(22px,3.4vw,28px);font-weight:800;letter-spacing:-.02em;margin-top:4px;line-height:1.15}
-  .kpi .s{color:var(--muted2);font-size:12.5px;font-weight:600;margin-top:3px}
-  .formula{margin-top:10px;padding:12px 14px;border:1px dashed var(--line2);border-radius:12px;background:#0a0d13;color:var(--fg2);font-size:13.5px;font-weight:600;line-height:1.75}
-  .formula b{color:#ffb0bb;font-weight:800}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .kpi .v{font-size:clamp(22px,3.4vw,29px);font-weight:900;letter-spacing:-.025em;margin-top:5px;line-height:1.15}
+  .kpi .s{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:4px}
+  .formula{
+    margin-top:10px;padding:14px 16px;
+    border:1px solid rgba(78,134,255,.22);border-radius:15px;
+    background:linear-gradient(135deg,rgba(14,20,34,.85),rgba(10,14,24,.92));
+    color:var(--fg2);font-size:13.8px;font-weight:600;line-height:1.78;
+  }
+  .formula b{color:#ff9eab;font-weight:800}
+  .formula b.brk{color:#8be9fd}
   .calc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-  .calc input{background:#0b0e14;border:1px solid var(--line2);color:var(--fg);font:inherit;font-size:15px;font-weight:700;padding:10px 13px;border-radius:10px;width:190px}
+  .calc input{
+    background:rgba(8,11,19,.9);border:1px solid var(--line2);color:var(--fg);
+    font:inherit;font-size:15px;font-weight:800;padding:10px 14px;border-radius:11px;width:190px;
+  }
+  .calc input:focus{outline:none;border-color:var(--blue)}
   .calcout{color:var(--fg2);font-size:14px;font-weight:700}
   .exrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .exbtn{border:1px solid var(--line2);background:var(--card2);color:var(--fg2);font:inherit;font-size:13.5px;font-weight:800;padding:8px 12px;border-radius:10px;cursor:pointer}
-  .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .exbtn{
+    border:1px solid var(--line2);background:var(--card2);color:var(--fg2);
+    font:inherit;font-size:13.5px;font-weight:800;padding:8px 13px;border-radius:11px;cursor:pointer;
+    transition:all .15s ease;
+  }
+  .exbtn:hover{border-color:rgba(255,255,255,.25);color:#fff}
+
+  /* ---------- 슬롯 카드 ---------- */
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
   .slot{position:relative;overflow:hidden}
-  .slot .num{position:absolute;right:14px;top:10px;color:#2b3242;font-size:52px;font-weight:900;line-height:1}
-  .slot .head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
-  .sym{font-size:22px;font-weight:800;letter-spacing:.01em}
+  .slot .num{
+    position:absolute;right:16px;top:10px;
+    color:rgba(255,255,255,.05);font-size:56px;font-weight:900;line-height:1;pointer-events:none;
+  }
+  .slot .head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .sym{font-size:22px;font-weight:900;letter-spacing:-.01em}
   .sym small{display:block;font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:0}
-  .tag{border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;background:rgba(58,212,160,.12);color:#8fe9c9;border:1px solid rgba(58,212,160,.24)}
-  .tag.dim{background:var(--card3);color:var(--muted);border-color:var(--line2)}
-  .tag.red{background:rgba(255,59,85,.12);color:#ff9baa;border-color:rgba(255,59,85,.26)}
-  .slot .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14.5px;font-weight:600;color:var(--fg2);border-bottom:1px solid rgba(30,35,46,.7)}
+  .tag{
+    border-radius:9px;padding:4px 9px;font-size:12px;font-weight:800;
+    background:rgba(46,229,168,.13);color:#8ef4d0;border:1px solid rgba(46,229,168,.28);
+  }
+  .tag.dim{background:rgba(255,255,255,.05);color:var(--muted);border-color:var(--line2)}
+  .tag.red{background:rgba(255,82,106,.14);color:#ff9baa;border-color:rgba(255,82,106,.3)}
+  .tag.brk{background:rgba(185,142,255,.15);color:#d7bfff;border-color:rgba(185,142,255,.35)}
+  .tag.pull{background:rgba(78,134,255,.14);color:#a8c5ff;border-color:rgba(78,134,255,.32)}
+  .slot .row{
+    display:flex;justify-content:space-between;gap:10px;padding:6px 0;
+    font-size:14px;font-weight:600;color:var(--fg2);border-bottom:1px solid rgba(255,255,255,.055);
+  }
   .slot .row:last-of-type{border-bottom:0}
   .slot .row b{font-weight:800;color:var(--fg)}
-  .track{height:8px;border-radius:99px;background:#1b202b;margin:10px 0 6px;position:relative;overflow:hidden}
-  .track i{position:absolute;left:50%;top:0;bottom:0;background:linear-gradient(90deg,#ff5d73,#ff8b9b);transform-origin:left}
+  .track{height:8px;border-radius:99px;background:rgba(255,255,255,.07);margin:12px 0 6px;position:relative;overflow:hidden}
+  .track i{position:absolute;left:50%;top:0;bottom:0;background:linear-gradient(90deg,#ff4d67,#ff8fa0);transform-origin:left;border-radius:99px}
   .track i.neg{background:linear-gradient(270deg,#3f6dff,#7ba1ff)}
-  .targets{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;font-weight:600}
-  .uni{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .ucard{border:1px solid var(--line);background:#0d1017;border-radius:13px;padding:12px}
+  .targets{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:700}
+
+  /* ---------- 종목 유니버스 카드 ---------- */
+  .uni{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+  .ucard{
+    border:1px solid var(--line);
+    background:linear-gradient(165deg,rgba(19,25,39,.85),rgba(11,15,24,.92));
+    border-radius:16px;padding:13px 14px;
+    transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .ucard:hover{transform:translateY(-2px);border-color:var(--line2)}
   .ucard .top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .ucard .s{font-size:17px;font-weight:800}
-  .ucard .nm{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:1px}
-  .ucard .px{font-size:16px;font-weight:800;margin-top:6px}
-  .ucard .ch{font-size:12.5px;font-weight:700}
-  .ucard .st{margin-top:7px;font-size:12px;font-weight:800;color:var(--muted)}
-  .ucard.ready{border-color:#3f5f52;box-shadow:inset 0 0 0 1px rgba(58,212,160,.12)}
-  .def{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-top:12px}
-  .check{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:14px;font-weight:600;color:var(--fg2);border-bottom:1px solid rgba(30,35,46,.7)}
+  .ucard .s{font-size:17px;font-weight:900;letter-spacing:-.01em}
+  .ucard .nm{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
+  .ucard .px{font-size:17px;font-weight:800;margin-top:8px}
+  .ucard .ch{font-size:12.5px;font-weight:800;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.04)}
+  .ucard .ch.up{background:rgba(255,82,106,.12)}
+  .ucard .ch.down{background:rgba(78,134,255,.12)}
+  .ucard .st{margin-top:7px;font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ucard .st-badge{
+    margin-top:8px;display:inline-flex;align-items:center;gap:5px;
+    padding:4px 9px;border-radius:8px;font-size:11.8px;font-weight:800;
+    background:rgba(255,255,255,.04);color:var(--muted);border:1px solid rgba(255,255,255,.06);
+    width:fit-content;
+  }
+  .ucard .st-badge.ready{background:rgba(46,229,168,.14);color:#8ef4d0;border-color:rgba(46,229,168,.32)}
+  .ucard .st-badge.breakout{background:rgba(185,142,255,.16);color:#dfcaff;border-color:rgba(185,142,255,.38)}
+  .ucard .st-badge.warn{background:rgba(255,196,77,.14);color:#ffe094;border-color:rgba(255,196,77,.32)}
+  .ucard .st-badge.block{background:rgba(255,82,106,.14);color:#ffa1b0;border-color:rgba(255,82,106,.32)}
+  .ucard .rvol-pill{
+    display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;
+    font-size:11px;font-weight:800;background:rgba(78,134,255,.14);color:#a6c4ff;
+  }
+  .ucard .rvol-pill.hot{background:rgba(185,142,255,.18);color:#e2ceff}
+  .ucard.ready{
+    border-color:rgba(46,229,168,.45);
+    box-shadow:0 8px 24px -8px rgba(46,229,168,.22), inset 0 0 0 1px rgba(46,229,168,.15);
+  }
+  .ucard.breakout{
+    border-color:rgba(185,142,255,.5);
+    box-shadow:0 8px 24px -8px rgba(185,142,255,.25), inset 0 0 0 1px rgba(185,142,255,.18);
+  }
+
+  .def{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px;margin-top:14px}
+  .check{
+    display:flex;align-items:center;gap:9px;padding:7px 0;
+    font-size:13.8px;font-weight:600;color:var(--fg2);border-bottom:1px solid rgba(255,255,255,.055);
+  }
   .check:last-child{border-bottom:0}
-  .check .ok{width:18px;height:18px;border-radius:50%;background:rgba(58,212,160,.14);color:#7fe3bf;display:grid;place-items:center;font-size:11px;font-weight:900;flex:0 0 auto}
-  .check .no{background:rgba(255,194,71,.14);color:#ffd27a}
-  .badge{display:inline-block;border-radius:8px;padding:4px 9px;font-size:12.5px;font-weight:800;background:var(--card3);color:var(--fg2);border:1px solid var(--line2)}
-  .sectitle{display:flex;align-items:center;gap:10px;margin:18px 0 10px;font-size:17px;font-weight:800}
-  .sectitle .flag{font-size:20px}
+  .check .ok{
+    width:20px;height:20px;border-radius:7px;
+    background:rgba(46,229,168,.15);color:#7fe3bf;
+    display:grid;place-items:center;font-size:11px;font-weight:900;flex:0 0 auto;
+  }
+  .check .no{background:rgba(255,196,77,.15);color:#ffd27a}
+  .badge{
+    display:inline-flex;align-items:center;border-radius:9px;padding:4px 10px;
+    font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:var(--fg2);border:1px solid var(--line2);
+  }
+  .sectitle{display:flex;align-items:center;gap:10px;margin:20px 0 12px;font-size:18px;font-weight:900;flex-wrap:wrap}
+  .sectitle .flag{font-size:21px}
   .sectitle .sub{color:var(--muted);font-size:13px;font-weight:700}
 
   /* ---------- 모달 ---------- */
-  .backdrop{position:fixed;inset:0;background:rgba(3,5,10,.72);backdrop-filter:blur(4px);z-index:80;display:none;align-items:center;justify-content:center;padding:18px}
+  .backdrop{
+    position:fixed;inset:0;background:rgba(3,5,11,.76);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    z-index:80;display:none;align-items:center;justify-content:center;padding:18px;
+  }
   .backdrop.on{display:flex}
-  .modal{width:min(480px,100%);background:linear-gradient(180deg,#141821,#0d1017);border:1px solid var(--line2);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-  .modal h3{margin:0 0 4px;font-size:21px;font-weight:800}
-  .modal p.sub{margin:0 0 14px;color:var(--muted);font-size:13.5px;font-weight:600}
-  .modal .field{margin-bottom:12px}
-  .modal .field label{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:6px}
-  .modal input,.modal textarea{width:100%;background:#0a0d13;border:1px solid var(--line2);color:var(--fg);font:inherit;font-size:19px;font-weight:800;padding:13px 14px;border-radius:12px}
-  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
-  .modal .actions .btn,.modal .actions .cbtn{min-width:110px}
-  .preview{margin:6px 0 14px;padding:14px;border:1px dashed var(--line2);border-radius:14px;background:#0a0d13}
-  .preview .line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(30,35,46,.8);font-size:15px;font-weight:700;color:var(--fg2)}
+  .modal{
+    width:min(490px,100%);
+    background:linear-gradient(170deg,#171e30 0%,#0d111c 100%);
+    border:1px solid var(--line2);border-radius:24px;padding:24px;
+    box-shadow:0 32px 84px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .modal h3{margin:0 0 5px;font-size:21px;font-weight:900}
+  .modal p.sub{margin:0 0 16px;color:var(--muted);font-size:13.5px;font-weight:600;line-height:1.5}
+  .modal .field{margin-bottom:13px}
+  .modal .field label{display:block;color:var(--muted);font-size:13px;font-weight:800;margin-bottom:6px}
+  .modal input,.modal textarea{
+    width:100%;background:rgba(7,10,17,.9);border:1px solid var(--line2);color:var(--fg);
+    font:inherit;font-size:19px;font-weight:800;padding:13px 15px;border-radius:14px;
+  }
+  .modal input:focus{outline:none;border-color:var(--blue)}
+  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  .modal .actions .btn,.modal .actions .cbtn{min-width:116px}
+  .preview{
+    margin:6px 0 16px;padding:15px;
+    border:1px solid rgba(78,134,255,.25);border-radius:16px;background:rgba(8,11,19,.88);
+  }
+  .preview .line{
+    display:flex;justify-content:space-between;gap:10px;padding:7px 0;
+    border-bottom:1px solid rgba(255,255,255,.06);font-size:14.5px;font-weight:700;color:var(--fg2);
+  }
   .preview .line:last-child{border-bottom:0}
-  .preview .line b{color:var(--fg);font-weight:800;font-size:16px;white-space:nowrap}
+  .preview .line b{color:var(--fg);font-weight:800;font-size:15.5px;white-space:nowrap}
   .preview .line span{flex:1 1 auto;min-width:0}
-  .preview .line.big b{color:#8fe9c9;font-size:19px}
-  .flowlist{max-height:320px;overflow:auto;margin:-4px 0 12px}
-  .flowrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .preview .line.big b{color:#7ef5c9;font-size:19px}
+  .flowlist{max-height:330px;overflow:auto;margin:-4px 0 14px}
+  .flowrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
   .flowrow .k{font-size:15px;font-weight:800}
-  .flowrow .n{color:var(--muted2);font-size:12px;font-weight:600}
+  .flowrow .n{color:var(--muted);font-size:12px;font-weight:600}
   .flowrow .v{font-size:15.5px;font-weight:800}
-  .toast{pointer-events:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:rgba(20,24,33,.98);border:1px solid var(--line2);color:var(--fg);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;transition:.22s;z-index:90;max-width:min(92vw,520px);text-align:center}
+  .toast{
+    pointer-events:none;position:fixed;left:50%;bottom:28px;
+    transform:translateX(-50%) translateY(20px);
+    background:rgba(17,23,37,.96);backdrop-filter:blur(12px);
+    border:1px solid var(--line2);color:var(--fg);
+    padding:12px 20px;border-radius:14px;font-size:14px;font-weight:800;
+    opacity:0;transition:.22s cubic-bezier(.2,.8,.2,1);z-index:90;
+    max-width:min(92vw,520px);text-align:center;box-shadow:0 16px 38px rgba(0,0,0,.6);
+  }
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-  .foot{margin-top:18px;color:var(--muted2);font-size:12.5px;line-height:1.8;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-  .foot a{color:#8fa9d8}
+  .foot{
+    margin-top:20px;padding-top:14px;border-top:1px solid var(--line);
+    color:var(--muted2);font-size:12.5px;line-height:1.8;
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  }
+  .foot a{color:#96b5f8;text-decoration:none;font-weight:700}
+  .foot a:hover{text-decoration:underline}
 
-  @media (max-width:900px){
+  @media (max-width:920px){
     .hero{grid-template-columns:1fr}
     .hero-main{min-height:0}
     .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -251,33 +538,32 @@
     .uni{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (max-width:680px){
-    body{font-size:16.5px}
+    body{font-size:16px}
+    .etline{margin-left:0;width:100%}
     .grid3.summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     .grid3.summary .sum-card{padding:12px 11px}
-    .grid3.summary .big2{font-size:clamp(18px,5.4vw,26px)}
-    .grid3.summary .p{font-size:13px;margin-bottom:6px}
+    .grid3.summary .big2{font-size:clamp(18px,5.2vw,25px)}
+    .grid3.summary .p{font-size:12.5px;margin-bottom:6px}
     .grid3.summary .barfoot{flex-direction:column;gap:2px;font-size:11.5px;line-height:1.35}
-    .grid3.summary .label{font-size:12.5px}
+    .grid3.summary .label{font-size:12px}
     .filters{gap:6px;padding:6px 0 12px;row-gap:6px}
-    .filters .pill{padding:7px 10px;font-size:13px}
+    .filters .pill{padding:7px 11px;font-size:13px}
     .flabel{font-size:12.5px;width:100%}
-    input[type=date].pill{max-width:132px;font-size:13px;min-width:0}
-    .head-right{gap:8px}
-    .live{padding:5px 10px;font-size:12.5px}
-    .clock{font-size:27px}
+    input[type=date].pill{max-width:136px;font-size:13px;min-width:0}
+    .head-right{flex-direction:row;align-items:center;gap:10px}
+    .live{padding:5px 11px;font-size:12px}
+    .clock{font-size:28px}
     .grid3{grid-template-columns:1fr}
     .slots{grid-template-columns:1fr}
     .mdds{gap:8px}
-    .clock{font-size:30px}
-    .head-right{flex-direction:row;align-items:center;gap:10px}
     #chart{height:250px}
     .connform{margin-left:0;width:100%}
     .connform input{flex:1 1 140px;min-width:0}
     .connform input#botUrl{min-width:0;flex:1 1 200px}
-    .mkt{padding:9px 13px;font-size:14px}
+    .mkt{padding:9px 14px;font-size:13.8px;flex:1 1 auto}
     .mkt small{font-size:10.5px}
-    .confirmrow{grid-template-columns:1fr}
-    .cbtn{min-height:52px}
+    .confirmrow{grid-template-columns:1fr 1fr}
+    .cbtn{min-height:54px;font-size:14px}
   }
 </style>
 </head>
@@ -286,10 +572,10 @@
   <header class="top">
     <div class="brand">
       <div class="logo">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17.5 8.2 11l3.6 3.2L21 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="5" r="1.9" fill="#fff"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17.5 8.2 11l3.6 3.2L21 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="5" r="2" fill="#fff"/></svg>
       </div>
       <div>
-        <div class="eyebrow">toss자동매매</div>
+        <div class="eyebrow">ALPHA SHIELD v3.4 · toss자동매매</div>
         <h1 id="pageTitle">성과판</h1>
       </div>
     </div>
@@ -352,7 +638,7 @@
         <div class="meta-line" id="tradeMeta">0거래일 · 0건 · 승률 —</div>
         <div class="chips">
           <span class="kchip" id="sizingBadge">동적 시드 엔진</span>
-          <span class="kline" id="seedLine">입금 확인을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다</span>
+          <span class="kline" id="seedLine">입금 확인을 누르면 눌림(50%+50%)·돌파(80%)·버퍼가 자동 계산됩니다</span>
         </div>
       </div>
       <div class="side">
@@ -380,7 +666,7 @@
 
     <div class="grid3 summary" id="buckets"></div>
 
-    <div class="grid3" style="margin-top:12px">
+    <div class="grid3" style="margin-top:14px">
       <div class="card">
         <div class="label" style="margin-bottom:6px">MDD (고점에서 내려온 폭)</div>
         <div class="mdds">
@@ -397,18 +683,18 @@
         <canvas class="spark" id="mddSpark"></canvas>
       </div>
       <div class="card">
-        <div class="h2"><span>수익 TOP 3</span></div>
+        <div class="h2"><span>🏆 수익 TOP 3</span></div>
         <div class="rank" id="winners"><div class="empty">아직 거래 내역 없음</div></div>
       </div>
       <div class="card">
-        <div class="h2"><span>손실 TOP 3</span></div>
+        <div class="h2"><span>🛡️ 손실 TOP 3</span></div>
         <div class="rank" id="losers"><div class="empty">아직 거래 내역 없음</div></div>
       </div>
     </div>
 
     <div class="card graph">
       <div class="h2">
-        <span>수익 그래프</span>
+        <span>📈 누적 수익 그래프</span>
         <span class="segtab" style="padding:3px">
           <button data-cur="krw" class="on" style="padding:6px 13px;font-size:13.5px">원</button>
           <button data-cur="usd" style="padding:6px 13px;font-size:13.5px">$</button>
@@ -441,7 +727,7 @@
 
     <!-- ---------- 🇺🇸 미국장 ---------- -->
     <div class="market-block" id="block-us">
-      <div class="sectitle"><span class="flag">🇺🇸</span>미국장 <span class="sub">8종목 · 2슬롯 · 달러 · 09:30~15:00 ET</span></div>
+      <div class="sectitle"><span class="flag">🇺🇸</span>미국장 <span class="sub">8종목 · 2슬롯 · 달러 · 09:30~15:00 ET · 눌림목(50%) & 거래량 돌파(80%)</span></div>
       <div class="kpis">
         <div class="card kpi"><div class="label">계좌 총자산</div><div class="v" id="kEquity">$0.00</div><div class="s" id="kEquityS">0원 · 시작 전</div></div>
         <div class="card kpi"><div class="label">예수금</div><div class="v" id="kCash">$0.00</div><div class="s" id="kCashS">주문 가능 $0.00</div></div>
@@ -449,9 +735,9 @@
         <div class="card kpi"><div class="label">자동 1회 매수금</div><div class="v up" id="kEntry">$0.00</div><div class="s" id="kEntryS">슬롯 한도 $0.00</div></div>
       </div>
 
-      <div class="card" style="margin-bottom:12px">
-        <div class="h2"><span>동적 시드 — 매 사이클 자동 계산</span><span class="badge" id="sizingMode">dynamic_proportional</span></div>
-        <div class="formula" id="sizingFormula">입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.</div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="h2"><span>동적 시드 — 투트랙(눌림 50% / 돌파 80%) 자동 계산</span><span class="badge" id="sizingMode">dynamic_proportional</span></div>
+        <div class="formula" id="sizingFormula">입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 눌림 1차(50%)+물타기(50%) · 돌파 1회(80% · 손절 -3%)가 자동으로 계산됩니다.</div>
         <div class="calc">
           <span class="label">총자산 넣어보기 ($)</span>
           <input id="calcInput" type="number" min="0" step="10" value="0" inputmode="decimal">
@@ -461,7 +747,7 @@
 
       <div class="slots" id="slots-us"></div>
 
-      <div class="card" style="margin-bottom:12px">
+      <div class="card" style="margin-bottom:14px">
         <div class="h2"><span>미국장 8종목 감시 현황</span><span class="muted" style="font-size:12.5px" id="uniNote">봇 미연결 · 시세 대기</span></div>
         <div class="uni" id="universe-us"></div>
       </div>
@@ -469,7 +755,7 @@
 
     <!-- ---------- 🇰🇷 코스피 ---------- -->
     <div class="market-block" id="block-kr">
-      <div class="sectitle"><span class="flag">🇰🇷</span>코스피 <span class="sub">10종목 · 2슬롯 · 원화 · 09:00~15:20 KST</span></div>
+      <div class="sectitle"><span class="flag">🇰🇷</span>코스피 <span class="sub">10종목 · 2슬롯 · 원화 · 09:00~15:20 KST · 눌림목(50%) & 거래량 돌파(80%)</span></div>
       <div class="kpis">
         <div class="card kpi"><div class="label">원화 총자산</div><div class="v" id="krEquity">0원</div><div class="s" id="krEquityS">시작 전</div></div>
         <div class="card kpi"><div class="label">원화 예수금</div><div class="v" id="krCash">0원</div><div class="s" id="krCashS">주문 가능 0원</div></div>
@@ -477,9 +763,9 @@
         <div class="card kpi"><div class="label">자동 1회 매수금</div><div class="v up" id="krEntry">0원</div><div class="s" id="krEntryS">슬롯 한도 0원</div></div>
       </div>
 
-      <div class="card" style="margin-bottom:12px">
+      <div class="card" style="margin-bottom:14px">
         <div class="h2"><span>원화 동적 시드 — 정수 1주 자동 계산</span><span class="badge">dynamic_proportional_krw</span></div>
-        <div class="formula" id="krFormula">버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50% → <b>floor(금액/현재가)</b> 정수 주문</div>
+        <div class="formula" id="krFormula">버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 눌림 1차 50% + 물타기 50% / <b class="brk">돌파 1회 80%(물타기 없음 · 손절 -3%)</b> → <b>floor(금액/현재가)</b> 정수 주문</div>
         <div class="calc">
           <span class="label">총자산 넣어보기 (원)</span>
           <input id="krCalcInput" type="number" min="0" step="100000" value="0" inputmode="numeric">
@@ -494,19 +780,19 @@
 
       <div class="slots" id="slots-kr"></div>
 
-      <div class="card" style="margin-bottom:12px">
+      <div class="card" style="margin-bottom:14px">
         <div class="h2"><span>코스피 대형주 10종목 감시 현황</span><span class="muted" style="font-size:12.5px" id="krUniNote">봇 미연결 · 시세 대기</span></div>
         <div class="uni" id="universe-kr"></div>
       </div>
 
       <div class="def">
         <div class="card">
-          <div class="h2">코스피 전략 (ALPHA_SHIELD KR)</div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">1차 매수</span><span class="muted" style="font-size:12.5px">-0.52×ATR 눌림 · RSI2 ≤ 15 · SMA200×0.95</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">물타기</span><span class="muted" style="font-size:12.5px">2시간 후 -1.5% · RSI2 ≤ 35 · 1회</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">청산</span><span class="muted" style="font-size:12.5px">+5%/+8% 익절 · -5.0%/-3.5% 손절 · 10거래일</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">세션</span><span class="muted" style="font-size:12.5px">09:05~15:10 매수 · 15:10~15:18 선제청산</span></div>
-          <div class="check"><span class="ok">✓</span><span style="flex:1">Kill Switch</span><span class="muted" style="font-size:12.5px">일손실 -4% · MDD -12%</span></div>
+          <div class="h2">코스피 전략 (ALPHA_SHIELD KR v3.4)</div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">눌림목 진입</span><span class="muted" style="font-size:12.5px">-0.52×ATR 눌림 · RSI2 ≤ 15 · 슬롯 50%</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">거래량 돌파</span><span class="muted" style="font-size:12.5px">RVOL ≥ 2.5x · 고점밀착 · 당일 +5% 이하 · 슬롯 80%</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">물타기</span><span class="muted" style="font-size:12.5px">눌림 전용 2시간 후 -1.5% · 돌파는 물타기 금지</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">청산·트레일링</span><span class="muted" style="font-size:12.5px">+3% 도달 즉시 조기 트레일링(-2%) · 손절 -5%/-3.5%/-3%</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">시장·일손실 가드</span><span class="muted" style="font-size:12.5px">일손실 -2.5% 매수중단 · 코스피 동반급락 차단 · Kill -4%/-12%</span></div>
         </div>
         <div class="card">
           <div class="h2">정수 1주 규칙</div>
@@ -559,7 +845,7 @@
 <div class="backdrop" id="depositModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
     <h3 id="depTitle">💵 달러 입금 확인</h3>
-    <p class="sub" id="depSub">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.</p>
+    <p class="sub" id="depSub">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·돌파 매수금·슬롯 한도를 다시 계산합니다.</p>
 
     <div id="depStep1">
       <div class="field"><label id="depAmountLabel">금액 (USD)</label><input id="depAmount" type="number" min="0" step="10" placeholder="0" inputmode="decimal"></div>
@@ -584,7 +870,7 @@
 <div class="backdrop" id="listModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="listTitle">
     <h3 id="listTitle">입출금 내역</h3>
-    <p class="sub">순입금이 수익률·MDD의 기준입니다.</p>
+    <p class="sub">순입금이 수익률·MDD의 기준입니다 (입출금으로 인한 Kill Switch 오작동 방지 적용).</p>
     <div class="flowlist" id="flowRows"></div>
     <div class="actions"><button class="btn" data-close>닫기</button></div>
   </div>
@@ -595,10 +881,10 @@
 <script>
 "use strict";
 /* ============================================================================
-   toss자동매매 성과판 · 투자상황 (미국장 / 코스피 / 통합)
+   toss자동매매 성과판 · 투자상황 (미국장 / 코스피 / 통합) — v3.4 프리미엄 UI
    - 기본 상태는 '시작 전' = 모든 수치 0. 가짜 데모 숫자를 쓰지 않는다.
    - 💵 달러 입금 확인 / ₩ 원화 입금 확인 → 금액 입력 → 확인 → 해당 통화 시드와
-     자동 계산(버퍼·슬롯 한도·1차 매수금·물타기)이 즉시 갱신된다.
+     자동 계산(버퍼·슬롯 한도·눌림 50%+50%·돌파 80%)이 즉시 갱신된다.
    - 봇 연결 시 /api/performance · /api/status · /api/cashflows 를 쓰고,
      미연결이면 화면 안( localStorage )에서만 시드 계산을 시뮬레이션한다.
    ========================================================================== */
@@ -632,9 +918,7 @@ const usdShort = (v) => {
   const n = Number(v)||0, sign = n>0?"+":n<0?"−":"", a = Math.abs(n);
   return sign + "$" + fmt(a, a>=1000?0:2);
 };
-/* 표시 통화: unit=krw|usd, market=us|kr|all */
 function moneyText(amount, currency, unit, short){
-  // amount 는 currency 단위 금액
   if (unit === "usd") {
     const v = currency === "KRW" ? amount / FX : amount;
     return short ? usdShort(v) : usd(Math.abs(v));
@@ -643,7 +927,7 @@ function moneyText(amount, currency, unit, short){
   return short ? krwShort(v) : krw(Math.abs(v));
 }
 
-/* ---------- 동적 시드 (봇과 같은 공식) ---------- */
+/* ---------- 동적 시드 (봇과 같은 공식: 눌림 50%+50% / 돌파 80%) ---------- */
 function sizingUsd(equity){
   const total = Math.max(0, Number(equity) || 0);
   const buffer = Math.max(r2(total * 0.15), 55);
@@ -651,7 +935,8 @@ function sizingUsd(equity){
   const slot = Math.round((usable / 2) * 100 + 1e-6) / 100;
   const entry = Math.round(slot * 0.5 * 100 + 1e-6) / 100;
   const add = Math.round(slot * 0.5 * 100 + 1e-6) / 100;
-  return {buffer: r2(buffer), usable: r2(usable), slotCap: slot, entry, add};
+  const breakout = Math.round(slot * 0.8 * 100 + 1e-6) / 100;
+  return {buffer: r2(buffer), usable: r2(usable), slotCap: slot, entry, add, breakout};
 }
 function sizingKrw(equity){
   const total = Math.max(0, Math.round(Number(equity) || 0));
@@ -660,7 +945,8 @@ function sizingKrw(equity){
   const slot = Math.round(usable / 2);
   const entry = Math.round(slot * 0.5);
   const add = slot - entry;
-  return {buffer, usable, slotCap: slot, entry, add};
+  const breakout = Math.round(slot * 0.8);
+  return {buffer, usable, slotCap: slot, entry, add, breakout};
 }
 function sharesFor(amount, price){ return (price > 0) ? Math.floor(amount / price) : 0; }
 
@@ -677,7 +963,7 @@ const state = {
   token: "",
   lastFetchOk: null,
   boards: { us: null, kr: null },
-  local: { USD: [], KRW: [] },   // 미연결 시 화면 안에서 확인한 입출금
+  local: { USD: [], KRW: [] },
   dep: { currency: "USD", kind: "DEPOSIT", amount: 0 },
   flowKind: "DEPOSIT"
 };
@@ -704,6 +990,7 @@ function zeroStatus(market){
   const isKr = market === "kr";
   const uni = (isKr ? KR_UNIVERSE : US_UNIVERSE).map(([symbol,name]) => ({
     symbol, name, last_price:null, change_pct:null, drawdown_pct:null, rsi2:null,
+    rvol:null, entry_mode:"pullback",
     status:"nodata", status_label:"시작 전", held:false
   }));
   return {
@@ -714,9 +1001,9 @@ function zeroStatus(market){
     slots:{total:2, used:0, free:2,
            sizing: isKr
              ? {mode:"dynamic_proportional_krw", buffer_krw:"0", usable_krw:"0", slot_cap_krw:"0",
-                entry_krw:"0", add_krw:"0", symbol_cap_krw:"0", min_order_krw:"1000"}
+                entry_krw:"0", add_krw:"0", breakout_entry_krw:"0", symbol_cap_krw:"0", min_order_krw:"1000"}
              : {mode:"dynamic_proportional", buffer_usd:"0", usable_usd:"0", slot_cap_usd:"0",
-                entry_usd:"0", add_usd:"0", symbol_cap_usd:"0"}},
+                entry_usd:"0", add_usd:"0", breakout_entry_usd:"0", symbol_cap_usd:"0"}},
     positions:[], universe:uni, universe_note:"봇 미연결 · 시세 대기",
     guards:{}, kill_switch:{active:false, reason:"", detail:""},
     safety:{halted:false, live_allowed:false, live_block_reason:"봇 미연결 — 시작 전 상태입니다", reconcile:{ok:null}},
@@ -748,7 +1035,6 @@ function localTotals(currency){
   const withd = rows.filter(r=>r.kind==="WITHDRAWAL").reduce((s,r)=>s+Number(r.amount),0);
   return {deposits:depos, withdrawals:withd, net:depos-withd, rows};
 }
-/* 로컬 입출금을 보드에 즉시 반영 (시작 전 상태에서도 시드 계산이 보이게) */
 function applyLocalToBoard(market){
   const b = state.boards[market];
   if (!b) return;
@@ -770,21 +1056,20 @@ function applyLocalToBoard(market){
     b.status.account.cash_usd = p.cash_usd;
     const sz = market === "kr" ? sizingKrw(Number(p.equity_usd)) : sizingUsd(Number(p.equity_usd));
     if (!(Number(p.equity_usd) > 0)) {
-      // 입금 전(0원)에는 버퍼/슬롯도 0 으로 보인다 — 시작 전 화면은 전부 0
       b.status.slots.sizing = market === "kr"
         ? {mode:"dynamic_proportional_krw", buffer_krw:"0", usable_krw:"0", slot_cap_krw:"0",
-           entry_krw:"0", add_krw:"0", symbol_cap_krw:"0", min_order_krw:"1000"}
+           entry_krw:"0", add_krw:"0", breakout_entry_krw:"0", symbol_cap_krw:"0", min_order_krw:"1000"}
         : {mode:"dynamic_proportional", buffer_usd:"0", usable_usd:"0", slot_cap_usd:"0",
-           entry_usd:"0", add_usd:"0", symbol_cap_usd:"0"};
+           entry_usd:"0", add_usd:"0", breakout_entry_usd:"0", symbol_cap_usd:"0"};
       return;
     }
     b.status.slots.sizing = market === "kr"
       ? {mode:"dynamic_proportional_krw", buffer_krw:String(sz.buffer), usable_krw:String(sz.usable),
          slot_cap_krw:String(sz.slotCap), entry_krw:String(sz.entry), add_krw:String(sz.add),
-         symbol_cap_krw:String(sz.slotCap), min_order_krw:"1000"}
+         breakout_entry_krw:String(sz.breakout), symbol_cap_krw:String(sz.slotCap), min_order_krw:"1000"}
       : {mode:"dynamic_proportional", buffer_usd:String(sz.buffer), usable_usd:String(sz.usable),
          slot_cap_usd:String(sz.slotCap), entry_usd:String(sz.entry), add_usd:String(sz.add),
-         symbol_cap_usd:String(sz.slotCap)};
+         breakout_entry_usd:String(sz.breakout), symbol_cap_usd:String(sz.slotCap)};
   }
 }
 
@@ -864,7 +1149,6 @@ function aggregate(){
       curve: p.curve||[], cashflows: p.cashflows||[], perf: p
     };
   }
-  // 통합: 원화 기준으로 더한다 (달러 → 원)
   const us = state.boards.us.performance, kr = state.boards.kr.performance;
   const usEq = Number(us.equity_usd)*FX, krEq = Number(kr.equity_usd);
   const usPnl = Number(us.pnl_usd)*FX, krPnl = Number(kr.pnl_usd);
@@ -946,7 +1230,6 @@ function renderPerf(){
   const seedMarket = state.market === "all" ? "kr" : state.market;
   const seedCur = seedMarket === "kr" ? "KRW" : "USD";
   const seedVal = seedMarket === "kr" ? Number(state.boards.kr.performance.equity_usd) : Number(state.boards.us.performance.equity_usd);
-  // 시드 카드는 그 시장의 실제 통화로 보여 준다 (미국장 $, 코스피 원) — 헷갈리지 않게
   const nativeCur = state.market === "all" ? "KRW" : seedCur;
   const nativeAmt = (v, c) => (c === "USD" ? usd(Math.abs(Number(v)||0)) : krw(Math.abs(Number(v)||0)));
   const seedNative = state.market === "all" ? a.equity : seedVal;
@@ -960,14 +1243,14 @@ function renderPerf(){
   $("withdrawVal").textContent = nativeAmt(a.withdrawals, nativeCur);
   $("withdrawNote").textContent = a.withdrawals > 0
     ? `입금 누계 ${nativeAmt(a.deposits, nativeCur)}` : "아직 없음";
-  $("sizingBadge").textContent = seedCur === "KRW" ? "원화 동적 시드 · 정수 1주" : "달러 동적 시드";
+  $("sizingBadge").textContent = seedCur === "KRW" ? "원화 동적 시드 · 정수 1주" : "달러 동적 시드 · 투트랙";
   if (seedVal > 0){
     const sz = seedCur === "KRW" ? sizingKrw(seedVal) : sizingUsd(seedVal);
     $("seedLine").textContent = seedCur === "KRW"
-      ? `1차 ${krw(sz.entry)} · 물타기 ${krw(sz.add)} · 슬롯 ${krw(sz.slotCap)} · 버퍼 ${krw(sz.buffer)}`
-      : `1차 ${usd(sz.entry)} · 물타기 ${usd(sz.add)} · 슬롯 ${usd(sz.slotCap)} · 버퍼 ${usd(sz.buffer)}`;
+      ? `눌림 1차 ${krw(sz.entry)} · 물타기 ${krw(sz.add)} · 돌파(80%) ${krw(sz.breakout)} · 슬롯 ${krw(sz.slotCap)} · 버퍼 ${krw(sz.buffer)}`
+      : `눌림 1차 ${usd(sz.entry)} · 물타기 ${usd(sz.add)} · 돌파(80%) ${usd(sz.breakout)} · 슬롯 ${usd(sz.slotCap)} · 버퍼 ${usd(sz.buffer)}`;
   } else {
-    $("seedLine").textContent = "입금 확인을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다";
+    $("seedLine").textContent = "입금 확인을 누르면 눌림(50%+50%)·돌파(80%)·버퍼가 자동 계산됩니다";
   }
 
   renderBuckets(a);
@@ -1081,14 +1364,13 @@ function drawChart(){
   const innerW = w - padL - padR, innerH = h - padT - padB;
 
   if (flat){
-    // 0 기준선 — 아직 거래가 없다
     const y0 = padT + innerH/2;
     ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 1.4; ctx.setLineDash([6,6]);
     ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w-padR+8, y0); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "#5d667a"; ctx.font = "700 15px Pretendard, sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = "#6e7991"; ctx.font = "700 15px Pretendard, sans-serif"; ctx.textAlign = "center";
     ctx.fillText("0 기준선 · 거래 시작 전", w/2, y0 - 16);
-    ctx.font = "600 13px Pretendard, sans-serif"; ctx.fillStyle = "#4d5464";
+    ctx.font = "600 13px Pretendard, sans-serif"; ctx.fillStyle = "#525b70";
     ctx.fillText("입금 확인 후 거래가 시작되면 자산 곡선이 그려집니다", w/2, y0 + 28);
     ctx.font = "700 12px Pretendard, sans-serif"; ctx.fillStyle = "#6d7688"; ctx.textAlign = "right";
     ctx.fillText("0", w - padR + 4, y0 + 4);
@@ -1112,9 +1394,9 @@ function drawChart(){
     ctx.fillText(label, w-padR+12, y+4);
   }
   const grad = ctx.createLinearGradient(0,padT,0,padT+innerH);
-  grad.addColorStop(0,"rgba(255,93,115,.34)");
-  grad.addColorStop(.65,"rgba(255,93,115,.07)");
-  grad.addColorStop(1,"rgba(255,93,115,0)");
+  grad.addColorStop(0,"rgba(255,82,106,.36)");
+  grad.addColorStop(.65,"rgba(255,82,106,.07)");
+  grad.addColorStop(1,"rgba(255,82,106,0)");
   ctx.beginPath();
   data.forEach((d,i)=> i? ctx.lineTo(xOf(i), yOf(d.v)) : ctx.moveTo(xOf(i), yOf(d.v)));
   ctx.lineTo(xOf(data.length-1), yOf(vmin));
@@ -1123,8 +1405,8 @@ function drawChart(){
 
   ctx.beginPath();
   data.forEach((d,i)=> i? ctx.lineTo(xOf(i), yOf(d.v)) : ctx.moveTo(xOf(i), yOf(d.v)));
-  ctx.strokeStyle = "#ff5d73"; ctx.lineWidth = 2.4; ctx.lineJoin="round"; ctx.lineCap="round";
-  ctx.shadowColor = "rgba(255,59,85,.35)"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#ff526a"; ctx.lineWidth = 2.6; ctx.lineJoin="round"; ctx.lineCap="round";
+  ctx.shadowColor = "rgba(255,59,85,.38)"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
 
   ctx.fillStyle="#6d7688"; ctx.font="600 11.5px Pretendard, sans-serif"; ctx.textAlign="center";
   const step = Math.max(1, Math.ceil(data.length/6));
@@ -1144,7 +1426,7 @@ function drawChart(){
   });
 
   const li = data.length-1, lx = xOf(li), ly = yOf(data[li].v);
-  ctx.beginPath(); ctx.arc(lx,ly,4.6,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill();
+  ctx.beginPath(); ctx.arc(lx,ly,4.8,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill();
   chartGeo = {data, xOf, yOf, padL, padR, innerW, innerH, padT, padB, w, h};
 }
 function compactMoney(v, mode){
@@ -1175,7 +1457,7 @@ function drawSpark(curve){
   const xOf = i => (i/(dd.length-1))*(w-4)+2;
   const yOf = v => 8 + (v - hi)/(lo - hi) * (h-16);
   const grad = ctx.createLinearGradient(0,0,0,h);
-  grad.addColorStop(0,"rgba(91,140,255,.34)"); grad.addColorStop(1,"rgba(91,140,255,0)");
+  grad.addColorStop(0,"rgba(78,134,255,.36)"); grad.addColorStop(1,"rgba(78,134,255,0)");
   ctx.beginPath(); dd.forEach((v,i)=> i?ctx.lineTo(xOf(i),yOf(v)):ctx.moveTo(xOf(i),yOf(v)));
   ctx.lineTo(xOf(dd.length-1),h); ctx.lineTo(xOf(0),h); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
   ctx.beginPath(); dd.forEach((v,i)=> i?ctx.lineTo(xOf(i),yOf(v)):ctx.moveTo(xOf(i),yOf(v)));
@@ -1209,12 +1491,14 @@ function renderUs(board){
   const acc = st.account || {};
   const equity = Number(acc.equity_usd || 0), cash = Number(acc.cash_usd || 0);
   const s = (st.slots && st.slots.sizing) || sizingUsd(equity);
+  const slotCap = Number(s.slot_cap_usd ?? s.slotCap ?? 0);
   const S = {
     buffer: Number(s.buffer_usd ?? s.buffer ?? 0),
     usable: Number(s.usable_usd ?? s.usable ?? 0),
-    slotCap: Number(s.slot_cap_usd ?? s.slotCap ?? 0),
+    slotCap,
     entry: Number(s.entry_usd ?? s.entry ?? 0),
-    add: Number(s.add_usd ?? s.add ?? 0)
+    add: Number(s.add_usd ?? s.add ?? 0),
+    breakout: Number(s.breakout_entry_usd ?? s.breakout ?? r2(slotCap * 0.8))
   };
   $("kEquity").textContent = usd(equity);
   $("kEquityS").textContent = `${krw(equity*FX)} · ${equity>0 ? (st.mode === "live" ? "실계좌/모의" : "시드") : "시작 전"}`;
@@ -1222,13 +1506,13 @@ function renderUs(board){
   $("kCashS").textContent = `주문 가능 ${usd(Math.max(0, cash - S.buffer))}`;
   $("kBuffer").textContent = usd(S.buffer);
   $("kEntry").textContent = usd(S.entry);
-  $("kEntryS").textContent = `슬롯 ${usd(S.slotCap)} · 물타기 ${usd(S.add)}`;
+  $("kEntryS").textContent = `돌파(80%) ${usd(S.breakout)} · 슬롯 ${usd(S.slotCap)}`;
   $("sizingMode").textContent = s.mode || "dynamic_proportional";
   $("sizingFormula").innerHTML = equity > 0
-    ? `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(S.buffer)}</b> = 운용 가능 <b>${usd(S.usable)}</b><br>` +
-      `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${usd(S.slotCap)}</b> → 1차 매수 <b>${usd(S.entry)}</b> + 물타기 <b>${usd(S.add)}</b><br>` +
-      `입금이 들어오면 다음 사이클부터 이 값이 자동으로 커집니다(설정 수정 불필요).`
-    : `입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.`;
+    ? `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(S.buffer)}</b> = 운용 가능 <b>${usd(S.usable)}</b> (2슬롯 · 슬롯당 <b>${usd(S.slotCap)}</b>)<br>` +
+      `• 눌림목 진입: 1차(50%) <b>${usd(S.entry)}</b> + 물타기(50%) <b>${usd(S.add)}</b> (단일 손절 -5.0% / 물타기 후 -3.5%)<br>` +
+      `• 거래량 돌파: 1회(80%) <b class="brk">${usd(S.breakout)}</b> 투입 · 물타기 금지 · 전용 손절 <b>-3.0%</b> · <b>+3.0%</b> 도달 즉시 조기 트레일링(-2.0%)`
+    : `입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 눌림 1차(50%)+물타기(50%) · <b class="brk">돌파 1회(80% · 손절 -3%)</b>가 자동으로 계산됩니다.`;
   if (document.activeElement !== $("calcInput")) $("calcInput").value = String(r2(equity));
   updateCalcUs();
   renderSlots("slots-us", st, "us");
@@ -1239,7 +1523,7 @@ function updateCalcUs(){
   const v = Number($("calcInput").value || 0);
   const s = sizingUsd(v);
   $("calcOut").innerHTML = v > 0
-    ? `→ 1차 <b>${usd(s.entry)}</b> · 물타기 <b>${usd(s.add)}</b> · 슬롯 <b>${usd(s.slotCap)}</b> · 버퍼 ${usd(s.buffer)}`
+    ? `→ 눌림 1차 <b>${usd(s.entry)}</b> · 물타기 <b>${usd(s.add)}</b> · 돌파(80%) <b>${usd(s.breakout)}</b> · 슬롯 <b>${usd(s.slotCap)}</b> · 버퍼 ${usd(s.buffer)}`
     : "—";
 }
 
@@ -1248,12 +1532,14 @@ function renderKr(board){
   const acc = st.account || {};
   const equity = Number(acc.equity_usd || 0), cash = Number(acc.cash_usd || 0);
   const s = (st.slots && st.slots.sizing) || sizingKrw(equity);
+  const slotCap = Number(s.slot_cap_krw ?? s.slotCap ?? 0);
   const S = {
     buffer: Number(s.buffer_krw ?? s.buffer ?? 0),
     usable: Number(s.usable_krw ?? s.usable ?? 0),
-    slotCap: Number(s.slot_cap_krw ?? s.slotCap ?? 0),
+    slotCap,
     entry: Number(s.entry_krw ?? s.entry ?? 0),
-    add: Number(s.add_krw ?? s.add ?? 0)
+    add: Number(s.add_krw ?? s.add ?? 0),
+    breakout: Number(s.breakout_entry_krw ?? s.breakout ?? Math.round(slotCap * 0.8))
   };
   $("krEquity").textContent = krw(equity);
   $("krEquityS").textContent = equity > 0 ? `${usd(equity/FX)} · 시드` : "시작 전";
@@ -1261,12 +1547,12 @@ function renderKr(board){
   $("krCashS").textContent = `주문 가능 ${krw(Math.max(0, cash - S.buffer))}`;
   $("krBuffer").textContent = krw(S.buffer);
   $("krEntry").textContent = krw(S.entry);
-  $("krEntryS").textContent = `슬롯 ${krw(S.slotCap)} · 물타기 ${krw(S.add)}`;
+  $("krEntryS").textContent = `돌파(80%) ${krw(S.breakout)} · 슬롯 ${krw(S.slotCap)}`;
   $("krFormula").innerHTML = equity > 0
-    ? `총자산 <b>${krw(equity)}</b> − 안전 버퍼 <b>${krw(S.buffer)}</b> = 운용 가능 <b>${krw(S.usable)}</b><br>` +
-      `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${krw(S.slotCap)}</b> → 1차 <b>${krw(S.entry)}</b> + 물타기 <b>${krw(S.add)}</b><br>` +
-      `주문 수량 = <b>floor(금액 ÷ 현재가)</b> 정수 1주 · 1주도 못 사면 차순위 종목`
-    : `버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50% → <b>floor(금액/현재가)</b> 정수 주문`;
+    ? `총자산 <b>${krw(equity)}</b> − 안전 버퍼 <b>${krw(S.buffer)}</b> = 운용 가능 <b>${krw(S.usable)}</b> (2슬롯 · 슬롯당 <b>${krw(S.slotCap)}</b>)<br>` +
+      `• 눌림목 진입: 1차(50%) <b>${krw(S.entry)}</b> + 물타기(50%) <b>${krw(S.add)}</b> · 거래량 돌파(80%): <b class="brk">${krw(S.breakout)}</b> (물타기 없음 · 손절 -3%)<br>` +
+      `• 주문 수량 = <b>floor(금액 ÷ 현재가)</b> 정수 1주 · <b>+3.0%</b> 수익 시 즉시 조기 트레일링(-2.0%) 가동`
+    : `버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 눌림 1차 50% + 물타기 50% / <b class="brk">돌파 1회 80%(물타기 없음 · 손절 -3%)</b> → <b>floor(금액/현재가)</b> 정수 주문`;
   if (document.activeElement !== $("krCalcInput")) $("krCalcInput").value = String(Math.round(equity));
   updateCalcKr();
   renderSlots("slots-kr", st, "kr");
@@ -1277,7 +1563,7 @@ function updateCalcKr(){
   const v = Number($("krCalcInput").value || 0);
   const s = sizingKrw(v);
   $("krCalcOut").innerHTML = v > 0
-    ? `1차 <b>${krw(s.entry)}</b> · 물타기 <b>${krw(s.add)}</b> · 슬롯 <b>${krw(s.slotCap)}</b> · 버퍼 ${krw(s.buffer)}`
+    ? `눌림 1차 <b>${krw(s.entry)}</b> · 물타기 <b>${krw(s.add)}</b> · 돌파(80%) <b>${krw(s.breakout)}</b> · 슬롯 <b>${krw(s.slotCap)}</b> · 버퍼 ${krw(s.buffer)}`
     : "—";
 }
 
@@ -1286,8 +1572,9 @@ function renderSlots(id, st, market){
   const pos = st.positions || [];
   const s = (st.slots && st.slots.sizing) || (isKr ? sizingKrw(0) : sizingUsd(0));
   const entry = Number(isKr ? (s.entry_krw ?? 0) : (s.entry_usd ?? 0));
-  const cap = Number(isKr ? (s.symbol_cap_krw ?? s.slot_cap_krw ?? 0) : (s.symbol_cap_usd ?? 0));
+  const cap = Number(isKr ? (s.symbol_cap_krw ?? s.slot_cap_krw ?? 0) : (s.symbol_cap_usd ?? s.slot_cap_usd ?? 0));
   const addAmt = Number(isKr ? (s.add_krw ?? 0) : (s.add_usd ?? 0));
+  const brkAmt = Number(isKr ? (s.breakout_entry_krw ?? Math.round(cap*0.8)) : (s.breakout_entry_usd ?? r2(cap*0.8)));
   const m = (v) => isKr ? krw(v) : usd(v);
   const cells = [0,1].map(i=>{
     const p = pos[i];
@@ -1295,19 +1582,20 @@ function renderSlots(id, st, market){
       return `<div class="card slot flat">
         <div class="num">${i+1}</div>
         <div class="head"><span class="sym">보유 종목 없음<small>대기 중</small></span><span class="tag dim">빈 슬롯</span></div>
-        <div class="row"><span>진입 예정 금액</span><b>${m(entry)}</b></div>
-        <div class="row"><span>종목 상한</span><b>${m(cap)}</b></div>
-        <div class="row"><span>물타기 예비</span><b>${m(addAmt)}</b></div>
-        <div class="row"><span>조건</span><b>눌림·RSI·SMA200 통과 시</b></div>
+        <div class="row"><span>눌림 1차 (50%) / 물타기</span><b>${m(entry)} / ${m(addAmt)}</b></div>
+        <div class="row"><span>돌파 1회 (80% · 물타기 없음)</span><b>${m(brkAmt)}</b></div>
+        <div class="row"><span>슬롯 상한</span><b>${m(cap)}</b></div>
+        <div class="row"><span>청산 규칙</span><b>+3% 조기 트레일링 · 손절 -5%/-3%</b></div>
         <div class="track"><i style="width:0"></i></div>
-        <div class="targets"><span>−5.0% 손절</span><span>+5.0% 익절</span></div>
+        <div class="targets"><span>−5.0% (돌파 −3.0%)</span><span>+5.0%~+8.0% 익절</span></div>
       </div>`;
     }
     const pnl = Number(p.pnl_pct ?? 0);
     const avg = Number(p.avg_price ?? 0), last = Number(p.last_price ?? avg), qty = Number(p.qty ?? 0);
     const mv = qty * last;
+    const isBrk = p.entry_mode === "breakout";
     const tpPct = Number(p.tp_target_pct ?? 8);
-    const stopPct = p.stop_loss_pct != null ? -Math.abs(Number(p.stop_loss_pct)) : -5;
+    const stopPct = p.stop_loss_pct != null ? -Math.abs(Number(p.stop_loss_pct)) : (isBrk ? -3 : -5);
     const tpPrice = p.tp_price != null ? Number(p.tp_price) : avg * (1 + tpPct/100);
     const stopPrice = p.stop_price != null ? Number(p.stop_price) : avg * (1 + stopPct/100);
     const holdDays = p.trading_days ?? "—";
@@ -1315,20 +1603,38 @@ function renderSlots(id, st, market){
     const width = clamp(Math.abs(pnl)/span*50, 0, 50);
     const cls = pnl >= 0 ? "" : "neg";
     const tagCls = pnl >= 0 ? "" : "red";
+    const modeTag = isBrk
+      ? `<span class="tag brk">⚡ 돌파 80%</span>`
+      : `<span class="tag pull">🛡️ 눌림목</span>`;
+    const trailTxt = p.trailing
+      ? `가동 중 (고점 ${m(p.trailing.high)} · -${p.trailing.stop_pct}%)`
+      : (pnl >= 3 ? "조기 트레일링 활성(+3%↑)" : "+3.0% 도달 시 즉시 가동");
     const nm = p.name || symbolName(p.symbol, isKr ? "KR" : "US");
     return `<div class="card slot">
       <div class="num">${i+1}</div>
-      <div class="head"><span class="sym">${p.symbol}<small>${nm}</small></span><span class="tag ${tagCls}">${pct(pnl)}</span>
+      <div class="head"><span class="sym">${p.symbol}<small>${nm}</small></span>${modeTag}<span class="tag ${tagCls}">${pct(pnl)}</span>
         <span class="tag dim">${holdDays}일 보유</span></div>
       <div class="row"><span>수량 · 평단</span><b>${isKr ? fmt(qty,0) : fmt(qty,4)}주 · ${m(avg)}</b></div>
       <div class="row"><span>현재가 · 평가</span><b>${m(last)} · ${m(mv)}</b></div>
       <div class="row"><span>평가손익</span><b class="${pnl>=0?'up':'down'}">${pnl>=0?"+":"−"}${m(Math.abs(Number(p.pnl_usd||0)))} (${pct(pnl)})</b></div>
-      <div class="row"><span>익절 / 손절</span><b>${m(tpPrice)} / ${m(stopPrice)}</b></div>
+      <div class="row"><span>익절 / 손절 (${isBrk?"돌파 -3%":"눌림"})</span><b>${m(tpPrice)} / ${m(stopPrice)}</b></div>
+      <div class="row"><span>조기 트레일링</span><b>${trailTxt}</b></div>
       <div class="track"><i class="${cls}" style="width:${width}%"></i></div>
       <div class="targets"><span>손절 ${pct(stopPct,1)}</span><span>평단</span><span>익절 ${pct(tpPct,1)}</span></div>
     </div>`;
   });
   $(id).innerHTML = cells.join("");
+}
+
+function statusBadgeClass(u){
+  const r = u.reason || "";
+  const lbl = u.status_label || "";
+  if (u.status === "ready" && (u.entry_mode === "breakout" || r === "breakout" || lbl.includes("돌파 충족"))) return "breakout";
+  if (u.status === "ready") return "ready";
+  if (r === "breakout-overextended" || lbl.includes("과열")) return "warn";
+  if (r === "volume-dump-block" || r === "abnormal-crash" || lbl.includes("차단") || lbl.includes("급락")) return "block";
+  if (u.status === "dip-ok") return "warn";
+  return "";
 }
 
 function renderUniverse(id, st, market){
@@ -1337,17 +1643,28 @@ function renderUniverse(id, st, market){
   $(id).innerHTML = rows.map(u=>{
     const ch = u.change_pct == null ? null : Number(u.change_pct);
     const ready = u.status === "ready";
+    const isBrk = u.entry_mode === "breakout" || u.reason === "breakout";
     const price = u.last_price == null ? "—" : (isKr ? krw(u.last_price) : usd(u.last_price));
     const dd = u.drawdown_pct == null ? "—" : pct(Number(u.drawdown_pct));
-    const rvolTxt = u.rvol != null ? ` · 거래량 <b>${u.rvol}x</b>` : "";
+    const rvolNum = u.rvol == null ? null : Number(u.rvol);
+    const rvolPill = rvolNum != null
+      ? `<span class="rvol-pill ${rvolNum >= 2.5 ? 'hot' : ''}">거래량 ${u.rvol}x</span>`
+      : "";
+    const modePill = u.last_price != null
+      ? `<span class="rvol-pill ${isBrk ? 'hot' : ''}">${isBrk ? "⚡돌파" : "눌림"}</span>`
+      : "";
     const name = u.name || symbolName(u.symbol, isKr ? "KR" : "US");
-    return `<div class="ucard ${ready?'ready':''}">
-      <div class="top"><span class="s">${u.symbol}</span>
-        <span class="ch ${ch==null?'':(ch>=0?'up':'down')}">${ch==null?"":pct(ch)}</span></div>
-      <div class="nm">${name}</div>
-      <div class="px">${price}</div>
-      <div class="st">낙폭 ${dd} · RSI <b>${u.rsi2 ?? "—"}</b>${rvolTxt}</div>
-      <div class="st" style="color:${ready?'#8fe9c9':u.status==='dip-ok'?'#ffd27a':'var(--muted)'}">${u.status_label || "시작 전"}</div>
+    const bCls = statusBadgeClass(u);
+    const cardCls = ready ? (isBrk ? "breakout" : "ready") : "";
+    return `<div class="ucard ${cardCls}">
+      <div>
+        <div class="top"><span class="s">${u.symbol}</span>
+          <span class="ch ${ch==null?'':(ch>=0?'up':'down')}">${ch==null?"—":pct(ch)}</span></div>
+        <div class="nm">${name}</div>
+        <div class="px">${price}</div>
+        <div class="st"><span>낙폭 ${dd}</span><span>· RSI <b>${u.rsi2 ?? "—"}</b></span>${rvolPill}${modePill}</div>
+      </div>
+      <div class="st-badge ${bCls}">${u.status_label || "시작 전"}</div>
     </div>`;
   }).join("");
 }
@@ -1403,7 +1720,6 @@ function botHeaders(){
 }
 async function fetchMarket(market){
   const base = state.botUrl.replace(/\/+$/,"");
-  const cur = market === "kr" ? "KRW" : "USD";
   const res = await fetch(`${base}/api/performance?period=${encodeURIComponent(periodParam())}&market=${market}`, {headers:botHeaders(), cache:"no-store"});
   if (!res.ok) throw new Error("HTTP " + res.status);
   const json = await res.json();
@@ -1412,9 +1728,9 @@ async function fetchMarket(market){
   let status = null;
   if (statusRes.ok){
     const sj = await statusRes.json();
-    if (sj && sj.ok) status = market === "kr" ? (sj.kr || null) : sj;
+    if (sj && sj.ok) status = market === "kr" ? (sj.kr || sj) : sj;
   }
-  return {performance: json.performance, status: status || zeroStatus(market)};
+  return {performance: json.performance, status: status || json.performance.status || zeroStatus(market)};
 }
 async function load(showToast){
   ensureBoards();
@@ -1446,7 +1762,7 @@ function openDeposit(currency, kind){
   state.dep = {currency, kind: kind || "DEPOSIT", amount: 0};
   const isUsd = currency === "USD";
   $("depTitle").textContent = isUsd ? "💵 달러 입금 확인" : "₩ 원화 입금 확인";
-  $("depSub").textContent = "입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.";
+  $("depSub").textContent = "입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·돌파 매수금·슬롯 한도를 다시 계산합니다.";
   $("depAmountLabel").textContent = isUsd ? "금액 (USD)" : "금액 (원)";
   $("depAmount").placeholder = isUsd ? "예: 380" : "예: 1000000";
   $("depAmount").step = isUsd ? "10" : "100000";
@@ -1476,9 +1792,9 @@ function depositPreview(currency, amount){
     <div class="line big"><span>확인 후 시드</span><b>${m(after)}</b></div>
     <div class="line"><span>안전 버퍼</span><b>${m(sz.buffer)}</b></div>
     <div class="line"><span>슬롯 한도 (2슬롯)</span><b>${m(sz.slotCap)}</b></div>
-    <div class="line"><span>1차 매수금</span><b>${m(sz.entry)}</b></div>
-    <div class="line"><span>물타기</span><b>${m(sz.add)}</b></div>
-    ${isUsd ? "" : `<div class="line"><span>삼성전자 예시(71,000원)</span><b>${fmt(Math.floor(sz.entry/71000),0)}주</b></div>`}`;
+    <div class="line"><span>눌림 1차 (50%) / 물타기 (50%)</span><b>${m(sz.entry)} / ${m(sz.add)}</b></div>
+    <div class="line"><span>돌파 1회 (80% · 손절 -3%)</span><b>${m(sz.breakout)}</b></div>
+    ${isUsd ? "" : `<div class="line"><span>삼성전자 예시(71,000원)</span><b>눌림 ${fmt(Math.floor(sz.entry/71000),0)}주 / 돌파 ${fmt(Math.floor(sz.breakout/71000),0)}주</b></div>`}`;
 }
 function depNext(){
   const amount = Number($("depAmount").value);
@@ -1510,14 +1826,12 @@ async function depConfirm(){
       return;
     }
   }
-  // 미연결: 화면 안( localStorage )에서만 시드에 반영 — 실제 돈은 움직이지 않는다
   state.local[currency].push({kind, amount:String(amount), note: note || "화면 시뮬레이션",
     at:new Date().toISOString(), currency});
   saveLocal();
   applyLocalToBoard(currency === "USD" ? "us" : "kr");
   $("depositModal").classList.remove("on");
   toast(`${currency === "USD" ? "달러" : "원화"} ${kind === "DEPOSIT" ? "입금" : "출금"} 확인 · 시드에 반영했습니다 (화면 시뮬레이션)`);
-  // 해당 시장 탭으로 이동해 결과를 바로 보여준다
   state.market = currency === "USD" ? "us" : "kr";
   syncMarketButtons(); renderPerf(); renderLive();
 }
@@ -1680,7 +1994,6 @@ function toast(msg){
 (function boot(){
   try {
     if (new URLSearchParams(location.search).get("reset") === "1"){
-      // 화면 시뮬레이션(로컬 입금 기록)과 봇 주소를 지우고 '시작 전'으로 되돌린다.
       localStorage.removeItem("ts_local_flows");
       localStorage.removeItem("ts_bot_url");
     }
@@ -1700,7 +2013,6 @@ function toast(msg){
   if (market === "kr" || market === "all") state.market = market;
   syncMarketButtons();
   if (tab === "live") setTab("live");
-  // 봇이 직접 서빙한 화면(/performance)이면 같은 출처로 바로 연결한다
   if (/^\/(performance|board)\/?$/.test(location.pathname) && /^https?:$/.test(location.protocol)){
     state.mode = "live";
     state.botUrl = location.origin;

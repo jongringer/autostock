@@ -612,8 +612,9 @@ class WebApp:
                         "slot_cap_usd": _money(sizing.slot_cap_usd),
                         "entry_usd": _money(sizing.entry_usd),
                         "add_usd": _money(sizing.add_usd),
+                        "breakout_entry_usd": _money(sizing.breakout_entry_usd),
                         "symbol_cap_usd": _money(sizing.symbol_cap_usd),
-                        "formula": "버퍼 max(총자산 15%, $55) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50%",
+                        "formula": "버퍼 max(총자산 15%, $55) → 운용가능 ÷ 2슬롯 → 눌림 50%+50% / 돌파 80%(물타기 없음 · 손절 -3%)",
                     },
                 },
                 "safety": self._safety_view(repo),
@@ -1067,6 +1068,7 @@ class WebApp:
             "stop_loss_pct": _num(stop_pct, 1),
             "stop_price": _money(stop_price),
             "add_count": position.add_count,
+            "entry_mode": getattr(position, "entry_mode", "pullback") or "pullback",
             "trading_days": trading_days,
             "calendar_days": calendar_days,
             "time_exit_trading_days": self.strategy.exit.time_exit_trading_days,
@@ -1174,7 +1176,7 @@ class WebApp:
                     "sizing": plan.as_dict(),
                     "tier": {"entry_krw": _money(plan.entry_krw), "cap_krw": _money(plan.symbol_cap_krw)},
                 },
-                "positions": [self._kr_position_view(position, snapshot) for position in positions],
+                "positions": [self._kr_position_view(position, snapshot, repo) for position in positions],
                 "universe": universe,
                 "universe_note": self._kr_universe_note(snapshot, strategy),
                 "session": self._kr_session_view(session, now) if session else {"label": "—", "is_open": False},
@@ -1373,7 +1375,7 @@ class WebApp:
             ),
         }
 
-    def _kr_position_view(self, position: Position, snapshot: MarketSnapshot) -> dict[str, Any]:
+    def _kr_position_view(self, position: Position, snapshot: MarketSnapshot, repo: Repo | None = None) -> dict[str, Any]:
         quote = snapshot.quotes.get(position.symbol)
         last = quote.last_price if quote is not None else position.avg_price
         pnl_pct = pct4((last - position.avg_price) / position.avg_price * Decimal(100)) if position.avg_price > ZERO else ZERO
@@ -1399,8 +1401,10 @@ class WebApp:
             "stop_loss_pct": _num(stop_pct, 1),
             "stop_price": _money(stop_price),
             "add_count": position.add_count,
+            "entry_mode": getattr(position, "entry_mode", "pullback") or "pullback",
             "trading_days": trading_days,
             "calendar_days": calendar_days,
+            "trailing": self._trail_view(repo, position.symbol) if repo is not None else None,
             "entry_at": _kst(position.entry_at),
             "first_entry_date": position.first_entry_date.isoformat(),
         }
