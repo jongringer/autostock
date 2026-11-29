@@ -1667,6 +1667,13 @@ function toast(msg){
   clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove("on"), 3400);
 }
 (function boot(){
+  try {
+    if (new URLSearchParams(location.search).get("reset") === "1"){
+      // 화면 시뮬레이션(로컬 입금 기록)과 봇 주소를 지우고 '시작 전'으로 되돌린다.
+      localStorage.removeItem("ts_local_flows");
+      localStorage.removeItem("ts_bot_url");
+    }
+  } catch(e){}
   loadLocal();
   ensureBoards();
   applyLocalToBoard("us"); applyLocalToBoard("kr");
