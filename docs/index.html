@@ -920,10 +920,10 @@ function renderLive(){
     entry: Number(s.entry_usd ?? s.entry ?? 0),
     add: Number(s.add_usd ?? s.add ?? 0)
   };
-  $("kCashS").textContent = `주문 가능 ${usd(Math.max(0, cash - S.buffer))} · 버퍼 차감`;
+  $("kCashS").textContent = `주문 가능 ${usd(Math.max(0, cash - S.buffer))}`;
   $("kBuffer").textContent = usd(S.buffer);
   $("kEntry").textContent = usd(S.entry);
-  $("kEntryS").textContent = `슬롯 ${usd(S.slotCap)} · 물타기 ${usd(S.add)}`;
+  $("kEntryS").textContent = `슬롯 ${usd(S.slotCap)}\u00A0·\u00A0물타기 ${usd(S.add)}`;
   $("sizingMode").textContent = s.mode || "dynamic_proportional";
 
   const buffer = S.buffer, usable = S.usable;
@@ -1158,6 +1158,8 @@ function openList(){
 /* ---------------- 탭·이벤트 ---------------- */
 function setTab(tab){
   state.tab = tab;
+  const title = document.querySelector(".brand h1");
+  if (title) title.textContent = tab === "live" ? "투자상황" : "성과판";
   document.querySelectorAll(".segtab button[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
   $("tab-perf").hidden = tab !== "perf";
   $("tab-live").hidden = tab !== "live";
