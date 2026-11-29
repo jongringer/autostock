@@ -522,8 +522,10 @@ def test_cashflow_endpoint_validates(harness):
     assert status == 404
 
 
-def test_cashflow_requires_token(harness):
-    status, body = harness.request("POST", "/api/cashflow", token=None, body={"kind": "DEPOSIT", "amount_usd": "10"})
+def test_cashflow_blocks_unknown_origin(harness):
+    # 남의 사이트에서 온 요청은 토큰이 없으면 거부한다 (같은 출처·본인 Pages 는 허용)
+    status, body = harness.request("POST", "/api/cashflow", token=None, origin="https://evil.example",
+                                   body={"kind": "DEPOSIT", "amount_usd": "10"})
     assert status == 401
 
 
@@ -538,3 +540,30 @@ def test_performance_allows_github_pages_origin(harness):
 def test_performance_blocks_unknown_origin(harness):
     status, _body = harness.request("GET", "/api/performance", token=None, origin="https://evil.example")
     assert status == 401
+
+
+def test_performance_page_and_pwa_assets_served(harness):
+    import http.client
+    from urllib.parse import urlparse
+
+    parsed = urlparse(harness.base_url)
+    for path, needle in (
+        ("/performance", "toss자동매매"),
+        ("/manifest.webmanifest", "\"display\": \"standalone\""),
+        ("/sw.js", "toss-board"),
+        ("/icon.svg", "<svg"),
+    ):
+        conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=10)
+        conn.request("GET", path)
+        response = conn.getresponse()
+        body = response.read().decode("utf-8", "replace")
+        conn.close()
+        assert response.status == 200, path
+        assert needle in body, path
+
+
+def test_performance_endpoint_allows_same_origin(harness):
+    # 봇이 직접 서빙한 /performance 화면은 토큰·Origin 없이 같은 출처로 읽는다
+    status, body = harness.request("GET", "/api/performance", token=None)
+    assert status == 200
+    assert body["ok"] is True

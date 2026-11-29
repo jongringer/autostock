@@ -1271,9 +1271,15 @@ class _Handler(BaseHTTPRequestHandler):
         return None
 
     def _cors_page_ok(self) -> bool:
-        """토큰 없이도 되는 읽기 전용 접근을 위한 출처 검사(로컬 + 본인 Pages)."""
+        """토큰 없이도 되는 성과판 접근 — 봇이 직접 서빙한 화면(동일 출처) 또는 허용 출처."""
         origin = self.headers.get("Origin")
         return True if not origin else self._allowed_origin() is not None
+
+    def _board_ok(self) -> bool:
+        """성과판 읽기·입출금 기록 권한: 토큰 또는 (동일 출처 / 본인 Pages·로컬 출처)."""
+        if self._token_ok():
+            return True
+        return self._cors_page_ok()
 
     def _token_ok(self) -> bool:
         supplied = self.headers.get("X-Alpha-Token") or ""
@@ -1381,7 +1387,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "version": __version__})
             return
         if path == "/api/performance":
-            if not (self._cors_page_ok() and (self._token_ok() or self._allowed_origin() is not None)):
+            if not self._board_ok():
                 self._json(401, {"ok": False, "error": "unauthorized", "detail": "토큰 또는 허용된 출처가 필요합니다"})
                 return
             try:
@@ -1416,7 +1422,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(404, {"ok": False, "error": "not-found", "path": path})
             return
         if path == "/api/cashflow":
-            if not (self._cors_page_ok() and (self._token_ok() or self._allowed_origin() is not None)):
+            if not self._board_ok():
                 self._json(401, {"ok": False, "error": "unauthorized", "detail": "토큰 또는 허용된 출처가 필요합니다"})
                 return
             payload = self._read_json()

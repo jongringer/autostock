@@ -1265,6 +1265,12 @@ function toast(msg){
   $("fxNote").textContent = fmt(FX,0);
   const tab = new URLSearchParams(location.search).get("tab");
   if (tab === "live") setTab("live");
+  // 봇이 직접 서빙한 화면(/performance)이면 같은 출처로 바로 연결한다
+  if (/^\/(performance|board)\/?$/.test(location.pathname) && /^https?:$/.test(location.protocol)){
+    state.mode = "live";
+    state.botUrl = location.origin;
+    $("botUrl").value = location.origin;
+  }
   load(false);
   setInterval(()=>{ if (document.visibilityState === "visible") load(false); }, 30000);
 })();
