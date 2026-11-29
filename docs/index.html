@@ -68,6 +68,8 @@
   .segtab{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);background:var(--card);border-radius:999px}
   .segtab button{border:0;background:transparent;color:var(--fg2);font:inherit;font-weight:800;font-size:15.5px;padding:9px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}
   .segtab button.on{background:linear-gradient(180deg,#232a3a,#1a202c);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.06)}
+  .segtab.mini{padding:2px}
+  .segtab.mini button{padding:4px 10px;font-size:12.5px;font-weight:800}
   .spacer{flex:1}
   .install{border:1px solid var(--line2);background:var(--card);color:var(--fg2);font:inherit;font-size:13.5px;font-weight:700;padding:9px 13px;border-radius:11px;cursor:pointer}
   .install[hidden]{display:none}
@@ -292,7 +294,13 @@
     <div class="hero">
       <div class="card hero-main">
         <div class="hero-head">
-          <span class="label">토탈 수익</span>
+          <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="label">토탈 수익</span>
+            <span class="segtab mini" id="unitToggle">
+              <button data-unit="krw" class="on">원</button>
+              <button data-unit="usd">$</button>
+            </span>
+          </span>
           <span class="range" id="rangeText"></span>
         </div>
         <div class="amount-line">
@@ -478,9 +486,18 @@ const wonShort = (usdVal) => {
   if (a >= 1e4) return sign + fmt(a/1e4, a/1e4 >= 100 ? 0 : 1) + "만";
   return sign + fmt(a, 0) + "원";
 };
+const usdShort = (v) => {
+  const n = Number(v), sign = n > 0 ? "+" : n < 0 ? "−" : "";
+  const a = Math.abs(n);
+  return sign + "$" + (a >= 100 ? fmt(a,0) : fmt(a,1));
+};
 const signed = (v, d=0) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d);
 const pct = (v, d=2) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d) + "%";
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+// 성과판 표시 통화 — 헤더의 원/$ 토글을 따른다
+const amt = (v, short) => state.unit === "usd"
+  ? (short ? usdShort(v) : usd(Math.abs(v)))
+  : (short ? wonShort(v) : won(Math.abs(v)));
 
 /* 동적 시드 — 봇(strategy/sizing.py)과 같은 공식 */
 function sizing(equity){
@@ -608,6 +625,7 @@ const state = {
   period:"all",
   startDate:"",
   currency:"krw",       // 그래프 토글: krw | usd | pct
+  unit:"krw",           // 성과판 표시 통화: krw | usd
   mode:"demo",          // demo | live
   board:null,
   status:null,
@@ -664,7 +682,7 @@ function renderPerf(){
   const b = state.board.performance;
   const inv = currentInvested();
   const pnl = Number(b.pnl_usd), pnlPct = Number(b.pnl_pct);
-  $("totalPnl").textContent = (pnl >= 0 ? "+" : "−") + won(Math.abs(pnl));
+  $("totalPnl").textContent = (pnl >= 0 ? "+" : "−") + amt(Math.abs(pnl));
   $("totalPnl").className = "big" + (pnl >= 0 ? "" : " blue");
   $("totalPct").textContent = pct(pnlPct);
   $("totalPct").className = "pct" + (pnlPct >= 0 ? "" : " blue");
@@ -675,15 +693,15 @@ function renderPerf(){
 
   const equity = Number(b.equity_usd);
   const s = b.sizing || sizing(equity);
-  $("seedVal").textContent = won(equity);
+  $("seedVal").textContent = amt(Math.abs(equity));
   const cur = b.curve || [];
   const lastDate = cur.length ? cur[cur.length-1].date.slice(5).replace("-", "/") : "—";
   const asof = (b.status && b.status.account && b.status.account.as_of)
     ? b.status.account.as_of
     : `${lastDate} 종가 기준`;
-  $("seedAsOf").textContent = `${asof} · 원금 ${won(Number(b.net_contributed_usd))}`;
-  $("withdrawVal").textContent = won(Number(b.withdrawals_usd || 0));
-  $("withdrawNote").textContent = Number(b.withdrawals_usd||0) > 0 ? `입금 누계 ${won(Number(b.deposits_usd||0))}` : "아직 없음";
+  $("seedAsOf").textContent = `${asof} · 원금 ${amt(Math.abs(Number(b.net_contributed_usd)))}`;
+  $("withdrawVal").textContent = amt(Math.abs(Number(b.withdrawals_usd || 0)));
+  $("withdrawNote").textContent = Number(b.withdrawals_usd||0) > 0 ? `입금 누계 ${amt(Math.abs(Number(b.deposits_usd||0)))}` : "아직 없음";
   const sc = sizing(equity);
   $("seedLine").textContent = `${usd(equity)} → 1차 ${usd(sc.entry)} · 슬롯 ${usd(sc.slotCap)} · 버퍼 ${usd(sc.buffer)}`;
 
@@ -714,7 +732,7 @@ function renderBuckets(b){
     const x = (b.buckets && b.buckets[key]) || {pnl_usd:"0",pnl_pct:"0",trades:0,wins:0,losses:0,win_rate_pct:null};
     const v = Number(x.pnl_usd), p = Number(x.pnl_pct);
     const noTrade = !x.trades && Math.abs(v) < 0.005;
-    const main = noTrade ? "쉬는 날" : wonShort(v);
+    const main = noTrade ? "쉬는 날" : amt(v, true);
     const mainCls = noTrade ? "big2 muted" : ("big2 " + (v>=0?"up":"down"));
     const wr = x.win_rate_pct == null ? "—" : x.win_rate_pct + "%";
     const closed = (x.wins||0)+(x.losses||0);
@@ -749,7 +767,7 @@ function renderRank(id, rows, win){
     return `<div class="rrow">
       <div class="rno">${i+1}</div>
       <div><div class="rname">${r.symbol}</div><div class="rsub">${r.trades}건 · ${pct(p)}</div></div>
-      <div class="rval ${v>=0?'up':'down'}">${v>=0?"+":"−"}${won(Math.abs(v))}</div>
+      <div class="rval ${v>=0?'up':'down'}">${v>=0?"+":"−"}${amt(Math.abs(v))}</div>
     </div>`;
   }).join("");
 }
@@ -1191,6 +1209,13 @@ $("startDate").addEventListener("change", async (e)=>{
   state.startDate = e.target.value; state.period = "from";
   document.querySelectorAll(".filters .pill[data-period]").forEach(x=>x.classList.remove("on"));
   await load(false);
+});
+document.querySelectorAll("#unitToggle button[data-unit]").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    document.querySelectorAll("#unitToggle button[data-unit]").forEach(x=>x.classList.toggle("on", x===b));
+    state.unit = b.dataset.unit;
+    renderPerf();
+  });
 });
 document.querySelectorAll(".graph .segtab button[data-cur]").forEach(b=>{
   b.addEventListener("click", ()=>{
