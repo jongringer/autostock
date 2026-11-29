@@ -220,6 +220,12 @@
   }
   @media (max-width:680px){
     body{font-size:16.5px}
+    .grid3.summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .grid3.summary .sum-card{padding:12px 11px}
+    .grid3.summary .big2{font-size:clamp(18px,5.4vw,26px)}
+    .grid3.summary .p{font-size:13px;margin-bottom:6px}
+    .grid3.summary .barfoot{flex-direction:column;gap:2px;font-size:11.5px;line-height:1.35}
+    .grid3.summary .label{font-size:12.5px}
     .filters{gap:6px;padding:6px 0 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
     .filters::-webkit-scrollbar{display:none}
     .filters>*{flex:0 0 auto}
@@ -320,7 +326,7 @@
       </div>
     </div>
 
-    <div class="grid3" id="buckets"></div>
+    <div class="grid3 summary" id="buckets"></div>
 
     <div class="grid3" style="margin-top:12px">
       <div class="card">
@@ -466,6 +472,14 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n, d=2) => Number(n).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});
 const won = (usd, d=0) => fmt(Number(usd)*FX, d) + "원";
 const usd = (v, d=2) => "$" + fmt(v, d);
+const wonShort = (usdVal) => {
+  const n = Number(usdVal) * FX;
+  const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+  const a = Math.abs(n);
+  if (a >= 1e8) return sign + fmt(a/1e8, a/1e8 >= 10 ? 0 : 1) + "억";
+  if (a >= 1e4) return sign + fmt(a/1e4, a/1e4 >= 100 ? 0 : 1).replace(/\.0$/,"") + "만";
+  return sign + fmt(a, 0) + "원";
+};
 const signed = (v, d=0) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d);
 const pct = (v, d=2) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d) + "%";
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -702,7 +716,7 @@ function renderBuckets(b){
     const x = (b.buckets && b.buckets[key]) || {pnl_usd:"0",pnl_pct:"0",trades:0,wins:0,losses:0,win_rate_pct:null};
     const v = Number(x.pnl_usd), p = Number(x.pnl_pct);
     const noTrade = !x.trades && Math.abs(v) < 0.005;
-    const main = noTrade ? "쉬는 날" : (v>=0? "+" : "−") + won(Math.abs(v));
+    const main = noTrade ? "쉬는 날" : wonShort(v);
     const mainCls = noTrade ? "big2 muted" : ("big2 " + (v>=0?"up":"down"));
     const wr = x.win_rate_pct == null ? "—" : x.win_rate_pct + "%";
     const closed = (x.wins||0)+(x.losses||0);
