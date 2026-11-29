@@ -969,8 +969,15 @@ function renderSlots(st){
       return free;
     }
     const pnl = Number(p.pnl_pct ?? 0);
-    const stop = Number(p.stop_pct ?? -5), tp = Number(p.tp_pct ?? 8);
-    const span = Math.abs(stop) + tp;
+    const avg = Number(p.avg_price ?? 0), last = Number(p.last_price ?? avg), qty = Number(p.qty ?? 0);
+    const mv = Number(p.market_value ?? (qty * last));
+    const tpPct = Number(p.tp_target_pct ?? p.tp_pct ?? 8);
+    const stopPct = p.stop_loss_pct != null ? -Math.abs(Number(p.stop_loss_pct))
+                   : (p.stop_pct != null ? Number(p.stop_pct) : -5);
+    const tpPrice = p.tp_price != null ? Number(p.tp_price) : avg * (1 + tpPct/100);
+    const stopPrice = p.stop_price != null ? Number(p.stop_price) : avg * (1 + stopPct/100);
+    const holdDays = p.trading_days ?? p.hold_days ?? "—";
+    const span = Math.abs(stopPct) + tpPct;
     const width = clamp(Math.abs(pnl)/span*50, 0, 50);
     const addPct = Number(p.add_pct ?? -1.5);
     const addOn = Number(p.add_count||0) > 0;
@@ -979,14 +986,14 @@ function renderSlots(st){
     return `<div class="card slot">
       <div class="num">${i+1}</div>
       <div class="head"><span class="sym">${p.symbol}</span><span class="tag ${tagCls}">${pct(pnl)}</span>
-        <span class="tag dim">${p.hold_days ?? "—"}일 보유</span></div>
+        <span class="tag dim">${holdDays}일 보유</span></div>
       <div class="row"><span>수량 · 평단</span><b>${fmt(p.qty,4)}주 · ${usd(p.avg_price)}</b></div>
-      <div class="row"><span>현재가 · 평가</span><b>${usd(p.last_price)} · ${usd(p.market_value ?? 0)}</b></div>
+      <div class="row"><span>현재가 · 평가</span><b>${usd(last)} · ${usd(mv)}</b></div>
       <div class="row"><span>평가손익</span><b class="${pnl>=0?'up':'down'}">${pnl>=0?"+":"−"}${usd(Math.abs(Number(p.pnl_usd)))} (${pct(pnl)})</b></div>
       <div class="row"><span>물타기</span><b>${addOn ? "완료" : `평단 ${fmt(addPct,1)}% · ${usd(Number(s.add_usd ?? s.add ?? 0))}`}</b></div>
-      <div class="row"><span>익절 / 손절</span><b>${usd(Number(p.avg_price)*(1+tp/100))} / ${usd(Number(p.avg_price)*(1+stop/100))}</b></div>
+      <div class="row"><span>익절 / 손절</span><b>${usd(tpPrice)} / ${usd(stopPrice)}</b></div>
       <div class="track"><i class="${cls}" style="width:${width}%"></i></div>
-      <div class="targets"><span>손절 ${pct(stop,1)}</span><span>평단</span><span>익절 ${pct(tp,1)}</span></div>
+      <div class="targets"><span>손절 ${pct(stopPct,1)}</span><span>평단</span><span>익절 ${pct(tpPct,1)}</span></div>
     </div>`;
   });
   $("slots").innerHTML = cells.join("");
@@ -1012,11 +1019,14 @@ function renderGuards(st){
   $("guards").innerHTML = order.map(k=>{
     const it = g[k] || {status:"unknown", detail:""};
     const ok = it.status === "pass" || it.status === "ok";
-    return `<div class="check"><span class="ok ${ok?'':'no'}">${ok?"✓":"!"}</span>
-      <span style="flex:1">${names[k]}</span><span class="muted" style="font-size:12.5px">${it.detail||it.status}</span></div>`;
+    const bad = it.status === "block";
+    const detail = typeof it.detail === "string" ? it.detail : (it.detail ? JSON.stringify(it.detail) : (it.status || ""));
+    return `<div class="check"><span class="ok ${ok?'':'no'}" style="${bad?'background:rgba(255,59,85,.16);color:#ff9baa':''}">${ok?"✓":(bad?"✕":"!")}</span>
+      <span style="flex:1">${names[k]}</span><span class="muted" style="font-size:12.5px;text-align:right;max-width:58%">${detail}</span></div>`;
   }).join("");
 
   const ks = st.kill_switch || {};
+  const ksDetail = (typeof ks.detail === "string" && ks.detail) ? ks.detail : "발동 시 매수·매도 모두 멈추고 수동 확인이 필요합니다.";
   $("killswitch").innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
       <span class="badge" style="${ks.active?'background:rgba(255,59,85,.16);color:#ff9baa;border-color:#5a2a33':'background:rgba(58,212,160,.12);color:#8fe9c9;border-color:#1e5f4b'}">${ks.active?"발동":"정상"}</span>
@@ -1025,7 +1035,7 @@ function renderGuards(st){
     <div class="check"><span class="ok">↧</span><span style="flex:1">일손실 한도</span><span class="muted" style="font-size:12.5px">−4%</span></div>
     <div class="check"><span class="ok">↧</span><span style="flex:1">계좌 MDD</span><span class="muted" style="font-size:12.5px">${ks.mdd_pct?ks.mdd_pct+"%":"−12% 한도"}</span></div>
     <div class="check"><span class="ok">↧</span><span style="flex:1">API 연속 오류</span><span class="muted" style="font-size:12.5px">3회</span></div>
-    <div style="margin-top:10px;color:var(--muted);font-size:12.5px;line-height:1.6">${ks.detail || "발동 시 매수·매도 모두 멈추고 수동 확인이 필요합니다."}</div>`;
+    <div style="margin-top:10px;color:var(--muted);font-size:12.5px;line-height:1.6">${ksDetail}</div>`;
 
   const sf = st.safety || {};
   const ar = st.account_rules || {};
