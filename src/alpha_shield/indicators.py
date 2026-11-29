@@ -196,3 +196,24 @@ def volume_metrics(
     rvol = intraday_rvol if intraday_rvol is not None else daily_rvol
     surge = intraday_surge if intraday_surge is not None else daily_surge
     return rvol, surge
+
+
+def live_closes(
+    daily: Sequence[Bar],
+    last_price: Decimal | None,
+    today=None,
+) -> tuple[list[Decimal], Decimal | None]:
+    """당일 일봉 종가를 실시간 현재가로 동기화하고 전일 종가 대비 당일 등락률(%)을 돌려준다."""
+    closes = [bar.close for bar in daily]
+    if not daily or last_price is None or last_price <= ZERO:
+        return closes, None
+    last_ts = daily[-1].timestamp
+    last_bar_date = last_ts.date() if last_ts is not None else None
+    if today is not None and last_bar_date == today:
+        closes[-1] = last_price
+        prev_close = daily[-2].close if len(daily) >= 2 else None
+    else:
+        prev_close = daily[-1].close
+    if prev_close is None or prev_close <= ZERO:
+        return closes, None
+    return closes, pct4((last_price - prev_close) / prev_close * Decimal(100))

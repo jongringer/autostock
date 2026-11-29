@@ -33,20 +33,32 @@ from ..numeric import ZERO, money_down, qty6
 
 @dataclass(frozen=True)
 class Tier:
-    """한 사이클의 슬롯 배분 — 1차 매수, (동적이면 다른) 물타기, 종목 상한."""
+    """한 사이클의 슬롯 배분 — 1차 매수, (동적이면 다른) 물타기, 돌파(80%), 종목 상한."""
 
     slot_amount: Decimal
     symbol_cap: Decimal
     add_amount: Decimal | None = None
+    breakout_amount: Decimal | None = None
 
     @property
     def add_entry_amount(self) -> Decimal:
         return self.slot_amount if self.add_amount is None else self.add_amount
 
+    @property
+    def breakout_entry_amount(self) -> Decimal:
+        if self.breakout_amount is None or self.breakout_amount <= ZERO:
+            return self.slot_amount
+        return self.breakout_amount
+
 
 def tier_for(equity: Decimal, capital: CapitalConfig) -> Tier:
     plan = capital.sizing(equity)
-    return Tier(slot_amount=plan.entry_usd, symbol_cap=plan.symbol_cap_usd, add_amount=plan.add_usd)
+    return Tier(
+        slot_amount=plan.entry_usd,
+        symbol_cap=plan.symbol_cap_usd,
+        add_amount=plan.add_usd,
+        breakout_amount=plan.breakout_entry_usd,
+    )
 
 
 def plan_for(equity: Decimal, capital: CapitalConfig) -> SizingPlan:
@@ -84,11 +96,14 @@ def plan_new_entry(
     cash: Decimal,
     capital: CapitalConfig,
     budget: Budget,
+    *,
+    entry_mode: str = "pullback",
 ) -> Decimal | None:
-    """신규 진입 금액 (USD, 소수 2자리 내림). 최소 주문 미만이면 None."""
+    """신규 진입 금액 (USD, 소수 2자리 내림). 돌파는 슬롯의 80%(물타기 없음), 눌림은 50%."""
     tier = tier_for(equity, capital)
     available = spendable_cash(equity, cash, capital)
-    amount = min(tier.slot_amount, available, budget.remaining)
+    target = tier.breakout_entry_amount if entry_mode == "breakout" else tier.slot_amount
+    amount = min(target, available, budget.remaining)
     amount = money_down(amount)
     if amount < capital.min_order_usd:
         return None

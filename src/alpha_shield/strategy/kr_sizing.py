@@ -80,6 +80,7 @@ def allocate_entries(
     free_slots: int,
     min_order_krw: Decimal | None = None,
     symbol_cap_krw: Decimal | None = None,
+    entry_modes: Mapping[str, str] | None = None,
 ) -> KrEntryPlan:
     """점수 순위대로 1차 매수 배분을 채운다.
 
@@ -98,7 +99,13 @@ def allocate_entries(
         if price is None or price <= ZERO:
             skipped.append(KrAllocation(symbol, ZERO, 0, ZERO, cap_limit, "invalid-price"))
             continue
-        amount = min(plan.entry_krw, budget, spendable, cap_limit)
+        is_breakout = bool(entry_modes and entry_modes.get(symbol) == "breakout")
+        base_entry = (
+            plan.breakout_entry_krw
+            if (is_breakout and plan.breakout_entry_krw > ZERO)
+            else plan.entry_krw
+        )
+        amount = min(base_entry, budget, spendable, cap_limit)
         qty = shares_for(amount, price)
         if qty <= 0:
             skipped.append(KrAllocation(symbol, price, 0, ZERO, cap_limit, "qty-zero"))

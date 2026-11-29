@@ -24,7 +24,8 @@ capital:
   #       $380 → 80.75/161.50 · $1,000 → 212.50/425.00 · $5,000 → 1,062.50/2,125.00
   #   tiered — 아래 3단 구간 고정값(기존 v3.3 방식)
   sizing_mode: dynamic_proportional
-  dynamic_entry_ratio: 0.5       # 슬롯 한도 중 1차 매수 비중 (나머지는 물타기)
+  dynamic_entry_ratio: 0.5       # 눌림목 슬롯 한도 중 1차 매수 비중 (나머지 50%는 물타기)
+  breakout_entry_ratio: 0.8      # 돌파(물타기 금지) 진입 시 슬롯 한도의 80% 1회 투입
   plan: A                        # tiered 모드에서 A(3단) · B($500 미만 85/170 + 부분 물타기)
   tiers:                         # tiered 모드 전용 — 자산 구간별 1회 진입 / 종목 상한 (자산 오름차순)
     - max_equity_usd: 400.00     # 자산 < $400
@@ -69,6 +70,7 @@ entry:
   breakout_min_surge_pct: 0.8    # 최근 5분(또는 전일 대비) 최소 +0.8% 이상 양봉 상승
   breakout_near_hod_pct: 0.35    # 장중 고점(HOD) 대비 0.35% 이내 밀착 돌파 (위꼬리 차단)
   breakout_rsi_max: 88           # 극단적 단기 과열(RSI2 > 88) 추격 차단
+  breakout_max_daily_gain_pct: 5.0 # 전일 종가 대비 당일 +5.0% 초과 급등 과열주는 돌파 추격 차단
 
 add:
   trigger_pct: 1.5               # 평단 대비 최소 -1.5% 추가 하락
@@ -80,6 +82,7 @@ add:
 exit:
   stop_loss_pct: 5.0             # 단일 진입 -5.0%
   stop_loss_added_pct: 3.5       # 물타기 포지션 -3.5%
+  stop_loss_breakout_pct: 3.0    # 돌파(물타기 없음) 포지션 타이트 손절 -3.0%
   preemptive_near_stop_pct: 0.5  # 14:50~14:58 ET 손절선 0.5%p 이내 선제 청산
   take_profit_vix_low: 18.0      # 진입 시 확정 VIX 종가 < 18.0
   take_profit_low_vix_pct: 8.0   #  -> +8.0%
@@ -87,6 +90,7 @@ exit:
   time_exit_trading_days: 10     # 최초 진입일 기준 10거래일
   time_exit_calendar_days: 14    # 또는 달력 14일
   trailing_on_time_exit: true    # 만기 시 +3.0% 이상이면 트레일링으로 전환
+  early_trailing_on_profit: true # 만기 전이라도 +3.0% 수익 도달 시 즉시 트레일링(-2.0%) 가동
   trailing_trigger_pct: 3.0
   trailing_drawdown_pct: 2.0     # 고점 대비 -2.0% 이탈 시 청산
   cooldown_seconds: 900          # 일반 청산 후 재진입 15분 쿨다운

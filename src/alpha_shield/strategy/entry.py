@@ -32,6 +32,7 @@ class SymbolInputs:
     quote_time: datetime | None = None
     rvol: Decimal | None = None
     surge_pct: Decimal | None = None
+    daily_change_pct: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,7 @@ class EntryEvaluation:
     entry_mode: str = "pullback"
     rvol: Decimal | None = None
     surge_pct: Decimal | None = None
+    daily_change_pct: Decimal | None = None
 
     @property
     def abnormal_crash(self) -> bool:
@@ -67,6 +69,7 @@ class EntryEvaluation:
             "entry_mode": self.entry_mode,
             "rvol": None if self.rvol is None else str(self.rvol),
             "surge_pct": None if self.surge_pct is None else str(self.surge_pct),
+            "daily_change_pct": None if self.daily_change_pct is None else str(self.daily_change_pct),
         }
 
 
@@ -171,6 +174,25 @@ def evaluate_entry(
         and inputs.rsi2 is not None
         and inputs.rsi2 <= entry.breakout_rsi_max
     ):
+        if (
+            inputs.daily_change_pct is not None
+            and inputs.daily_change_pct > entry.breakout_max_daily_gain_pct
+        ):
+            return EntryEvaluation(
+                symbol=inputs.symbol,
+                allowed=False,
+                reason="breakout-overextended",
+                reasons=("breakout-overextended",),
+                drawdown_pct=drawdown,
+                threshold_pct=threshold,
+                score=ZERO,
+                used_fallback=used_fallback,
+                crash_pct=crash_limit,
+                entry_mode="breakout",
+                rvol=inputs.rvol,
+                surge_pct=inputs.surge_pct,
+                daily_change_pct=inputs.daily_change_pct,
+            )
         b_score = slot_score(alpha, inputs.rvol, entry.breakout_volume_multiple, entry.score_cap_multiple)
         return EntryEvaluation(
             symbol=inputs.symbol,
@@ -185,6 +207,7 @@ def evaluate_entry(
             entry_mode="breakout",
             rvol=inputs.rvol,
             surge_pct=inputs.surge_pct,
+            daily_change_pct=inputs.daily_change_pct,
         )
 
     # (B) 과매도 눌림목 트랙 + 거래량 지지 가점 / 대량음봉 투매 차단
@@ -223,6 +246,7 @@ def evaluate_entry(
         entry_mode="pullback",
         rvol=inputs.rvol,
         surge_pct=inputs.surge_pct,
+        daily_change_pct=inputs.daily_change_pct,
     )
 
 
@@ -259,6 +283,8 @@ def evaluate_add(
         return AddEvaluation(position.symbol, False, "invalid-position", ZERO, add.trigger_pct)
     gap = pct4((last_price - position.avg_price) / position.avg_price * HUNDRED)
     required = add_required_pct(atr_pct, add)
+    if getattr(position, "entry_mode", "pullback") == "breakout":
+        return AddEvaluation(position.symbol, False, "breakout-no-add", gap, required)
     if position.add_count >= add.max_adds:
         return AddEvaluation(position.symbol, False, "max-adds", gap, required)
     if rsi2 is None:

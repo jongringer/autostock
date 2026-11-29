@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS positions (
     entry_vix         TEXT,
     tp_target_pct     TEXT NOT NULL,
     add_count         INTEGER NOT NULL DEFAULT 0,
-    last_add_at       TEXT
+    last_add_at       TEXT,
+    entry_mode        TEXT NOT NULL DEFAULT 'pullback'
 );
 
 CREATE TABLE IF NOT EXISTS signals (
@@ -111,12 +112,17 @@ def migrate(conn: sqlite3.Connection) -> None:
         except sqlite3.Error:
             return set()
 
-    if "cashflows" in {
+    tables = {
         row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
-    }:
+    }
+    if "cashflows" in tables:
         cols = columns("cashflows")
         if "currency" not in cols:
             conn.execute("ALTER TABLE cashflows ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'")
+    if "positions" in tables:
+        cols = columns("positions")
+        if "entry_mode" not in cols:
+            conn.execute("ALTER TABLE positions ADD COLUMN entry_mode TEXT NOT NULL DEFAULT 'pullback'")
 
 
 class Database:

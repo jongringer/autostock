@@ -26,7 +26,7 @@ from ..calendar import KrSessionEvaluation, KrSessionGuard, MarketCalendar, Stat
 from ..clock import Clock, KST, kst_date, now_kst, to_kst
 from ..config import GuardsConfig, KrStrategyConfig
 from ..guards.data import DataGuard
-from ..indicators import atr_pct, robust_intraday_high, sma, volume_metrics, wilder_rsi
+from ..indicators import atr_pct, live_closes, robust_intraday_high, sma, volume_metrics, wilder_rsi
 from ..models import (
     ORDER_STATUS_PENDING,
     AccountState,
@@ -39,7 +39,7 @@ from ..models import (
     Quote,
 )
 from ..numeric import HUNDRED, ZERO, dec, pct4
-from ..safety import AccountKillSwitch, HaltSwitch
+from ..safety import AccountKillSwitch, DailyRiskGuard, HaltSwitch
 from ..state.repo import Repo
 from ..strategy.cooldown import REASON_STOP_LOSS_EOD, CooldownBook
 from ..strategy.entry import EntryEvaluation, SymbolInputs, evaluate_add, evaluate_entry
@@ -117,6 +117,7 @@ class KrEngine:
         self._sleep = sleep
         self.session_guard = KrSessionGuard(self.calendar, strategy.session)
         self.kill_switch = AccountKillSwitch(repo, guards_config.kill_switch)
+        self.daily_risk = DailyRiskGuard(repo, replace(guards_config.risk, daily_loss_limit_pct=dec("2.5")))
         self.data_guard = DataGuard(guards_config.data)
         self.cooldown = CooldownBook(repo, strategy.exit.cooldown_seconds)
         self.signals = SignalBook(repo, strategy.entry.signal_redelivery_rsi_max)
@@ -173,7 +174,7 @@ class KrEngine:
                 LOG.warning("국내 매도 후 잔고 재조회 실패: %s", exc)
 
         # ---------------------------------------------------------- (2) 매수
-        gate_reasons = self._buy_gate(now, session, today, data_error, blocked)
+        gate_reasons = self._buy_gate(now, session, today, data_error, blocked, equity=equity, quotes=quotes)
         if gate_reasons:
             blocked.extend(gate_reasons)
         else:
@@ -334,7 +335,11 @@ class KrEngine:
                     reason = "eod_preemptive_stop"
                 elif trading_days >= self.strategy.exit.time_exit_trading_days:
                     reason = "eod_preemptive_time_exit"
-            if reason == "trailing_armed":
+            if evaluation.arm_trailing:
+                self._set_trail_high(position.symbol, quote.last_price)
+                blocked.append(f"{position.symbol}:trailing-armed")
+                continue
+            if trail_high is not None and quote.last_price > trail_high:
                 self._set_trail_high(position.symbol, quote.last_price)
             if reason in ("hold", "trailing_hold", "trailing_armed"):
                 continue
@@ -373,6 +378,7 @@ class KrEngine:
         result = self._execute(request, now)
         if result.is_filled:
             self.repo.delete_position(position.symbol)
+            self._clear_trail(position.symbol)
             locked = position.first_entry_date == today or position.entry_at.date() == today
             if reason in STOP_FAMILY and self.strategy.exit.stop_loss_eod_cooldown:
                 self.cooldown.block_until(position.symbol, datetime.combine(today, datetime.min.time(), tzinfo=KST).replace(hour=23, minute=59), REASON_STOP_LOSS_EOD)
@@ -395,6 +401,9 @@ class KrEngine:
         today: date,
         data_error: str | None,
         blocked: list[str],
+        *,
+        equity: Decimal = ZERO,
+        quotes: Mapping[str, Quote] | None = None,
     ) -> list[str]:
         reasons: list[str] = []
         if data_error:
@@ -407,7 +416,28 @@ class KrEngine:
             reasons.append(f"kill-switch:{self.kill_switch.reason()}")
         if self._mismatch_today(today):
             reasons.append("reconcile:mismatch")
+        if equity > ZERO and not self.daily_risk.check(today, equity, now).allowed:
+            reasons.append("risk:daily-loss-limit")
+        if quotes and self._kospi_market_crash(quotes, today):
+            reasons.append("market:kospi-crash")
         return reasons
+
+    def _kospi_market_crash(self, quotes: Mapping[str, Quote], today: date) -> bool:
+        """코스피 10종목 내장 시장 가드 — 4종목 이상 시세 확보 시 평균 등락률 <= -2.0% 또는 과반(>=3종목) 동반 <= -2.5% 급락이면 매수 차단."""
+        changes: list[Decimal] = []
+        for symbol in self.strategy.universe.symbols:
+            quote = quotes.get(symbol)
+            if quote is None or quote.last_price <= ZERO:
+                continue
+            bars = self._daily_bars(symbol)
+            _closes, chg = live_closes(bars, quote.last_price, today)
+            if chg is not None:
+                changes.append(chg)
+        if len(changes) < 4:
+            return False
+        avg_change = sum(changes, ZERO) / Decimal(len(changes))
+        severe = sum(1 for c in changes if c <= dec("-2.5"))
+        return avg_change <= dec("-2.0") or (severe >= 3 and severe * 2 >= len(changes))
 
     def _process_buys(
         self,
@@ -434,7 +464,8 @@ class KrEngine:
             if quote is None:
                 continue
             bars = self._daily_bars(position.symbol)
-            rsi2 = self._rsi2(bars)
+            closes, _chg = live_closes(bars, quote.last_price, today)
+            rsi2 = wilder_rsi(closes, self.strategy.entry.rsi_period) if closes else None
             atr = atr_pct(bars, self.strategy.entry.atr_period) if bars else None
             add_eval = evaluate_add(
                 position,
@@ -445,6 +476,7 @@ class KrEngine:
                 now=now,
             )
             if not add_eval.allowed:
+                blocked.append(f"{position.symbol}:add-{add_eval.reason}")
                 continue
             allocation = allocate_add(
                 symbol=position.symbol,
@@ -522,24 +554,26 @@ class KrEngine:
             budget_krw=spendable,
             spendable_krw=spendable,
             free_slots=free,
+            entry_modes=mode_by_symbol,
         )
         for item in entry_plan.skipped:
             blocked.append(f"{item.symbol}:{item.reason}")
         for allocation in entry_plan.buys:
             self._cancel_open(allocation.symbol)
+            entry_mode = mode_by_symbol.get(allocation.symbol, "pullback")
             request = OrderRequest(
                 symbol=allocation.symbol,
                 side="BUY",
                 client_order_id=self._order_id(allocation.symbol, "b", today, now),
                 qty=Decimal(allocation.qty),
-                reason="breakout" if mode_by_symbol.get(allocation.symbol) == "breakout" else "entry",
+                reason="breakout" if entry_mode == "breakout" else "entry",
                 ref_price=allocation.price,
                 currency="KRW",
             )
             result = self._execute(request, now)
             results.append(result)
             if result.is_filled:
-                self._open_position(allocation, result, now, today)
+                self._open_position(allocation, result, now, today, entry_mode=entry_mode)
                 for record in self.repo.signals("PENDING"):
                     if record.symbol == allocation.symbol:
                         self.signals.consume(record.id)
@@ -565,7 +599,8 @@ class KrEngine:
         return wilder_rsi(closes, self.strategy.entry.rsi_period) if closes else None
 
     def _build_inputs(self, symbol: str, quote: Quote, bars: Sequence[Bar]) -> SymbolInputs:
-        closes = [bar.close for bar in bars]
+        bar_day = kst_date(quote.timestamp) if quote.timestamp is not None else None
+        closes, daily_change_pct = live_closes(bars, quote.last_price, bar_day)
         intraday = self._intraday_bars(symbol)
         hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter) if intraday else None
         if hod is None or hod < quote.last_price:
@@ -581,10 +616,19 @@ class KrEngine:
             quote_time=quote.timestamp,
             rvol=rvol,
             surge_pct=surge_pct,
+            daily_change_pct=daily_change_pct,
         )
 
     # ------------------------------------------------------------------ 원장
-    def _open_position(self, allocation: KrAllocation, result: OrderResult, now: datetime, today: date) -> None:
+    def _open_position(
+        self,
+        allocation: KrAllocation,
+        result: OrderResult,
+        now: datetime,
+        today: date,
+        *,
+        entry_mode: str = "pullback",
+    ) -> None:
         price = result.avg_price or allocation.price
         qty = result.filled_qty
         vix = self._vix_close()
@@ -596,9 +640,10 @@ class KrEngine:
             first_entry_date=today,
             entry_vix=vix,
             tp_target_pct=vix_take_profit_pct(vix, self.strategy.exit),
+            entry_mode=entry_mode,
         )
         self.repo.save_position(position)
-        self._set_trail_high(allocation.symbol, price)
+        self._clear_trail(allocation.symbol)
 
     def _apply_add(self, position: Position, result: OrderResult, now: datetime) -> None:
         price = result.avg_price or position.avg_price
@@ -638,6 +683,9 @@ class KrEngine:
         current = self._trail_high(symbol)
         if current is None or high > current:
             self.repo.kv_set(f"trail_high:{symbol}", str(high))
+
+    def _clear_trail(self, symbol: str) -> None:
+        self.repo.kv_set(f"trail_high:{symbol}", "")
 
     # ------------------------------------------------------------------ 주문 실행
     def _cancel_open(self, symbol: str) -> None:

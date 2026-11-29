@@ -29,7 +29,7 @@ from ..guards.filings import FilingsGuard
 from ..guards.macro import MacroGuard
 from ..guards.market import MarketGuard
 from ..guards.news import NewsGuard
-from ..indicators import atr_pct, robust_intraday_high, sma, volume_metrics, wilder_rsi
+from ..indicators import atr_pct, live_closes, robust_intraday_high, sma, volume_metrics, wilder_rsi
 from ..models import (
     ORDER_STATUS_DRY_RUN,
     ORDER_STATUS_FILLED,
@@ -640,6 +640,7 @@ class Engine:
                     entry_vix=vix,
                     tp_target_pct=vix_take_profit_pct(vix, self.strategy.exit),
                     add_count=0,
+                    entry_mode="breakout" if reason == "breakout" else "pullback",
                 )
             )
         else:
@@ -992,7 +993,8 @@ class Engine:
             if quote is None:
                 continue
             daily = self._daily_bars(symbol, {})
-            rsi = wilder_rsi([bar.close for bar in daily], self.strategy.entry.rsi_period) if daily else None
+            closes, _chg = live_closes(daily, quote.last_price, today)
+            rsi = wilder_rsi(closes, self.strategy.entry.rsi_period) if closes else None
             atr = atr_pct(daily, self.strategy.entry.atr_period) if daily else None
             evaluation = evaluate_add(
                 position,
@@ -1067,7 +1069,13 @@ class Engine:
             if not gate.allowed:
                 blocked.append(f"{symbol}:{gate.reason}")
                 continue
-            amount = plan_new_entry(equity, settled, self.strategy.capital, budget)
+            amount = plan_new_entry(
+                equity,
+                settled,
+                self.strategy.capital,
+                budget,
+                entry_mode=evaluation.entry_mode,
+            )
             if amount is None:
                 blocked.append(f"{symbol}:no-cash-or-min-order")
                 break
@@ -1090,7 +1098,7 @@ class Engine:
             result = self._execute(request, now)
             results.append(result)
             if result.status in (ORDER_STATUS_FILLED, ORDER_STATUS_PARTIAL) and result.filled_qty > ZERO:
-                self._open_position(symbol, result, now, today)
+                self._open_position(symbol, result, now, today, entry_mode=evaluation.entry_mode)
                 cash = self._cash_after(cash, result, amount)
                 settled = self.account_guard.settled_cash(cash, today)
                 slots -= 1
@@ -1117,7 +1125,15 @@ class Engine:
                     break
         return tuple(results)
 
-    def _open_position(self, symbol: str, result: OrderResult, now: datetime, today: date) -> None:
+    def _open_position(
+        self,
+        symbol: str,
+        result: OrderResult,
+        now: datetime,
+        today: date,
+        *,
+        entry_mode: str = "pullback",
+    ) -> None:
         vix = self._vix_close(today)
         target = vix_take_profit_pct(vix, self.strategy.exit)
         position = Position(
@@ -1129,6 +1145,7 @@ class Engine:
             entry_vix=vix,
             tp_target_pct=target,
             add_count=0,
+            entry_mode=entry_mode,
         )
         self.repo.save_position(position)
         self._clear_trail(symbol)
@@ -1195,7 +1212,8 @@ class Engine:
         daily: Sequence[Bar],
         intraday_cache: dict[str, list[Bar]],
     ) -> SymbolInputs:
-        closes = [bar.close for bar in daily]
+        bar_day = et_date(quote.timestamp) if quote.timestamp is not None else None
+        closes, daily_change_pct = live_closes(daily, quote.last_price, bar_day)
         rsi = wilder_rsi(closes, self.strategy.entry.rsi_period) if closes else None
         atr = atr_pct(daily, self.strategy.entry.atr_period) if daily else None
         sma200 = sma(closes, self.strategy.entry.sma_period)
@@ -1221,6 +1239,7 @@ class Engine:
             quote_time=quote.timestamp,
             rvol=rvol,
             surge_pct=surge_pct,
+            daily_change_pct=daily_change_pct,
         )
 
     def _daily_bars(self, symbol: str, cache: dict[str, list[Bar]]) -> list[Bar]:

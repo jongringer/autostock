@@ -787,9 +787,19 @@ class VolumeBreakoutCycleTests(unittest.TestCase):
 
             report = h.engine.run_cycle()
             self.assertEqual(len(report.buys), 1)
-            self.assertIsNotNone(h.repo.position("AAPL"))
+            pos = h.repo.position("AAPL")
+            self.assertIsNotNone(pos)
+            self.assertEqual(pos.entry_mode, "breakout")
             filled = h.repo.filled_orders()
-            self.assertTrue(any(o.symbol == "AAPL" and o.reason == "breakout" for o in filled))
+            brk_order = [o for o in filled if o.symbol == "AAPL" and o.reason == "breakout"][0]
+            # $380 -> 버퍼 $57 -> 운용 $323 -> 슬롯 $161.50 -> 돌파 80% = $129.20
+            self.assertEqual(brk_order.amount_usd, dec("129.20"))
+
+            # 돌파 포지션이 이후 -2.2% 밀려도 물타기(add)는 차단되어야 한다.
+            h.clock.advance(7500)
+            h.md.set_quote("AAPL", dec("99.8"), at=h.clock.now() - timedelta(seconds=5))
+            report2 = h.engine.run_cycle()
+            self.assertIn("AAPL:add-breakout-no-add", report2.blocked)
         finally:
             h.repo.close()
             h.tmp.cleanup()

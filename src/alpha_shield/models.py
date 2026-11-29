@@ -122,6 +122,7 @@ class Position:
     entry_vix: Decimal | None = None
     add_count: int = 0
     last_add_at: datetime | None = None
+    entry_mode: str = "pullback"
 
     @property
     def cost_basis(self) -> Decimal:
@@ -141,6 +142,7 @@ class Position:
             "tp_target_pct": str(self.tp_target_pct),
             "add_count": self.add_count,
             "last_add_at": None if self.last_add_at is None else self.last_add_at.isoformat(),
+            "entry_mode": self.entry_mode,
         }
 
 

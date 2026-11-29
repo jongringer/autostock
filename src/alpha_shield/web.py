@@ -32,7 +32,7 @@ from .broker.paper import PaperBroker, PaperKrBroker, RepoPaperStore
 from .calendar import KrSessionGuard, SessionGuard, StaticKrCalendar, StaticUsCalendar
 from .clock import ET, et_date, now_et, to_kst
 from .config import ConfigError, GuardsConfig, KrStrategyConfig, Settings, StrategyConfig
-from .indicators import atr_pct, robust_intraday_high, sma, volume_metrics, wilder_rsi
+from .indicators import atr_pct, live_closes, robust_intraday_high, sma, volume_metrics, wilder_rsi
 from .guards.account import AccountRegulationGuard
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
 from .models import Bar, CycleReport, Position, Quote
@@ -50,6 +50,7 @@ LOG = logging.getLogger(__name__)
 STATUS_REASONS = {
     "ok": "진입 조건 충족",
     "breakout": "거래량 돌파 충족",
+    "breakout-overextended": "당일 과열(+5% 초과) 돌파 차단",
     "volume-dump-block": "대량음봉 급락 차단",
     "no-dip": "눌림 부족",
     "rsi-too-high": "RSI(2) 높음",
@@ -950,11 +951,11 @@ class WebApp:
             quote = snapshot.quotes.get(symbol)
             daily = snapshot.daily.get(symbol) or []
             intraday = snapshot.intraday.get(symbol) or []
-            closes = [bar.close for bar in daily]
+            price = quote.last_price if quote is not None else None
+            closes, daily_change_pct = live_closes(daily, price, today)
             rsi2 = wilder_rsi(closes, entry_cfg.rsi_period) if closes else None
             atr = atr_pct(daily, entry_cfg.atr_period) if daily else None
             sma200 = sma(closes, entry_cfg.sma_period) if closes else None
-            price = quote.last_price if quote is not None else None
             hod = robust_intraday_high(intraday, enabled=entry_cfg.hod_outlier_filter) if intraday else None
             if price is not None and (hod is None or hod < price):
                 hod = price
@@ -981,6 +982,7 @@ class WebApp:
                 quote_time=None if quote is None else quote.timestamp,
                 rvol=rvol,
                 surge_pct=surge_pct,
+                daily_change_pct=daily_change_pct,
             )
             evaluation = evaluate_entry(inputs, entry_cfg, self.strategy.universe)
             threshold, _fallback = entry_threshold_pct(inputs, entry_cfg)
@@ -1288,6 +1290,7 @@ class WebApp:
                     "status": "nodata", "status_label": "시세 없음", "reason": "no-data", "held": symbol in held,
                 })
                 continue
+            closes, daily_change_pct = live_closes(daily, price, to_kst(now).date())
             rsi2 = wilder_rsi(closes, entry_cfg.rsi_period) if closes else None
             atr = atr_pct(daily, entry_cfg.atr_period) if daily else None
             sma200 = sma(closes, entry_cfg.sma_period) if closes else None
@@ -1298,7 +1301,7 @@ class WebApp:
             inputs = SymbolInputs(
                 symbol=symbol, last_price=price, hod=hod, rsi2=rsi2, atr_pct=atr, sma200=sma200,
                 quote_time=quote.timestamp if quote else None,
-                rvol=rvol, surge_pct=surge_pct,
+                rvol=rvol, surge_pct=surge_pct, daily_change_pct=daily_change_pct,
             )
             evaluation = evaluate_entry(inputs, entry_cfg, strategy.universe)
             threshold, _fallback = entry_threshold_pct(inputs, entry_cfg)

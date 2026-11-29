@@ -41,7 +41,8 @@ names:
 capital:
   slots: 2                       # 2슬롯 고정 (미국장과 동일)
   sizing_mode: dynamic_proportional_krw
-  dynamic_entry_ratio: 0.5       # 슬롯 한도 중 1차 매수 비중 (나머지는 물타기)
+  dynamic_entry_ratio: 0.5       # 눌림목 슬롯 한도 중 1차 매수 비중 (나머지 50%는 물타기)
+  breakout_entry_ratio: 0.8      # 돌파(물타기 금지) 진입 시 슬롯 한도의 80% 1회 투입
   cash_buffer_pct: 0.15          # 안전 버퍼 = max(총자산 × 15%, 100,000원)
   cash_buffer_min_krw: 100000
   min_order_krw: 1000            # 1,000원 미만 주문 금지
@@ -73,6 +74,7 @@ entry:
   breakout_min_surge_pct: 0.8
   breakout_near_hod_pct: 0.35
   breakout_rsi_max: 88
+  breakout_max_daily_gain_pct: 5.0
 
 add:
   trigger_pct: 1.5               # 평단 대비 최소 -1.5% 추가 하락
@@ -84,6 +86,7 @@ add:
 exit:
   stop_loss_pct: 5.0             # 단일 진입 -5.0%
   stop_loss_added_pct: 3.5       # 물타기 포지션 -3.5%
+  stop_loss_breakout_pct: 3.0    # 돌파(물타기 없음) 포지션 타이트 손절 -3.0%
   preemptive_near_stop_pct: 0.5  # 15:10~15:18 KST 손절선 0.5%p 이내 선제 청산
   take_profit_vix_low: 18.0      # 진입 시 확정 VIX 종가 < 18.0
   take_profit_low_vix_pct: 8.0   #  -> +8.0%
@@ -91,6 +94,7 @@ exit:
   time_exit_trading_days: 10     # 최초 진입일 기준 10거래일
   time_exit_calendar_days: 14    # 또는 달력 14일
   trailing_on_time_exit: true
+  early_trailing_on_profit: true
   trailing_trigger_pct: 3.0
   trailing_drawdown_pct: 2.0
   cooldown_seconds: 900          # 일반 청산 후 재진입 15분 쿨다운

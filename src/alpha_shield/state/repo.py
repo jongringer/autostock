@@ -123,6 +123,7 @@ class Repo:
 
     @staticmethod
     def _position_from_row(row) -> Position:
+        keys = row.keys() if hasattr(row, "keys") else ()
         return Position(
             symbol=row["symbol"],
             qty=dec(row["qty"]),
@@ -133,19 +134,20 @@ class Repo:
             tp_target_pct=dec(row["tp_target_pct"]),
             add_count=int(row["add_count"]),
             last_add_at=None if row["last_add_at"] is None else datetime.fromisoformat(row["last_add_at"]),
+            entry_mode=str(row["entry_mode"] or "pullback") if "entry_mode" in keys else "pullback",
         )
 
     def save_position(self, position: Position) -> None:
         self.conn.execute(
             """
             INSERT INTO positions (symbol, qty, avg_price, entry_at, first_entry_date, entry_vix,
-                                   tp_target_pct, add_count, last_add_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                   tp_target_pct, add_count, last_add_at, entry_mode)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(symbol) DO UPDATE SET
                 qty=excluded.qty, avg_price=excluded.avg_price, entry_at=excluded.entry_at,
                 first_entry_date=excluded.first_entry_date, entry_vix=excluded.entry_vix,
                 tp_target_pct=excluded.tp_target_pct, add_count=excluded.add_count,
-                last_add_at=excluded.last_add_at
+                last_add_at=excluded.last_add_at, entry_mode=excluded.entry_mode
             """,
             (
                 position.symbol,
@@ -157,6 +159,7 @@ class Repo:
                 str(position.tp_target_pct),
                 position.add_count,
                 None if position.last_add_at is None else position.last_add_at.isoformat(),
+                getattr(position, "entry_mode", "pullback") or "pullback",
             ),
         )
 

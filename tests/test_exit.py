@@ -87,6 +87,26 @@ class ExitTests(unittest.TestCase):
         evaluation = evaluate_exit(self.position(), d("90"), self.cfg, trading_days_held=20, calendar_days_held=20)
         self.assertEqual(evaluation.reason, "stop_loss")
 
+    def test_breakout_position_uses_tighter_three_percent_stop(self):
+        pos = self.position(entry_mode="breakout")
+        self.assertEqual(stop_loss_pct(pos, self.cfg), d("3.0"))
+        evaluation = evaluate_exit(pos, d("96.9"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertTrue(evaluation.should_exit)
+        self.assertEqual(evaluation.reason, "stop_loss")
+
+    def test_early_trailing_arms_before_time_exit_at_three_percent(self):
+        pos = self.position()
+        armed = evaluate_exit(pos, d("103.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertFalse(armed.should_exit)
+        self.assertTrue(armed.arm_trailing)
+        self.assertEqual(armed.reason, "trailing_armed")
+
+        stopped = evaluate_exit(
+            pos, d("101.8"), self.cfg, trading_days_held=1, calendar_days_held=1, trail_high=d("104.0")
+        )
+        self.assertTrue(stopped.should_exit)
+        self.assertEqual(stopped.reason, "trailing_stop")
+
 
 if __name__ == "__main__":
     unittest.main()

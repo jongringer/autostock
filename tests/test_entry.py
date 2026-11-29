@@ -5,7 +5,7 @@ from decimal import Decimal
 from helpers import ROOT, d, et
 
 from alpha_shield.config import load_strategy
-from alpha_shield.indicators import volume_metrics
+from alpha_shield.indicators import live_closes, volume_metrics
 from alpha_shield.models import Bar, Position
 from alpha_shield.strategy.entry import (
     SymbolInputs,
@@ -294,6 +294,54 @@ class EntryTests(unittest.TestCase):
         rvol, surge = volume_metrics([], intraday, d("101.2"))
         self.assertEqual(rvol, d("3.5"))
         self.assertEqual(surge, d("1.2"))
+
+    def test_breakout_overextended_daily_gain_blocks(self):
+        over = evaluate_entry(
+            self.inputs(
+                last_price=d("101.80"),
+                hod=d("102.00"),
+                rsi2=d("65.00"),
+                rvol=d("3.20"),
+                surge_pct=d("1.25"),
+                daily_change_pct=d("5.40"),
+            ),
+            self.entry,
+            self.universe,
+        )
+        self.assertFalse(over.allowed)
+        self.assertEqual(over.reason, "breakout-overextended")
+        self.assertEqual(over.entry_mode, "breakout")
+
+    def test_breakout_position_disallows_averaging_down(self):
+        brk_pos = Position(
+            "NVDA",
+            d("1.0"),
+            d("100"),
+            et(2026, 11, 30, 10),
+            date(2026, 11, 30),
+            d("8"),
+            add_count=0,
+            entry_mode="breakout",
+        )
+        evaluation = evaluate_add(
+            brk_pos,
+            self.add,
+            last_price=d("97.50"),
+            rsi2=d("20"),
+            atr_pct=d("1.5"),
+            now=et(2026, 11, 30, 13, 0),
+        )
+        self.assertFalse(evaluation.allowed)
+        self.assertEqual(evaluation.reason, "breakout-no-add")
+
+    def test_live_closes_syncs_todays_bar_and_computes_daily_change(self):
+        bars = [
+            Bar(timestamp=et(2026, 11, 30, 16, 0), open=d("100"), high=d("101"), low=d("99"), close=d("100")),
+            Bar(timestamp=et(2026, 12, 1, 10, 15), open=d("100.5"), high=d("102"), low=d("100"), close=d("101")),
+        ]
+        closes, chg = live_closes(bars, d("103"), date(2026, 12, 1))
+        self.assertEqual(closes, [d("100"), d("103")])
+        self.assertEqual(chg, d("3"))
 
 
 if __name__ == "__main__":

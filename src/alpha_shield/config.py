@@ -82,7 +82,7 @@ class CapitalTier:
 
 @dataclass(frozen=True)
 class SizingPlan:
-    """한 사이클의 자금 배분 — 1차 매수 / 물타기 / 종목 상한과 그 근거."""
+    """한 사이클의 자금 배분 — 1차 매수 / 물타기 / 돌파(80%) / 종목 상한과 그 근거."""
 
     mode: str
     buffer_usd: dec
@@ -91,6 +91,7 @@ class SizingPlan:
     entry_usd: dec
     add_usd: dec
     symbol_cap_usd: dec
+    breakout_entry_usd: dec = ZERO
 
 
 def dynamic_plan(equity: dec, capital: "CapitalConfig") -> SizingPlan:
@@ -111,6 +112,7 @@ def dynamic_plan(equity: dec, capital: "CapitalConfig") -> SizingPlan:
     slot_cap = round_to(usable / capital.slots, 2)
     entry = round_to(slot_cap * capital.dynamic_entry_ratio, 2)
     add = round_to(slot_cap * (1 - capital.dynamic_entry_ratio), 2)
+    breakout_entry = round_to(slot_cap * capital.breakout_entry_ratio, 2)
     return SizingPlan(
         mode="dynamic_proportional",
         buffer_usd=buffer,
@@ -119,6 +121,7 @@ def dynamic_plan(equity: dec, capital: "CapitalConfig") -> SizingPlan:
         entry_usd=entry,
         add_usd=add,
         symbol_cap_usd=slot_cap,
+        breakout_entry_usd=breakout_entry,
     )
 
 
@@ -132,6 +135,7 @@ class CapitalConfig:
     min_order_usd: dec
     sizing_mode: str = "dynamic_proportional"
     dynamic_entry_ratio: dec = dec("0.5")
+    breakout_entry_ratio: dec = dec("0.8")
 
     @property
     def dynamic(self) -> bool:
@@ -151,6 +155,7 @@ class CapitalConfig:
             entry_usd=entry,
             add_usd=entry,
             symbol_cap_usd=cap,
+            breakout_entry_usd=round_to(cap * self.breakout_entry_ratio, 2),
         )
 
     def describe_sizing(self) -> str:
@@ -211,6 +216,7 @@ class KrSizingPlan:
     symbol_cap_krw: dec
     min_order_krw: dec
     mode: str = "dynamic_proportional_krw"
+    breakout_entry_krw: dec = ZERO
 
     def shares(self, price: dec) -> int:
         """배정 금액으로 살 수 있는 정수 주수 = floor(1차 매수금 / 현재가)."""
@@ -232,9 +238,10 @@ class KrSizingPlan:
             "slot_cap_krw": str(self.slot_cap_krw),
             "entry_krw": str(self.entry_krw),
             "add_krw": str(self.add_krw),
+            "breakout_entry_krw": str(self.breakout_entry_krw if self.breakout_entry_krw > ZERO else self.entry_krw),
             "symbol_cap_krw": str(self.symbol_cap_krw),
             "min_order_krw": str(self.min_order_krw),
-            "formula": "버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50% → floor(금액/현재가) 정수 주문",
+            "formula": "버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 눌림 50%+50% / 돌파 80%(물타기 없음) → floor(금액/현재가) 정수 주문",
         }
 
 
@@ -257,6 +264,7 @@ def kr_dynamic_plan(equity_krw: dec, capital: "KrCapitalConfig") -> KrSizingPlan
     slot_cap = won(usable / capital.slots)
     entry = won(slot_cap * capital.dynamic_entry_ratio)
     add = slot_cap - entry
+    breakout_entry = won(slot_cap * capital.breakout_entry_ratio)
     return KrSizingPlan(
         equity_krw=won(total),
         buffer_krw=won(buffer),
@@ -266,6 +274,7 @@ def kr_dynamic_plan(equity_krw: dec, capital: "KrCapitalConfig") -> KrSizingPlan
         add_krw=won(add),
         symbol_cap_krw=won(slot_cap),
         min_order_krw=capital.min_order_krw,
+        breakout_entry_krw=won(breakout_entry),
     )
 
 
@@ -278,6 +287,7 @@ class KrCapitalConfig:
     cash_buffer_min_krw: dec
     min_order_krw: dec
     dynamic_entry_ratio: dec = dec("0.5")
+    breakout_entry_ratio: dec = dec("0.8")
 
     def sizing(self, equity_krw: dec) -> KrSizingPlan:
         return kr_dynamic_plan(equity_krw, self)
@@ -375,6 +385,7 @@ class EntryConfig:
     breakout_min_surge_pct: dec = dec("0.8")
     breakout_near_hod_pct: dec = dec("0.35")
     breakout_rsi_max: dec = dec("88")
+    breakout_max_daily_gain_pct: dec = dec("5.0")
 
     def fallback_threshold_pct(self, symbol: str) -> dec:
         return self.atr_fallback_pct.get(symbol, self.fallback_default_pct)
@@ -405,6 +416,8 @@ class ExitConfig:
     cooldown_seconds: int
     stop_loss_eod_cooldown: bool
     force_exit_buffer_min: int
+    stop_loss_breakout_pct: dec = dec("3.0")
+    early_trailing_on_profit: bool = True
 
 
 @dataclass(frozen=True)
@@ -635,6 +648,7 @@ def _parse_entry(raw: Mapping[str, Any], where: str) -> EntryConfig:
         breakout_min_surge_pct=dec(entry_raw.get("breakout_min_surge_pct", "0.8")),
         breakout_near_hod_pct=dec(entry_raw.get("breakout_near_hod_pct", "0.35")),
         breakout_rsi_max=dec(entry_raw.get("breakout_rsi_max", "88")),
+        breakout_max_daily_gain_pct=dec(entry_raw.get("breakout_max_daily_gain_pct", "5.0")),
     )
     if entry.rsi_max >= entry.chase_rsi_block:
         raise ConfigError(f"{where}: rsi_max 는 chase_rsi_block 보다 작아야 합니다")
@@ -688,9 +702,13 @@ def _parse_exit(raw: Mapping[str, Any], where: str) -> ExitConfig:
         cooldown_seconds=int(_require(exit_raw, "cooldown_seconds", f"{where}:exit")),
         stop_loss_eod_cooldown=_bool(exit_raw, "stop_loss_eod_cooldown", True),
         force_exit_buffer_min=int(_require(exit_raw, "force_exit_buffer_min", f"{where}:exit")),
+        stop_loss_breakout_pct=dec(exit_raw.get("stop_loss_breakout_pct", "3.0")),
+        early_trailing_on_profit=_bool(exit_raw, "early_trailing_on_profit", True),
     )
     if exit_cfg.stop_loss_added_pct >= exit_cfg.stop_loss_pct:
         raise ConfigError(f"{where}: 물타기 손절은 단일 손절보다 타이트해야 합니다")
+    if exit_cfg.stop_loss_breakout_pct <= ZERO or exit_cfg.stop_loss_breakout_pct > exit_cfg.stop_loss_pct:
+        raise ConfigError(f"{where}: 돌파 손절은 양수이고 단일 손절 이하여야 합니다")
     if exit_cfg.preemptive_near_stop_pct >= exit_cfg.stop_loss_added_pct:
         raise ConfigError(f"{where}: 선제 청산 근접 폭이 물타기 손절보다 작아야 합니다")
     return exit_cfg
@@ -742,6 +760,9 @@ def load_strategy(path: Path | None = None) -> StrategyConfig:
     entry_ratio = dec(cap.get("dynamic_entry_ratio", 0.5))
     if not (ZERO < entry_ratio < dec("1")):
         raise ConfigError(f"{where}: capital.dynamic_entry_ratio 는 0 과 1 사이여야 합니다")
+    breakout_ratio = dec(cap.get("breakout_entry_ratio", 0.8))
+    if not (ZERO < breakout_ratio <= dec("1")):
+        raise ConfigError(f"{where}: capital.breakout_entry_ratio 는 0 초과 1 이하여야 합니다")
 
     capital = CapitalConfig(
         slots=int(_require(cap, "slots", f"{where}:capital")),
@@ -752,6 +773,7 @@ def load_strategy(path: Path | None = None) -> StrategyConfig:
         min_order_usd=_num(cap, "min_order_usd", f"{where}:capital"),
         sizing_mode=sizing_mode,
         dynamic_entry_ratio=entry_ratio,
+        breakout_entry_ratio=breakout_ratio,
     )
     if capital.slots != 2:
         raise ConfigError(f"{where}: v3.3 는 2슬롯 고정입니다 (slots={capital.slots})")
@@ -1018,12 +1040,16 @@ def load_strategy_kr(path: Path | None = None) -> KrStrategyConfig:
     entry_ratio = dec(cap.get("dynamic_entry_ratio", 0.5))
     if not (ZERO < entry_ratio < dec("1")):
         raise ConfigError(f"{where}: capital.dynamic_entry_ratio 는 0 과 1 사이여야 합니다")
+    breakout_ratio = dec(cap.get("breakout_entry_ratio", 0.8))
+    if not (ZERO < breakout_ratio <= dec("1")):
+        raise ConfigError(f"{where}: capital.breakout_entry_ratio 는 0 초과 1 이하여야 합니다")
     capital = KrCapitalConfig(
         slots=slots,
         cash_buffer_pct=_num(cap, "cash_buffer_pct", f"{where}:capital"),
         cash_buffer_min_krw=_num(cap, "cash_buffer_min_krw", f"{where}:capital"),
         min_order_krw=_num(cap, "min_order_krw", f"{where}:capital"),
         dynamic_entry_ratio=entry_ratio,
+        breakout_entry_ratio=breakout_ratio,
     )
     if capital.cash_buffer_min_krw <= ZERO:
         raise ConfigError(f"{where}: capital.cash_buffer_min_krw 는 양수여야 합니다")

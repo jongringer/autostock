@@ -276,8 +276,36 @@ def test_volume_breakout_buys_integer_shares_in_kospi(tmp_path):
         report = h.cycle()
         assert len(report.buys) == 1
         assert report.buys[0].symbol == SAMSUNG
-        assert report.buys[0].filled_qty == d("2")  # floor(212,500 / 72,500) = 2주
-        assert h.repo.position(SAMSUNG) is not None
+        # 1,000,000원 -> 슬롯 425,000원 -> 돌파 80% = 340,000원 -> floor(340,000 / 72,500) = 4주
+        assert report.buys[0].filled_qty == d("4")
+        pos = h.repo.position(SAMSUNG)
+        assert pos is not None
+        assert pos.entry_mode == "breakout"
         assert any(row.symbol == SAMSUNG and row.reason == "breakout" for row in h.repo.filled_orders())
     finally:
         h.close()
+
+
+def test_kr_daily_risk_and_kospi_market_crash_guard(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        # 1) 일일 손실 -2.8% (2.5% 한도 초과, 4.0% 킬스위치 미만) -> 신규 매수만 중단
+        h.repo.ensure_day_state(date(2026, 12, 1), d("1029000"), h.clock.now())
+        h.dip(SAMSUNG, "71000")
+        report = h.cycle()
+        assert report.buys == ()
+        assert "risk:daily-loss-limit" in report.blocked
+    finally:
+        h.close()
+
+    h2 = KrHarness(tmp_path / "crash")
+    try:
+        # 2) 코스피 대형주 5종목 동반 -3.0% 급락 -> market:kospi-crash 로 신규 매수 차단
+        for sym in ("005930", "000660", "005380", "000270", "035420"):
+            h2.md._daily[sym] = make_daily([d("100000")] * 220, last_day=date(2026, 11, 30), spread="0.006")
+            h2.quote(sym, "97000")
+        report2 = h2.cycle()
+        assert report2.buys == ()
+        assert "market:kospi-crash" in report2.blocked
+    finally:
+        h2.close()

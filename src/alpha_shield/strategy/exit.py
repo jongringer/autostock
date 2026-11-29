@@ -48,7 +48,9 @@ def vix_take_profit_pct(vix_close: Decimal | None, cfg: ExitConfig) -> Decimal:
 
 
 def stop_loss_pct(position: Position, cfg: ExitConfig) -> Decimal:
-    """단일 -5.0% / 물타기 포지션 -3.5%."""
+    """돌파 포지션 -3.0% / 물타기 포지션 -3.5% / 단일 눌림목 -5.0%."""
+    if getattr(position, "entry_mode", "pullback") == "breakout":
+        return cfg.stop_loss_breakout_pct
     return cfg.stop_loss_added_pct if position.add_count >= 1 else cfg.stop_loss_pct
 
 
@@ -109,6 +111,17 @@ def evaluate_exit(
                 arm_trailing=True,
             )
         return ExitEvaluation(position.symbol, True, "time_exit", pct, None, trail_high=trail_high)
+
+    if cfg.early_trailing_on_profit and pct >= cfg.trailing_trigger_pct:
+        # 만기 전이라도 +3.0% 이상 수익권에 진입하면 즉시 트레일링을 가동해 장중 수익 반납을 막는다.
+        return ExitEvaluation(
+            position.symbol,
+            False,
+            "trailing_armed",
+            pct,
+            trail_high=trail_high,
+            arm_trailing=True,
+        )
 
     return ExitEvaluation(position.symbol, False, "hold", pct, trail_high=trail_high)
 
