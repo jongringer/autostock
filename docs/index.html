@@ -1260,7 +1260,7 @@ function toast(msg){
   tick(); setInterval(tick, 1000);
   try {
     const savedUrl = localStorage.getItem("ts_bot_url");
-    if (savedUrl){ state.botUrl = savedUrl; $("botUrl").value = savedUrl; }
+    if (savedUrl){ state.botUrl = savedUrl; $("botUrl").value = savedUrl; state.mode = "live"; }  // 지난 연결은 자동 재연결
   } catch(e){}
   $("fxNote").textContent = fmt(FX,0);
   const tab = new URLSearchParams(location.search).get("tab");
