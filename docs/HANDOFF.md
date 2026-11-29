@@ -1,0 +1,60 @@
+# ALPHA SHIELD v3.4 작업 인수인계 문서 (HANDOFF)
+
+> 다른 컴퓨터의 Antigravity에서 **`docs/HANDOFF.md 읽고 다음 할 일 이어서 진행해줘`** 라고 입력하면 지금까지의 모든 대화 맥락과 설계 결정을 그대로 이어받아 작업을 시작할 수 있습니다.
+
+---
+
+## 1. 완료된 작업 및 커밋 이력 (`origin/main`)
+
+현재 백엔드 매매 엔진(미국장 8종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`358 passed, 1 skipped`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+
+### ① 기본 하네스 점검 · AWS 배포 가이드 · 5대 코드 이슈 패치 (`28c8f16`)
+- **AWS 24시간 운영 체크리스트**: `docs/AWS_DEPLOY_CHECKLIST.md` 작성 완료.
+- **`.env` 자동 로딩**: `src/alpha_shield/config.py` (`load_dotenv_file`)에서 프로젝트 루트의 `.env`를 자동 로드하고 OS 환경변수가 우선하도록 패치.
+- **입출금 반영 Kill Switch 보정**: `src/alpha_shield/state/repo.py` (`external_net_cashflow`, `effective_day_open`) 및 `src/alpha_shield/safety.py`에서 장중 입금·출금으로 인한 자산 변동을 손익/MDD에서 분리하여 출금 시 오작동(False Halt)이나 입금 시 손실 은폐가 발생하지 않도록 보정.
+- **2027년 캘린더 확장**: `config/market_calendar_2027.json` (NYSE 휴장·조기폐장) 및 `config/macro_calendar_2027.json` (FOMC·CPI·NFP) 추가, 디렉터리/글롭 멀티 연도 로딩 지원.
+- **`--mode live --web` 읽기 전용 대시보드 지원**: `src/alpha_shield/web.py`에서 `--loop` 프로세스가 실계좌를 돌리는 동안 `--web` 대시보드는 브로커 API 토큰 충돌 없이 로컬 SQLite 원장(`equity_history`, `positions`, `cashflows`)에서 실시간 자산을 읽어 표시(`source: "live-readonly"`).
+- **성과판 문구 및 차트 수정**: `docs/index.html`과 `src/alpha_shield/webui.py`의 모든 `'입금 컨펌'`을 `'입금 확인'`으로 변경하고, 스파크라인/툴팁/시뮬레이터 라우트 보정.
+
+### ② 미국·코스피 거래량 폭등(`RVOL`) 돌파 타점 및 눌림목 거래량 보강 (`d5c4144`)
+- **장중·일봉 거래량 지표 (`volume_metrics`)**: `src/alpha_shield/indicators.py`
+  - 장중 1분봉의 최근 5분 평균 거래량을 직전 60분(상위 10% 이상치 절사 평균) 기준 거래량과 비교해 `RVOL`(상대거래량 배수) 및 최근 5분 급등률(`surge_pct`) 산출(분봉 부족 시 최근 20일 일봉 RVOL 폴백).
+- **투트랙 진입 판정 (`evaluate_entry`)**: `src/alpha_shield/strategy/entry.py`
+  - **공통 안전**: `주가 >= SMA200 × 0.95`, 장중 고점 대비 `-3.0 × ATR(20)%` 비정상 급락 당일 제외.
+  - **트랙 A — 상승 거래량 돌파 (`entry_mode="breakout"`)**: `RVOL >= 2.5x` + 최근 급등률 `+0.8%` 이상 + 장중 고점 대비 `0.35%` 이내 밀착(윗꼬리 추격 방지) + `RSI(2) <= 88` 충족 시 진입. `SignalBook.housekeeping`에서 돌파 신호는 `RSI(2) > 25`여도 폐기되지 않도록 예외 처리.
+  - **트랙 B — 눌림목 거래량 보강 (`entry_mode="pullback"`)**:
+    - `RVOL >= 4.5x` 대량음봉(`surge_pct < 0`) 투매 봉은 `volume-dump-block`으로 진입 차단.
+    - `RVOL >= 1.8x` 양봉 지지(`surge_pct >= 0`) 확인 시 슬롯 점수 `× 1.25` 가산.
+
+### ③ 수익화 4대 구조 보강 (`/grill-me` 합의 사항 반영, `1f38b50`)
+1. **돌파(`breakout`) 포지션 전용 리스크 관리 & 만기 전 조기 트레일링**
+   - `Position.entry_mode` (`pullback` | `breakout`) 컬럼 추가 및 SQLite 자동 마이그레이션(`src/alpha_shield/models.py`, `src/alpha_shield/state/db.py`, `src/alpha_shield/state/repo.py`).
+   - 돌파 포지션은 물타기 원천 금지(`breakout-no-add`) + 타이트한 전용 손절 `-3.0%` (`stop_loss_breakout_pct: 3.0`) 적용.
+   - 모든 포지션(눌림·돌파 공통)이 만기(10거래일) 전이라도 **`+3.0%` 이상 수익 도달 시 즉시 조기 트레일링(`고점 대비 -2.0%`) 가동** (`early_trailing_on_profit: true`).
+2. **돌파 진입 슬롯 80% 사이징 (유휴 현금 해소 및 수익금 1.6배 확대)**
+   - 눌림목은 기존 `50% 1차 + 50% 물타기` 유지.
+   - 물타기가 없는 돌파(`breakout`) 진입은 슬롯 한도의 **`80%`**(`breakout_entry_ratio: 0.8`)를 1회 투입 (손절 `-3.0%` 기준 슬롯당 최대 손실 `-2.4%`로 눌림목 단일 손절 `-2.5%`보다 안전).
+3. **한국 코스피(`KrEngine`) 일일 손실 브레이크 & 내장 시장 급락 가드**
+   - 국장에도 일일 `-2.5%` 손실 도달 시 매도는 유지하고 당일 신규 매수만 멈추는 `DailyRiskGuard`(`risk:daily-loss-limit`) 적용.
+   - 코스피 10대 종목 중 4종목 이상 시세 확보 시 평균 등락률 `<= -2.0%` 또는 과반(`>= 3종목`) 동반 `<= -2.5%` 급락이면 신규 매수를 차단하는 내장 시장 가드(`market:kospi-crash`) 적용.
+4. **실시간 현재가 `RSI(2)` 동기화 & 당일 과열(`+5.0%` 초과) 돌파 추격 차단**
+   - `live_closes()`(`src/alpha_shield/indicators.py`)를 통해 당일 일봉(`daily[-1]`) 종가를 실시간 현재가(`quote.last_price`)로 즉시 동기화하여 일봉 캐시(5~15분) 지연을 제거.
+   - 전일 종가 대비 당일 상승률이 `+5.0%`를 초과(`breakout_max_daily_gain_pct: 5.0`)한 과열 종목은 거래량 돌파 추격 매수를 차단(`breakout-overextended`).
+
+---
+
+## 2. 다음 작업 (다른 컴퓨터에서 바로 이어서 할 일)
+
+### 🎯 목표: `toss자동매매` 웹·PWA 어플 디자인 프리미엄 고도화
+- **사용자 요청 사항**:
+  > *"toss자동매매 웹 어플 디자인 좀더 세련되게 다듬어주면 고맙겠어. 그동안 나와 만들었던 출퇴근 어플처럼 고급지게."*
+- **대상 파일**:
+  1. `docs/index.html` (GitHub Pages PWA 정적 대시보드 & 시뮬레이터)
+  2. `docs/sw.js` (서비스워커 캐시 버전 `VERSION` 범프 — 배포 즉시 새 UI 반영용)
+  3. `src/alpha_shield/webui.py` (`python -m alpha_shield --web` 내장 로컬 대시보드 HTML)
+- **디자인 및 기능 체크포인트**:
+  - 글래스모피즘(Glassmorphism) 카드, 정교한 다크/그라데이션 톤앤매너, 부드러운 마이크로 인터랙션 및 타이포그래피 위계 정리, 모바일(PWA)과 데스크톱 모두에서 출퇴근 앱처럼 완성도 높고 세련된 핀테크 UI로 업그레이드.
+  - 방금 백엔드에 추가된 신규 데이터 필드들도 화면에서 한눈에 보이도록 시각화:
+    - 종목 카드의 `rvol` (`거래량 2.5x`), `entry_mode` (`돌파` vs `눌림`), 신규 상태 라벨(`거래량 돌파 충족`, `당일 과열(+5% 초과) 돌파 차단`, `대량음봉 급락 차단`) 배지 스타일링.
+    - 자금 배분 카드에서 `눌림 1차(50%) + 물타기(50%)` 및 `돌파 1회(80% · 손절 -3%)`, `+3.0% 조기 트레일링` 규칙 표시.
+  - 기존 웹 테스트(`pytest tests/test_web.py -q`)가 깨지지 않도록 DOM 핵심 ID 및 API 계약 유지.
