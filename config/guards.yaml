@@ -32,8 +32,9 @@ kill_switch:
   daily_loss_pct: 4.0            # 일일 손실(실현+미실현) -4.0% 도달 -> Safe Halt
   mdd_pct: 12.0                  # 누적 최고 자산 대비 -12.0% 돌파 -> Safe Halt
   duplicate_window_seconds: 300  # 5분 내 동일 종목·방향 중복 주문 시도 -> Safe Halt
-  api_error_threshold: 3         # API 3회 연속 오류 -> Safe Halt
+  api_error_threshold: 6         # API 6회 연속 오류 -> Safe Halt (모바일/야간 일시 끊김 완화)
   halt_on_mismatch: true         # 장부·실잔고 불일치 감지 -> Safe Halt
+  halt_sells: false              # 킬스위치 발동 시에도 손절·트레일링·익절 매도는 유지 (매수만 정지)
 
 events:
   earnings_block_before_days: 1  # 실적 D-1 ~ 당일 차단
@@ -42,8 +43,8 @@ events:
 
 filings:
   lookback_days: 3
-  fail_closed: false              # SEC 조회 실패는 종목별 보류가 아니라 '판단 불가' -> 매수 차단(아래 true)
-  block_on_error: true
+  fail_closed: false              # 일시 조회 실패/403 시 경고만 남기고 매수는 허용 (캐시 우선)
+  block_on_error: false
   # 8-K 에서 구조적 악재로 보는 키워드 (소문자 부분일치)
   block_keywords:
     - "bankruptcy"
@@ -69,11 +70,13 @@ filings:
     AVGO: "1730168"
     AAPL: "320193"
     GOOGL: "1652044"
+    JPM: "19617"
+    CAT: "18230"
     # QQQ 는 Invesco QQQ Trust(ETF) — 8-K 구조적 악재 가드 대상이 아니므로 비워 둔다.
 
 news:
   enabled: true
-  fail_closed: true              # 헤드라인 조회 실패 -> 매수 차단
+  fail_closed: false             # 헤드라인 RSS 일시 장애 시 경고만 남기고 매수는 허용
   lookback_items: 20
   feed_url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US"
   block_keywords:

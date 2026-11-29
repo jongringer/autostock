@@ -25,7 +25,7 @@ from helpers import make_daily, make_intraday
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOKEN = "test-token"
-US_UNIVERSE = ["NVDA", "TSLA", "AMZN", "TSM", "AVGO", "QQQ", "AAPL", "GOOGL"]
+US_UNIVERSE = ["NVDA", "TSLA", "AMZN", "TSM", "AVGO", "QQQ", "AAPL", "GOOGL", "JPM", "CAT"]
 
 
 def d(value: object) -> Decimal:

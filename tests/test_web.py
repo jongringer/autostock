@@ -29,7 +29,7 @@ from alpha_shield.web import WebApp, create_server
 from helpers import make_daily, make_intraday
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-UNIVERSE = ["NVDA", "TSLA", "AMZN", "TSM", "AVGO", "QQQ", "AAPL", "GOOGL"]
+UNIVERSE = ["NVDA", "TSLA", "AMZN", "TSM", "AVGO", "QQQ", "AAPL", "GOOGL", "JPM", "CAT"]
 TOKEN = "test-token"
 
 
@@ -191,7 +191,7 @@ def test_page_is_served_with_token(harness):
     conn.close()
     assert response.status == 200
     assert "ALPHA SHIELD" in html
-    assert "8종목 유니버스 판정" in html
+    assert "10종목 유니버스 판정" in html
     assert "킬스위치" in html
     assert "Pretendard" in html
     assert "돌파(80%)" in html
@@ -223,7 +223,7 @@ def test_status_payload_shape(harness):
     assert slots["sizing"]["entry_usd"] == "80.75"
     assert slots["sizing"]["add_usd"] == "80.75"
     assert slots["sizing"]["breakout_entry_usd"] == "129.20"
-    assert len(body["universe"]) == 8
+    assert len(body["universe"]) == 10
     assert {item["symbol"] for item in body["universe"]} == set(UNIVERSE)
     assert set(body["guards"]) == {
         "market", "session", "events", "filings", "news", "macro", "data", "account", "kill_switch"
@@ -477,7 +477,7 @@ def test_performance_endpoint_returns_board(harness):
     assert perf["mdd"]["current_pct"] is not None
     assert perf["sizing"]["entry_usd"] == "80.75"
     assert "curve" in perf and "cashflows" in perf
-    assert len(perf["status"]["universe"]) == 8
+    assert len(perf["status"]["universe"]) == 10
 
 
 def test_performance_accepts_period_month(harness):

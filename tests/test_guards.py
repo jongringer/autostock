@@ -205,10 +205,15 @@ class FilingsGuardTests(unittest.TestCase):
         self.assertEqual(decision.reason, "sec-8k-adverse")
 
     def test_unavailable_blocks_when_configured(self):
-        guard = FilingsGuard(BlockingFilings(checked=False), self.cfg)
+        from dataclasses import replace
+
+        guard = FilingsGuard(BlockingFilings(checked=False), replace(self.cfg, block_on_error=True))
         decision = guard.decisions(["NVDA"], date(2026, 12, 1))["NVDA"]
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.reason, "sec-unavailable")
+
+        guard_open = FilingsGuard(BlockingFilings(checked=False), replace(self.cfg, block_on_error=False))
+        self.assertTrue(guard_open.decisions(["NVDA"], date(2026, 12, 1))["NVDA"].allowed)
 
     def test_symbol_without_cik_is_skipped(self):
         guard = FilingsGuard(BlockingFilings(blocked=True), self.cfg)
@@ -227,8 +232,13 @@ class NewsGuardTests(unittest.TestCase):
         self.assertEqual(decision.reason, "news-block")
 
     def test_unavailable_fails_closed(self):
-        guard = NewsGuard(FixedNews(fail=True), self.cfg)
+        from dataclasses import replace
+
+        guard = NewsGuard(FixedNews(fail=True), replace(self.cfg, fail_closed=True))
         self.assertEqual(guard.decisions(["NVDA"])["NVDA"].reason, "news-unavailable")
+
+        guard_open = NewsGuard(FixedNews(fail=True), replace(self.cfg, fail_closed=False))
+        self.assertTrue(guard_open.decisions(["NVDA"])["NVDA"].allowed)
 
     def test_clean_headlines_pass(self):
         guard = NewsGuard(EmptyNews(), self.cfg)

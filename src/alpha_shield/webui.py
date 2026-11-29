@@ -136,6 +136,13 @@ PAGE = r"""<!doctype html>
     background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;
     box-shadow:0 6px 18px -6px rgba(14,165,233,.5);
   }
+  .mkt-toggle{
+    font:inherit;font-weight:700;font-size:12px;padding:6px 11px;border-radius:11px;
+    border:1px dashed var(--line2);background:rgba(255,255,255,.03);color:var(--muted);
+    cursor:pointer;min-height:34px;white-space:nowrap;
+  }
+  .mkt-toggle:hover{color:var(--fg);border-color:rgba(148,163,184,.45)}
+  .mkt-toggle.open{border-style:solid;color:var(--sky);border-color:rgba(56,189,248,.4)}
   .depositrow{display:flex;gap:8px;flex-wrap:wrap}
   .pay{
     font:inherit;font-weight:800;font-size:13.8px;padding:8px 15px;border-radius:13px;
@@ -376,7 +383,7 @@ PAGE = r"""<!doctype html>
     <div class="logo">▲</div>
     <div>
       <h1>ALPHA SHIELD</h1>
-      <p>v3.4 올인원 콕핏 · 미국장 8종목 & 코스피 10종목 2슬롯 자동매매 · 투트랙(눌림 50% / 돌파 80%)</p>
+      <p>v3.4 올인원 콕핏 · 미국장 10종목 & 코스피 10종목 2슬롯 자동매매 · 투트랙(눌림 50% / 돌파 80%)</p>
     </div>
   </div>
   <div class="topmeta">
@@ -438,7 +445,7 @@ PAGE = r"""<!doctype html>
     </section>
 
     <section class="panel">
-      <h2><span>8종목 유니버스 판정</span><span class="muted" style="font-size:12px">타점 임박순 자동 정렬 · 카드 클릭 시 상세</span></h2>
+      <h2><span>10종목 유니버스 판정</span><span class="muted" style="font-size:12px">타점 임박순 자동 정렬 · 카드 클릭 시 상세</span></h2>
       <div class="symgrid" id="universe"></div>
       <p class="foot" id="universeFoot">–</p>
     </section>
@@ -896,7 +903,11 @@ PAGE = r"""<!doctype html>
     });
   }
 
-  var view = { market: "us", dep: { currency: "USD", amount: 0 } };
+  var view = {
+    market: "us",
+    showKr: (function(){ try { return localStorage.getItem("alpha_show_kr") === "1"; } catch (e) { return false; } })(),
+    dep: { currency: "USD", amount: 0 }
+  };
 
   function krwText(v, digits){
     if (v === null || v === undefined || v === "") return "0원";
@@ -916,11 +927,27 @@ PAGE = r"""<!doctype html>
 
   function setMarket(m){
     view.market = m;
-    document.querySelectorAll("#marketbar .mkt").forEach(function(b){
+    document.querySelectorAll("#marketbar .mkt[data-market]").forEach(function(b){
       b.className = "mkt" + (b.getAttribute("data-market") === m ? " on" : "");
     });
     $("uspanel").hidden = (m === "kr");
     $("krpanel").hidden = (m === "us");
+  }
+  function applyKrVisibility(){
+    var show = !!view.showKr;
+    document.querySelectorAll('#marketbar .mkt[data-market="kr"], #marketbar .mkt[data-market="all"]').forEach(function(b){
+      b.hidden = !show;
+    });
+    if ($("dep-krw")) $("dep-krw").hidden = !show;
+    var tbtn = $("krToggleBtn");
+    if (tbtn){
+      tbtn.textContent = show ? "코스피 접기" : "🇰🇷 코스피 +";
+      tbtn.title = show ? "코스피·통합 탭 숨기기" : "코스피·통합 탭 펼치기";
+      tbtn.className = "mkt-toggle" + (show ? " open" : "");
+    }
+    if (!show && view.market !== "us"){
+      setMarket("us");
+    }
   }
   function renderMarketbar(){
     var box = $("marketbar");
@@ -931,7 +958,17 @@ PAGE = r"""<!doctype html>
       b.addEventListener("click", function(){ setMarket(pair[0]); });
       box.appendChild(b);
     });
+    var tbtn = el("button", "mkt-toggle", "🇰🇷 코스피 +");
+    tbtn.id = "krToggleBtn";
+    tbtn.type = "button";
+    tbtn.addEventListener("click", function(){
+      view.showKr = !view.showKr;
+      try { localStorage.setItem("alpha_show_kr", view.showKr ? "1" : "0"); } catch (e) {}
+      applyKrVisibility();
+    });
+    box.appendChild(tbtn);
     setMarket(view.market);
+    applyKrVisibility();
   }
 
   function kpiKrw(label, value, sub, tone){

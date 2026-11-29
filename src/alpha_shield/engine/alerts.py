@@ -50,14 +50,43 @@ class Alerter:
                 LOG.warning("알림 로그 기록 실패: %s", exc)
         if self.webhook_url:
             try:
-                self.transport.request(
-                    "POST",
-                    self.webhook_url,
-                    json_body={"text": f"[ALPHA SHIELD][{level}] {message}", "fields": fields},
-                    timeout=8.0,
-                )
+                self._send_webhook(level, message, fields)
             except (TransportError, Exception) as exc:  # noqa: BLE001 - 알림 실패가 매매를 막지 않는다
                 LOG.warning("웹훅 알림 실패: %s", exc)
+
+    def _send_webhook(self, level: str, message: str, fields: Mapping[str, Any]) -> None:
+        url = self.webhook_url.strip()
+        summary_fields = {k: v for k, v in fields.items() if k != "at" and v is not None}
+        detail_text = " · ".join(f"{k}={v}" for k, v in summary_fields.items())
+        headline = f"[ALPHA SHIELD][{level.upper()}] {message}"
+        full_text = f"{headline}\n{detail_text}" if detail_text else headline
+
+        lower = url.lower()
+        if "discord.com/api/webhooks" in lower or "discordapp.com/api/webhooks" in lower:
+            self.transport.request(
+                "POST",
+                url,
+                json_body={"content": full_text[:1900]},
+                timeout=8.0,
+            )
+            return
+        if "ntfy.sh/" in lower or lower.startswith("ntfy://"):
+            target = "https://" + url[len("ntfy://"):] if lower.startswith("ntfy://") else url
+            priority = "high" if level in ("error", "critical") else "default"
+            self.transport.request(
+                "POST",
+                target,
+                headers={"Title": headline[:120], "Priority": priority},
+                body=(detail_text or message).encode("utf-8"),
+                timeout=8.0,
+            )
+            return
+        self.transport.request(
+            "POST",
+            url,
+            json_body={"text": headline, "fields": dict(summary_fields)},
+            timeout=8.0,
+        )
 
 
 class DecisionLog:

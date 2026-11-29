@@ -15,6 +15,8 @@ universe:
   QQQ: 1.0
   AAPL: 0.9
   GOOGL: 0.9
+  JPM: 0.9     # 다우 대표 금융 가치주
+  CAT: 0.9     # 다우 대표 산업재(굴뚝주)
 
 capital:
   slots: 2                       # 항상 2슬롯 고정 (자산 규모와 무관)

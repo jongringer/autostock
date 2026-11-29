@@ -302,7 +302,8 @@ class Engine:
         blocked: list[str] = []
 
         # ---------------------------------------------------------- (1) Kill Switch
-        if self._kill_switch_gate(now, today, equity, blocked):
+        kill_tripped = self._kill_switch_gate(now, today, equity, blocked)
+        if kill_tripped and self.guards_config.kill_switch.halt_sells:
             report = replace(report, blocked=tuple(dict.fromkeys(blocked)))
             return self._finish(report, session, {})
 
@@ -321,6 +322,10 @@ class Engine:
                 self.kill_switch.note_api_success()
             except Exception as exc:  # noqa: BLE001
                 LOG.warning("매도 후 잔고 재조회 실패: %s", exc)
+
+        if kill_tripped:
+            report = replace(report, blocked=tuple(dict.fromkeys(blocked)))
+            return self._finish(report, session, intraday_cache)
 
         # ---------------------------------------------------------- (3) 매수
         inputs: dict[str, SymbolInputs] = {}
@@ -476,7 +481,7 @@ class Engine:
         report = CycleReport(at=now, skipped=session.reason)
         if not positions:
             return self._finish(report, session, {})
-        if self.kill_switch.active:
+        if self.kill_switch.active and self.guards_config.kill_switch.halt_sells:
             return self._finish(
                 replace(report, blocked=(f"kill-switch:{self.kill_switch.reason()}",)), session, {}
             )

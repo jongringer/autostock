@@ -21,7 +21,9 @@ class ConfigTests(unittest.TestCase):
     def test_load_real_config(self):
         settings, strategy, guards = load_all(root=ROOT)
         self.assertEqual(settings.normalized_mode, "dry-run")
-        self.assertEqual(len(strategy.universe.weights), 8)
+        self.assertEqual(len(strategy.universe.weights), 10)
+        self.assertIn("JPM", strategy.universe.weights)
+        self.assertIn("CAT", strategy.universe.weights)
         self.assertEqual(strategy.universe.alpha("NVDA"), Decimal("1.5"))
         self.assertEqual(strategy.capital.slots, 2)
         self.assertEqual(strategy.entry.signal_ttl_seconds, 900)

@@ -161,7 +161,8 @@ class KrEngine:
         blocked: list[str] = []
 
         # ---------------------------------------------------------- (0) 킬 스위치
-        if self._kill_switch_gate(now, today, equity, blocked):
+        kill_tripped = self._kill_switch_gate(now, today, equity, blocked)
+        if kill_tripped and self.guards_config.kill_switch.halt_sells:
             return replace(report, blocked=tuple(dict.fromkeys(blocked)))
 
         # ---------------------------------------------------------- (1) 매도
@@ -175,6 +176,8 @@ class KrEngine:
                 LOG.warning("국내 매도 후 잔고 재조회 실패: %s", exc)
 
         # ---------------------------------------------------------- (2) 매수
+        if kill_tripped:
+            return replace(report, blocked=tuple(dict.fromkeys(blocked)))
         gate_reasons = self._buy_gate(now, session, today, data_error, blocked, equity=equity, quotes=quotes)
         if gate_reasons:
             blocked.extend(gate_reasons)

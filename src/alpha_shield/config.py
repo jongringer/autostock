@@ -478,6 +478,7 @@ class KillSwitchConfig:
     duplicate_window_seconds: int
     api_error_threshold: int
     halt_on_mismatch: bool
+    halt_sells: bool = True
 
 
 @dataclass(frozen=True)
@@ -844,6 +845,7 @@ def load_guards(path: Path | None = None) -> GuardsConfig:
         duplicate_window_seconds=int(kill_raw.get("duplicate_window_seconds", 300)),
         api_error_threshold=int(kill_raw.get("api_error_threshold", 3)),
         halt_on_mismatch=_bool(kill_raw, "halt_on_mismatch", True),
+        halt_sells=_bool(kill_raw, "halt_sells", True),
     )
     if kill_switch.api_error_threshold < 1:
         raise ConfigError(f"{where}: kill_switch.api_error_threshold 는 1 이상이어야 합니다")

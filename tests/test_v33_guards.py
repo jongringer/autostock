@@ -487,22 +487,37 @@ class TC813AccountKillSwitch(unittest.TestCase):
     def tearDown(self):
         self.h.close()
 
-    def test_daily_loss_stops_every_order(self):
+    def test_daily_loss_blocks_buys_and_respects_halt_sells_flag(self):
         # 현금 300 + NVDA 0.93 @100 → 현재가 90 → 평가액 83.7 → 총자산 383.7 (전일 기준 400 대비 -4.07%)
         self.h.seed_position("NVDA", "0.93", "100", price="90")
         self.h.quote("NVDA", 90)
         self.h.repo.ensure_day_state(self.h.now.date(), dec("400"), self.h.now)
 
+        # 기본 설정(halt_sells=False): 킬스위치가 발동해도 보호 손절 매도는 실행되고 신규 매수만 차단
         report = self.h.cycle()
 
-        self.assertEqual(report.sells, ())
+        self.assertEqual(len(report.sells), 1)
         self.assertEqual(report.buys, ())
         self.assertIn("kill-switch:daily-loss", report.blocked)
         self.assertTrue(self.h.engine.kill_switch.active)
         self.assertIn("Kill Switch", self.h.alerts_text())
-        # 발동 뒤에는 다음 사이클도 계속 정지
+        # 발동 뒤 다음 사이클도 매수는 계속 정지
         report = self.h.cycle()
-        self.assertEqual(report.orders, ())
+        self.assertEqual(report.buys, ())
+
+    def test_daily_loss_stops_every_order_when_halt_sells_true(self):
+        self.h.engine.guards_config = replace(
+            self.h.engine.guards_config,
+            kill_switch=replace(self.h.engine.guards_config.kill_switch, halt_sells=True),
+        )
+        self.h.seed_position("NVDA", "0.93", "100", price="90")
+        self.h.quote("NVDA", 90)
+        self.h.repo.ensure_day_state(self.h.now.date(), dec("400"), self.h.now)
+
+        report = self.h.cycle()
+        self.assertEqual(report.sells, ())
+        self.assertEqual(report.buys, ())
+        self.assertIn("kill-switch:daily-loss", report.blocked)
 
     def test_mdd_stops_every_order(self):
         self.h.repo.kv_set("equity_peak", "500")
@@ -515,8 +530,9 @@ class TC813AccountKillSwitch(unittest.TestCase):
         self.assertIn("kill-switch:max-drawdown", report.blocked)
         self.assertTrue(self.h.engine.kill_switch.active)
 
-    def test_three_api_errors_trip(self):
-        for _ in range(3):
+    def test_api_errors_trip_at_configured_threshold(self):
+        threshold = self.h.engine.guards_config.kill_switch.api_error_threshold
+        for _ in range(threshold):
             self.h.engine._note_api_failure(self.h.now, "test", RuntimeError("api down"))
 
         self.assertTrue(self.h.engine.kill_switch.active)
@@ -524,6 +540,25 @@ class TC813AccountKillSwitch(unittest.TestCase):
         self.assertEqual(report.buys, ())
         self.assertIn("kill-switch:api-errors", report.blocked)
         self.assertIn("Kill Switch", self.h.alerts_text())
+
+    def test_alerter_discord_and_ntfy_formats(self):
+        sent = []
+
+        class FakeTransport:
+            def request(self, method, url, **kwargs):
+                sent.append((method, url, kwargs))
+                return None
+
+        Alerter(webhook_url="https://discord.com/api/webhooks/123/abc", transport=FakeTransport()).notify(
+            "info", "매수 체결", symbol="NVDA"
+        )
+        Alerter(webhook_url="https://ntfy.sh/alpha-test-topic", transport=FakeTransport()).notify(
+            "error", "손절 체결", symbol="TSLA"
+        )
+        self.assertEqual(len(sent), 2)
+        self.assertIn("content", sent[0][2]["json_body"])
+        self.assertEqual(sent[1][2]["headers"]["Priority"], "high")
+        self.assertIn("symbol=TSLA", sent[1][2]["body"].decode("utf-8"))
 
     def test_duplicate_order_attempt_trips(self):
         self.h.cycle()  # 10:30 NVDA 매수
