@@ -1,12 +1,18 @@
 # ALPHA SHIELD v3.4 · toss자동매매 (6-1-F)
 
-미국장 **2슬롯 고정 · 동적 비례 시드 · Hark ATR 정규화 &amp; 깊이 순위(2.5배 캡) · VIX 가변 목표 익절 · 다중 방어막 · 계좌 Kill Switch** 소수점 자동매매 시스템.
+미국장 **2슬롯 고정 · 동적 비례 시드 · Hark ATR 정규화 &amp; 깊이 순위(2.5배 캡) · VIX 가변 목표 익절 · 다중 방어막 · 계좌 Kill Switch** 소수점 자동매매 시스템과,
+같은 엔진을 원화·정수 1주로 돌리는 **코스피 대형주 10종목(`ALPHA_SHIELD KR`)** 자동매매를 함께 담았습니다.
 
 > **성과판 · 투자상황 PWA**: <https://jongringer.github.io/autostock/> — 폰 크롬에서 "앱 설치 / 홈 화면에 추가"로 standalone 앱처럼 열립니다.
-> `📊 성과판`(토탈 수익·MDD·랭킹·수익 그래프·입출금 원장)과 `⚡ 투자상황`(총자산·예수금·자동 1회 매수금·슬롯·8종목 감시·방어막) 두 탭.
+> `📊 성과판`(토탈 수익·MDD·랭킹·수익 그래프·입출금 원장)과 `⚡ 투자상황`(총자산·예수금·자동 1회 매수금·슬롯·종목 감시·방어막) 두 탭에
+> **🇺🇸 미국장 / 🇰🇷 코스피 / 🌐 통합** 전환과 **💵 달러 입금 컨펌 · ₩ 원화 입금 컨펌** 버튼이 있습니다.
+>
+> **기본 화면은 '시작 전' = 모든 수치 0** 입니다(가짜 데모 숫자 없음). 입금 컨펌을 눌러 금액을 넣고 확정하면
+> 그 통화의 시드와 **자동 계산된 안전 버퍼·슬롯 한도·1차 매수금·물타기**가 즉시 표시됩니다.
+> 봇에 연결하면 같은 버튼이 실제 입출금 원장(`/api/cashflows`)에 기록됩니다.
 >
 > **실데이터 연결**: 봇을 켜면(`python -m alpha_shield --web`) Pages 성과판의 `⚡ 투자상황 → 봇 주소`에 `http://127.0.0.1:8080` 을 넣고 `연결`을 누릅니다.
-> 봇이 직접 서빙하는 `http://127.0.0.1:8080/performance` 는 같은 출처로 자동 연결됩니다. 연결 전에는 데모 미리보기가 표시됩니다.
+> 봇이 직접 서빙하는 `http://127.0.0.1:8080/performance` 는 같은 출처로 자동 연결됩니다.
 
 토스증권 Open API(1.2.28)로 **금액 기반 소수점 매수 + 소수점 수량 매도**를 수행하고, 기본값은 절대 주문을 내지 않는 **dry-run** 입니다.
 
@@ -29,6 +35,28 @@
 | 판단 우선순위 | **(1) 계좌 Kill Switch → (2) 매도 → (3) 매수(신규·물타기)** |
 
 전략 원문: [`docs/SPEC-v3.3.md`](docs/SPEC-v3.3.md) (v3.2 원본은 [`docs/SPEC-v3.2.md`](docs/SPEC-v3.2.md))
+
+### 🇰🇷 코스피 대형주 10종목 (`ALPHA_SHIELD KR` · 원화 · 정수 1주)
+
+같은 진입·물타기·청산 엔진을 한국장 규격으로 돌립니다. 설정은 [`config/strategy_kr.yaml`](config/strategy_kr.yaml), 스펙은 [`docs/SPEC-KR.md`](docs/SPEC-KR.md).
+
+| 항목 | 값 |
+|---|---|
+| 유니버스 | `005930` 삼성전자(1.5) `000660` SK하이닉스(1.4) `005380` 현대차(1.1) `000270` 기아(1.0) `035420` NAVER(1.0) `035720` 카카오(1.1) `068270` 셀트리온(1.0) `373220` LG에너지솔루션(0.9) `005490` POSCO홀딩스(0.9) `105560` KB금융(0.8) |
+| 세션 | 한국장 `09:00~15:20 KST` · 5분 주기 · 신규 매수 `09:05~15:10` · **선제 청산/점검 `15:10~15:18`** |
+| **원화 동적 시드** | 버퍼 `max(원화 총자산 15%, 100,000원)` → 운용가능 `÷2슬롯` → **1차 50% / 물타기 50%** · `100만원 → 212,500/425,000` · `300만원 → 637,500/1,275,000` · `1,000만원 → 2,125,000/4,250,000` |
+| 주문 규격 | **정수 1주** — `수량 = floor(배정금액 ÷ 현재가)`. 1주 값이 배정보다 비싸 `수량 == 0` 이면 그 종목은 건너뛰고 **차순위 시그널 종목**을 매수 |
+| 발주 전 | 같은 종목 **미체결 주문 확인·취소**(국내주식 반대 방향 미체결 409 방지) |
+| 수동 매도 | 사용자가 **토스증권 앱에서 직접 팔면** 다음 사이클에 브로커 보유(`holdings`)와 대조해 로컬 슬롯을 자동 정리 — 매도 거절·슬롯 잠김 없음 (출금·현금화는 언제나 사용자 직접) |
+| 진입·물타기·청산 | 미국장과 동일 (`-0.52×ATR · RSI2 15 · SMA200×0.95 / 2시간 후 -1.5% · RSI2 35 / +5%·+8% · -5.0%·-3.5% · 10거래일 · 일손실 -4% · MDD -12%`) |
+| 원장 | 입출금은 **통화(USD/KRW)별 분리 기록** — 원화 입금이 미국장 수익률을 흔들지 않습니다 |
+
+```bash
+python -m alpha_shield --check                 # 미국장 + 코스피 설정 요약(원화 시드 예시 포함)
+python -m alpha_shield --market kr --once      # 코스피 1사이클 (기본 dry-run)
+python -m alpha_shield --market kr --loop      # 코스피 5분 루프
+python -m alpha_shield --web                   # 내장 대시보드(미국장 + 코스피 탭 + 입금 컨펌)
+```
 
 ---
 
@@ -71,7 +99,7 @@ src/alpha_shield/
   config.py                 YAML/환경변수 로딩·검증 (fail-fast, 3단 자금 구간)
   numeric.py                Decimal 강제 · 소수 2/6자리 규칙
   indicators.py             Wilder ATR(20), RSI(2), SMA(200), HOD 이상치 필터
-  calendar.py               정규장·조기폐장·소수점 마감(15:00 ET)·선제 청산·프리마켓 창
+  calendar.py               정규장·조기폐장·소수점 마감(15:00 ET)·선제 청산·프리마켓 창 + 한국장(09:00~15:20 KST)
   models.py                 Bar/Quote/OrderRequest/OrderResult/Position/GuardDecision
   net.py                    HTTP 전송 계층(+429/5xx 재시도)
   cache.py                  TTL 캐시 (외부 호출 절감)
@@ -80,6 +108,7 @@ src/alpha_shield/
   marketdata/
     yahoo.py                NQ=F, ^VIX, 일봉/1분봉 (비공식, 캐시·재시도)
     toss.py                 토스 Open API 클라이언트(토큰 파일락) + 시세/캔들
+    kr.py                   코스피 Yahoo(.KS) 시세 어댑터
     sec.py                  SEC EDGAR 8-K 구조적 악재
     nasdaq.py               Nasdaq 실적 캘린더
     news.py                 Yahoo Finance RSS 헤드라인
@@ -98,13 +127,16 @@ src/alpha_shield/
     base.py                 Broker 인터페이스
     dryrun.py               주문 없음 (기본)
     paper.py                내장 모의 체결 (슬리피지·수수료)
-    toss.py                 토스 주문 어댑터 (orderAmount/quantity/clientOrderId, 프리마켓 플래그)
+    toss.py                 토스 주문 어댑터 (orderAmount/quantity/clientOrderId, 프리마켓 플래그) + 국내 정수 1주(TossKrBroker)
+  strategy/kr_sizing.py     코스피 원화 배분 — 정수 1주(floor) · 1주도 못 사면 차순위
   engine/
     loop.py                 5분 사이클 오케스트레이션 (Kill Switch → 매도 → 매수)
+    kr.py                   코스피 사이클 (09:00~15:20 KST · 정수 1주 · 미체결 취소)
+    manual_sync.py          토스 앱 직접 매도/부분 매도 감지 → 로컬 슬롯 정리
     reconcile.py            브로커 ↔ 로컬 원장 대조
     alerts.py               JSONL 알림 + 판정 로그
   reporting/ledger.py       세무용 거래 원장 CSV
-tests/                      241개 unittest (전략·가드·v3.3 TC-806~813·영속화·모의 브로커·live 스택·웹)
+tests/                      343개 테스트 (전략·가드·v3.3 TC-806~813·영속화·모의 브로커·live 스택·웹·코스피 KR)
 deploy/                     systemd 유닛 · watchdog · healthcheck
 docs/                       전략 스펙 · 운영 런북 + GitHub Pages 정적 웹앱(index.html)
 ```

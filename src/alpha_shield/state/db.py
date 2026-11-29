@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS day_state (
 
 -- 입출금 원장: 투자 성과(수익률·MDD)를 '입금'과 분리해 계산하기 위한 기록.
 --  kind = DEPOSIT | WITHDRAWAL · source = manual(사용자 입력) | auto(잔고 증가분 감지) | initial(모의매매 시작금)
+--  currency = USD(미국장) | KRW(코스피) — 통화별로 분리 기록·조회한다.
 CREATE TABLE IF NOT EXISTS cashflows (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     at          TEXT NOT NULL,
@@ -79,7 +80,8 @@ CREATE TABLE IF NOT EXISTS cashflows (
     kind        TEXT NOT NULL,
     amount_usd  TEXT NOT NULL,
     note        TEXT,
-    source      TEXT NOT NULL DEFAULT 'manual'
+    source      TEXT NOT NULL DEFAULT 'manual',
+    currency    TEXT NOT NULL DEFAULT 'USD'
 );
 CREATE INDEX IF NOT EXISTS idx_cashflows_at ON cashflows(at);
 
@@ -94,6 +96,27 @@ CREATE TABLE IF NOT EXISTS equity_history (
 );
 CREATE INDEX IF NOT EXISTS idx_equity_date ON equity_history(trade_date);
 """
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """예전 DB 를 그대로 열 수 있게 빠진 열(column)을 보충한다.
+
+    2026-11 코스피(원화) 원장이 붙으면서 `cashflows.currency` 가 추가됐다.
+    기존 기록은 모두 미국장 달러이므로 DEFAULT 'USD' 로 채운다.
+    """
+
+    def columns(table: str) -> set[str]:
+        try:
+            return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        except sqlite3.Error:
+            return set()
+
+    if "cashflows" in {
+        row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }:
+        cols = columns("cashflows")
+        if "currency" not in cols:
+            conn.execute("ALTER TABLE cashflows ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'")
 
 
 class Database:
@@ -113,5 +136,6 @@ class Database:
         conn = self.connect()
         try:
             conn.executescript(SCHEMA)
+            migrate(conn)
         finally:
             conn.close()

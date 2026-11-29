@@ -9,12 +9,12 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from .clock import ET, at_et, to_et
-from .config import GuardsConfig
+from .clock import ET, KST, at_et, to_et, to_kst
+from .config import GuardsConfig, KrSessionConfig
 
 LOG = logging.getLogger(__name__)
 
@@ -300,6 +300,191 @@ class SessionGuard:
                 now, self.config.fractional_close_buffer_min
             ),
         )
+
+
+@dataclass(frozen=True)
+class KrSessionWindow:
+    """한국장 정규장(연속매매) 한 거래일 — 09:00~15:20 KST."""
+
+    trading_date: date
+    regular_start: datetime
+    regular_end: datetime
+    single_price_auction_start: datetime | None = None
+    source: str = "static"
+
+    def is_open(self, now: datetime) -> bool:
+        return self.regular_start <= to_kst(now) < self.regular_end
+
+    def entry_window(self, open_delay_min: int = 5, close_buffer_min: int = 10) -> tuple[datetime, datetime]:
+        """신규 매수 창: 개장 +5분 ~ 마감 10분 전(15:10 KST)."""
+        return (
+            self.regular_start + timedelta(minutes=open_delay_min),
+            self.regular_end - timedelta(minutes=close_buffer_min),
+        )
+
+    def entry_allowed(self, now: datetime, open_delay_min: int = 5, close_buffer_min: int = 10) -> bool:
+        start, end = self.entry_window(open_delay_min, close_buffer_min)
+        return start <= to_kst(now) < end
+
+    def preemptive_window(self, start_min: int = 10, end_min: int = 2) -> tuple[datetime, datetime]:
+        """선제 청산/점검 창 — 15:10~15:18 KST."""
+        return (
+            self.regular_end - timedelta(minutes=start_min),
+            self.regular_end - timedelta(minutes=end_min),
+        )
+
+    def in_preemptive_window(self, now: datetime, start_min: int = 10, end_min: int = 2) -> bool:
+        start, end = self.preemptive_window(start_min, end_min)
+        return start <= to_kst(now) < end
+
+    def minutes_to_close(self, now: datetime) -> int:
+        return int((self.regular_end - to_kst(now)).total_seconds() // 60)
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "trading_date": self.trading_date.isoformat(),
+            "regular_start": self.regular_start.isoformat(),
+            "regular_end": self.regular_end.isoformat(),
+            "single_price_auction_start": (
+                None if self.single_price_auction_start is None else self.single_price_auction_start.isoformat()
+            ),
+            "source": self.source,
+        }
+
+
+class StaticKrCalendar(_BaseCalendar):
+    """`config/kr_market_calendar_2026.json` 기반 한국장 폴백 캘린더."""
+
+    def __init__(self, config_path: Path | None = None) -> None:
+        super().__init__()
+        path = config_path or Path(__file__).resolve().parents[2] / "config" / "kr_market_calendar_2026.json"
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        regular = raw.get("regular") or {}
+        self.open_time = str(regular.get("open", "09:00"))
+        self.close_time = str(regular.get("close", "15:20"))
+        self.auction_time = regular.get("single_price_auction")
+        self.holidays = frozenset(date.fromisoformat(item) for item in raw.get("holidays", []))
+        self.source = f"static:{Path(path).name}"
+
+    @staticmethod
+    def _at(day: date, hhmm: str) -> datetime:
+        hour, minute = (int(part) for part in hhmm.split(":"))
+        return datetime.combine(day, time(hour, minute), tzinfo=KST)
+
+    def session_on(self, day: date) -> KrSessionWindow | None:
+        if day in self._session_cache:
+            return self._session_cache[day]
+        if not self.is_trading_day(day):
+            self._session_cache[day] = None
+            return None
+        window = KrSessionWindow(
+            trading_date=day,
+            regular_start=self._at(day, self.open_time),
+            regular_end=self._at(day, self.close_time),
+            single_price_auction_start=(
+                None if not self.auction_time else self._at(day, str(self.auction_time))
+            ),
+            source=self.source,
+        )
+        self._session_cache[day] = window
+        return window
+
+
+class TossKrCalendar(_BaseCalendar):
+    """토스 `GET /api/v1/market-calendar/KR` 기반 (live 권장). 실패 시 정적 캘린더 폴백."""
+
+    def __init__(self, client, fallback: StaticKrCalendar | None = None) -> None:
+        super().__init__()
+        self.client = client
+        self.fallback = fallback or StaticKrCalendar()
+        self.holidays = self.fallback.holidays
+        self.source = "toss:market-calendar/KR"
+
+    def _fetch(self, day: date) -> KrSessionWindow | None:
+        try:
+            payload = self.client.get("/api/v1/market-calendar/KR", params={"date": day.isoformat()})
+        except Exception as exc:  # noqa: BLE001 - 캘린더 실패는 폴백
+            LOG.warning("토스 KR 캘린더 조회 실패 (%s): %s — 정적 캘린더로 폴백", day, exc)
+            return self.fallback.session_on(day)
+        today = (payload or {}).get("today") or {}
+        regular = ((today.get("integrated") or {}).get("regularMarket")) or None
+        if not regular:
+            return None
+        start = datetime.fromisoformat(regular["startTime"]).astimezone(KST)
+        end = datetime.fromisoformat(regular["endTime"]).astimezone(KST)
+        auction_raw = regular.get("singlePriceAuctionStartTime")
+        auction = datetime.fromisoformat(auction_raw).astimezone(KST) if auction_raw else None
+        return KrSessionWindow(
+            trading_date=day,
+            regular_start=start,
+            # 종가단일가(15:20~15:30)는 연속매매가 아니므로 정규장 끝을 단일가 시작으로 자른다.
+            regular_end=auction if auction is not None else min(end, start.replace(hour=15, minute=20)),
+            single_price_auction_start=auction,
+            source=self.source,
+        )
+
+    def session_on(self, day: date) -> KrSessionWindow | None:
+        if day in self._session_cache:
+            return self._session_cache[day]
+        window = self._fetch(day)
+        self._session_cache[day] = window
+        return window
+
+
+class KrSessionGuard:
+    """한국장 세션 가드 — 신규 매수 09:05~15:10, 선제 청산 15:10~15:18 KST."""
+
+    def __init__(self, calendar: MarketCalendar, config: KrSessionConfig) -> None:
+        self.calendar = calendar
+        self.config = config
+
+    def window_for(self, now: datetime) -> KrSessionWindow | None:
+        return self.calendar.session_on(to_kst(now).date())
+
+    def evaluate(self, now: datetime) -> "KrSessionEvaluation":
+        kst = to_kst(now)
+        window = self.window_for(now)
+        if window is None:
+            return KrSessionEvaluation(window=None, is_open=False, reason="market-holiday")
+        if kst < window.regular_start:
+            return KrSessionEvaluation(window=window, is_open=False, reason="before-open")
+        if kst >= window.regular_end:
+            return KrSessionEvaluation(window=window, is_open=False, reason="after-close")
+        preemptive = window.in_preemptive_window(
+            now, self.config.preemptive_start_min, self.config.preemptive_end_min
+        )
+        if preemptive:
+            return KrSessionEvaluation(
+                window=window, is_open=True, entry_allowed=False, preemptive=True, reason="preemptive-window"
+            )
+        if not window.entry_allowed(now, self.config.entry_open_delay_min, self.config.entry_close_buffer_min):
+            start, _end = window.entry_window(self.config.entry_open_delay_min, self.config.entry_close_buffer_min)
+            reason = "opening-grace" if kst < start else "closing-grace"
+            return KrSessionEvaluation(window=window, is_open=True, entry_allowed=False, reason=reason)
+        return KrSessionEvaluation(window=window, is_open=True, entry_allowed=True, reason="")
+
+
+@dataclass(frozen=True)
+class KrSessionEvaluation:
+    window: KrSessionWindow | None
+    is_open: bool
+    entry_allowed: bool = False
+    preemptive: bool = False
+    reason: str = ""
+
+    @property
+    def can_trade_sell(self) -> bool:
+        """청산은 장중이면 항상 시도한다 (fail-open)."""
+        return self.is_open
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "is_open": self.is_open,
+            "entry_allowed": self.entry_allowed,
+            "preemptive": self.preemptive,
+            "reason": self.reason,
+            "window": None if self.window is None else self.window.to_dict(),
+        }
 
 
 @dataclass(frozen=True)

@@ -70,6 +70,7 @@ class OrderRequest:
     limit_price: Decimal | None = None
     reason: str = ""
     ref_price: Decimal | None = None  # 페이퍼 체결 기준가(테스트·시뮬레이션)
+    currency: str = "USD"            # USD(미국장 금액 주문) · KRW(코스피 정수 1주 주문)
 
     def __post_init__(self) -> None:
         if self.side not in ("BUY", "SELL"):
@@ -88,6 +89,7 @@ class OrderRequest:
 class OrderResult:
     client_order_id: str
     status: str
+    symbol: str = ""
     broker_order_id: str | None = None
     filled_qty: Decimal = ZERO
     avg_price: Decimal | None = None
@@ -163,6 +165,15 @@ class AccountState:
     equity_usd: Decimal
     positions: Mapping[str, PositionView] = field(default_factory=dict)
     as_of: datetime | None = None
+    currency: str = "USD"  # 필드 이름은 USD 기준이지만 값의 단위는 currency 를 따른다(코스피=KRW).
+
+    @property
+    def cash(self) -> Decimal:
+        return self.cash_usd
+
+    @property
+    def equity(self) -> Decimal:
+        return self.equity_usd
 
     def exposure(self) -> Decimal:
         return sum((view.market_value() for view in self.positions.values()), ZERO)
@@ -195,6 +206,7 @@ class CycleReport:
     skipped: str | None = None
     equity_usd: Decimal = ZERO
     cash_usd: Decimal = ZERO
+    currency: str = "USD"
     sells: tuple[OrderResult, ...] = ()
     buys: tuple[OrderResult, ...] = ()
     blocked: tuple[str, ...] = ()

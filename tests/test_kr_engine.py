@@ -1,0 +1,241 @@
+"""코스피 엔진(`engine/kr.py`) 사이클 테스트 — 모의매매 · 정수 1주 · 수동 매도 대응."""
+
+from __future__ import annotations
+
+import pathlib
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+from alpha_shield.broker.paper import PaperKrBroker
+from alpha_shield.calendar import StaticKrCalendar
+from alpha_shield.clock import KST, FixedKrClock
+from alpha_shield.config import load_all, load_settings, load_strategy_kr
+from alpha_shield.engine.kr import KrEngine
+from alpha_shield.marketdata.base import InMemoryMarketData
+from alpha_shield.models import Bar, Position, Quote
+from alpha_shield.state.db import Database
+from alpha_shield.state.repo import Repo
+
+from helpers import make_daily, make_intraday
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+KR_CALENDAR = ROOT / "config" / "kr_market_calendar_2026.json"
+SAMSUNG = "005930"
+HYNIX = "000660"
+KAKAO = "035720"
+
+
+def d(value: object) -> Decimal:
+    return Decimal(str(value))
+
+
+def kst(year: int = 2026, month: int = 12, day: int = 1, hour: int = 10, minute: int = 0) -> datetime:
+    return datetime(year, month, day, hour, minute, tzinfo=KST)
+
+
+def falling(price: int, count: int = 220) -> list[Bar]:
+    """SMA200×0.95 위에서 마지막 3일만 내려 RSI(2) ≤ 15 인 일봉 (ATR ≈ 1.2%)."""
+    base = d(price)
+    closes = [base] * (count - 7) + [
+        base * d("1.06"), base * d("1.05"), base * d("1.04"),
+        base * d("1.03"), base * d("1.02"), base * d("1.01"), base,
+    ]
+    return make_daily(closes, last_day=date(2026, 11, 30), spread="0.006")
+
+
+class KrHarness:
+    def __init__(self, tmp_path, *, now: datetime | None = None, cash: str = "1000000", mode: str = "paper") -> None:
+        self.state_dir = tmp_path / "state"
+        self.settings = load_settings(env={}, root=ROOT, mode=mode, data_dir=str(self.state_dir))
+        _settings, _us, self.guards = load_all(root=ROOT, mode=mode, data_dir=str(self.state_dir))
+        self.strategy = load_strategy_kr()
+        self.repo = Repo(Database(self.settings.db_path))
+        self.clock = FixedKrClock(now or kst())
+        self.md = InMemoryMarketData(quotes={}, daily={}, intraday={})
+        self.broker = PaperKrBroker(
+            d(cash), slippage_bps=d("0"), commission_bps=d("0"), tax_bps=d("0"), clock=self.clock.now
+        )
+        self.engine = KrEngine(
+            mode=mode,
+            strategy=self.strategy,
+            guards_config=self.guards,
+            repo=self.repo,
+            broker=self.broker,
+            market_data=self.md,
+            calendar=StaticKrCalendar(KR_CALENDAR),
+            clock=self.clock,
+            halt_file=tmp_path / "halt.flag",
+        )
+
+    # ---- 시세 준비
+    def quote(self, symbol: str, price: object, ago_seconds: int = 5) -> Quote:
+        quote = Quote(
+            symbol=symbol,
+            last_price=d(price),
+            timestamp=self.clock.now() - timedelta(seconds=ago_seconds),
+            currency="KRW",
+        )
+        self.md._quotes[symbol] = quote
+        return quote
+
+    def dip(self, symbol: str, price: object, hod: object | None = None) -> None:
+        """종목을 '눌림 진입 조건' 상태로 만든다 (마지막 3일 하락 + 장중 고점 대비 하락)."""
+        price_d = d(price)
+        self.md._daily[symbol] = falling(int(price_d))
+        self.md._quotes[symbol] = Quote(
+            symbol=symbol, last_price=price_d, timestamp=self.clock.now() - timedelta(seconds=5), currency="KRW"
+        )
+        high = d(hod) if hod is not None else price_d * d("1.015")
+        bars = make_intraday([high, high, price_d], price_d, day=self.clock.now().date(), start_hour=9)
+        self.md._intraday[symbol] = bars
+
+    def hold(self, symbol: str, qty: object, avg: object, first_entry: date = date(2026, 11, 27)) -> None:
+        """로컬 원장과 브로커 보유를 같은 수량으로 맞춘다(수동 매도로 오판하지 않게)."""
+        self.repo.save_position(
+            Position(symbol, d(qty), d(avg), kst(hour=9, minute=10), first_entry, d("5"))
+        )
+        self.broker._positions[symbol] = {"qty": d(qty), "avg_price": d(avg)}
+
+    def cycle(self):
+        return self.engine.run_cycle()
+
+    def close(self) -> None:
+        self.repo.close()
+
+
+def test_out_of_session_skips(tmp_path):
+    h = KrHarness(tmp_path, now=kst(hour=8, minute=30))
+    try:
+        report = h.cycle()
+        assert report.skipped == "before-open"
+        assert report.currency == "KRW"
+        assert report.buys == ()
+    finally:
+        h.close()
+
+
+def test_entry_buys_integer_shares_and_records_position(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        h.dip(SAMSUNG, "71000")
+        report = h.cycle()
+        assert len(report.buys) == 1
+        result = report.buys[0]
+        assert result.is_filled
+        assert result.filled_qty == d("2")     # floor(212,500 / 71,000) = 2주
+        position = h.repo.position(SAMSUNG)
+        assert position is not None
+        assert position.qty == d("2")
+        assert position.tp_target_pct == d("5.0")  # VIX 미확인 -> 보수적 +5%
+        assert h.broker.cash < d("1000000")
+    finally:
+        h.close()
+
+
+def test_expensive_symbol_is_skipped_and_next_ranked_bought(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        # 삼성전자(가중치 1.5)는 1주 값이 1차 배정(212,500원)보다 비싸 수량 0 → SK하이닉스 매수
+        h.dip(SAMSUNG, "300000")
+        h.dip(HYNIX, "200000")
+        report = h.cycle()
+        symbols = [item.symbol for item in report.buys]
+        assert symbols == [HYNIX]
+        assert report.buys[0].filled_qty == d("1")
+        assert f"{SAMSUNG}:qty-zero" in report.blocked or f"{SAMSUNG}:qty-zero" in " ".join(report.blocked)
+        assert h.repo.position(SAMSUNG) is None
+        assert h.repo.position(HYNIX) is not None
+    finally:
+        h.close()
+
+
+def test_stop_loss_sells_whole_position(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        h.hold(SAMSUNG, "5", "100000")
+        h.quote(SAMSUNG, "94000")
+        report = h.cycle()
+        assert len(report.sells) == 1
+        filled = h.repo.filled_orders()
+        assert any(row.reason == "stop_loss" and row.symbol == SAMSUNG for row in filled)
+        assert report.sells[0].filled_qty == d("5")
+        assert h.repo.position(SAMSUNG) is None
+        assert h.repo.cooldown_reason(SAMSUNG) == "stop_loss_eod"
+    finally:
+        h.close()
+
+
+def test_preemptive_exit_in_1510_window(tmp_path):
+    h = KrHarness(tmp_path, now=kst(hour=15, minute=12))
+    try:
+        h.hold(SAMSUNG, "5", "100000")
+        h.quote(SAMSUNG, "95200")   # -4.8% (손절 -5.0% 0.5%p 이내)
+        report = h.cycle()
+        assert len(report.sells) == 1
+        assert any(row.reason == "eod_preemptive_stop" for row in h.repo.filled_orders())
+        assert h.repo.position(SAMSUNG) is None
+    finally:
+        h.close()
+
+
+def test_no_new_buys_in_preemptive_window(tmp_path):
+    h = KrHarness(tmp_path, now=kst(hour=15, minute=12))
+    try:
+        h.dip(SAMSUNG, "71000")
+        report = h.cycle()
+        assert report.buys == ()
+        assert "session:preemptive-window" in report.blocked
+    finally:
+        h.close()
+
+
+def test_manual_sell_in_toss_app_frees_slot(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        h.repo.save_position(
+            Position(KAKAO, d("10"), d("50000"), kst(day=30, hour=10), date(2026, 11, 30), d("5"))
+        )
+        h.quote(KAKAO, "51000")
+        report = h.cycle()
+        assert h.repo.position(KAKAO) is None
+        assert any("수동 매도" in note for note in report.notes)
+        manual = [row for row in h.repo.filled_orders() if row.symbol == KAKAO and row.reason == "manual-close"]
+        assert len(manual) == 1
+        assert manual[0].filled_qty == d("10")
+        assert "reconcile:mismatch" not in report.blocked
+    finally:
+        h.close()
+
+
+def test_kill_switch_blocks_daily_loss(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        h.repo.ensure_day_state(date(2026, 12, 1), d("1100000"), h.clock.now())
+        h.dip(SAMSUNG, "71000")
+        report = h.cycle()
+        assert report.buys == ()
+        assert any(reason.startswith("kill-switch") for reason in report.blocked)
+    finally:
+        h.close()
+
+
+def test_order_quantity_never_exceeds_slot_allocation(tmp_path):
+    h = KrHarness(tmp_path, cash="3000000")
+    try:
+        h.dip(SAMSUNG, "71000")   # 3,000,000 -> 1차 637,500 -> 8주 (568,000)
+        report = h.cycle()
+        assert report.buys[0].filled_qty == d("8")
+        assert report.buys[0].filled_amount <= d("637500")
+    finally:
+        h.close()
+
+
+def test_reconcile_records_state(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        h.cycle()
+        state = h.repo.kv_get_json("kr_reconcile_state")
+        assert state is not None
+        assert state["ok"] is True
+    finally:
+        h.close()

@@ -1,0 +1,103 @@
+# ============================================================================
+# ALPHA SHIELD KR — 코스피 대형주 10종목 · 원화 동적 시드 · 정수 1주 주문
+#
+# 미국장(ALPHA_SHIELD US, `strategy.yaml`)과 같은 진입·물타기·청산 엔진을 쓰고,
+# 자금·주문 규격만 한국장/원화에 맞게 바꾼 설정입니다.
+#   - 슬롯 2개 고정, 5분 주기, 한국장 09:00~15:20 KST
+#   - 신규 매수: 09:05 ~ 15:10 KST · 선제 청산/점검: 15:10 ~ 15:18 KST
+#   - 원화 동적 시드: 버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50%
+#   - 주문 수량 = floor(배정금액 / 현재가) 정수 1주. 1주도 못 사면 그 종목은 건너뛰고
+#     차순위 시그널 종목을 매수합니다.
+# ============================================================================
+
+market: KR
+currency: KRW
+
+universe:
+  # 알파 가중치 (슬롯 경쟁 점수 = 알파 가중치 × min(|낙폭| / |진입 임계|, 상한 배수))
+  "005930": 1.5   # 삼성전자
+  "000660": 1.4   # SK하이닉스
+  "005380": 1.1   # 현대차
+  "000270": 1.0   # 기아
+  "035420": 1.0   # NAVER
+  "035720": 1.1   # 카카오
+  "068270": 1.0   # 셀트리온
+  "373220": 0.9   # LG에너지솔루션
+  "005490": 0.9   # POSCO홀딩스
+  "105560": 0.8   # KB금융
+
+names:
+  "005930": 삼성전자
+  "000660": SK하이닉스
+  "005380": 현대차
+  "000270": 기아
+  "035420": NAVER
+  "035720": 카카오
+  "068270": 셀트리온
+  "373220": LG에너지솔루션
+  "005490": POSCO홀딩스
+  "105560": KB금융
+
+capital:
+  slots: 2                       # 2슬롯 고정 (미국장과 동일)
+  sizing_mode: dynamic_proportional_krw
+  dynamic_entry_ratio: 0.5       # 슬롯 한도 중 1차 매수 비중 (나머지는 물타기)
+  cash_buffer_pct: 0.15          # 안전 버퍼 = max(총자산 × 15%, 100,000원)
+  cash_buffer_min_krw: 100000
+  min_order_krw: 1000            # 1,000원 미만 주문 금지
+
+entry:
+  atr_period: 20
+  atr_drawdown_multiple: 0.52    # 장중 고점 대비 -0.52 × ATR(20)% 이상 눌림
+  rsi_period: 2
+  rsi_max: 15                    # RSI(2) ≤ 15
+  chase_rsi_block: 70            # RSI(2) ≥ 70 이면 추격 매수 차단
+  sma_period: 200
+  sma_floor_ratio: 0.95          # 주가 ≥ SMA200 × 0.95
+  score_cap_multiple: 2.5        # 점수 낙폭 비율 최대 2.5배 상한
+  crash_atr_multiple: 3.0        # -3.0 × ATR(20)% 초과 급락은 당일 신규 매수 제외
+  atr_fallback_pct:
+    "005930": 1.2                # 대형주는 변동성이 낮아 폴백 낙폭을 조금 좁힌다
+    "000660": 1.5
+    "373220": 1.6
+    __default__: 1.3
+  signal_ttl_seconds: 900        # BUY 신호 15분 만료
+  signal_redelivery_rsi_max: 25
+  hod_outlier_filter: true
+
+add:
+  trigger_pct: 1.5               # 평단 대비 최소 -1.5% 추가 하락
+  atr_multiple: 0.8              # 또는 0.8 × ATR(20)% (둘 중 큰 값)
+  rsi_max: 35
+  max_adds: 1                    # 종목당 물타기 최대 1회
+  min_interval_hours: 2          # 1차 진입 후 최소 2시간(또는 익거래일) 경과
+
+exit:
+  stop_loss_pct: 5.0             # 단일 진입 -5.0%
+  stop_loss_added_pct: 3.5       # 물타기 포지션 -3.5%
+  preemptive_near_stop_pct: 0.5  # 15:10~15:18 KST 손절선 0.5%p 이내 선제 청산
+  take_profit_vix_low: 18.0      # 진입 시 확정 VIX 종가 < 18.0
+  take_profit_low_vix_pct: 8.0   #  -> +8.0%
+  take_profit_high_vix_pct: 5.0  # VIX ≥ 18.0 또는 미확인 -> +5.0%
+  time_exit_trading_days: 10     # 최초 진입일 기준 10거래일
+  time_exit_calendar_days: 14    # 또는 달력 14일
+  trailing_on_time_exit: true
+  trailing_trigger_pct: 3.0
+  trailing_drawdown_pct: 2.0
+  cooldown_seconds: 900          # 일반 청산 후 재진입 15분 쿨다운
+  stop_loss_eod_cooldown: true   # 손절 시 당일 재진입 금지
+  force_exit_buffer_min: 10      # 마감 10분 전부터 신규 매수 금지 (청산은 계속)
+
+session:
+  open_time: "09:00"
+  close_time: "15:20"            # KRX 정규장 연속매매 마감 (15:20~15:30 종가단일가)
+  entry_open_delay_min: 5        # 09:05 이후 신규 매수 (첫 5분봉 확보)
+  entry_close_buffer_min: 10     # 15:10 이후 신규 매수 금지
+  preemptive_start_min: 10       # 15:10 선제 청산/점검 시작
+  preemptive_end_min: 2          # 15:18 종료
+
+paper:
+  starting_cash_krw: 1000000
+  slippage_bps: 5                # 시장가 체결 가정 슬리피지 0.05%
+  commission_bps: 1.4            # 토스증권 국내주식 수수료 0.014%
+  tax_bps: 15                    # 증권거래세(농특세 포함) 매도 0.15%

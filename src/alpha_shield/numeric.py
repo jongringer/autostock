@@ -67,6 +67,18 @@ def pct4(value: Decimal) -> Decimal:
     return value.quantize(_Q4, rounding=ROUND_HALF_UP)
 
 
+def int_down(value: Decimal) -> int:
+    """정수 1주 단위 주문 수량 — 내림(floor). 1주 값이 배정 금액보다 크면 0."""
+    if value <= ZERO:
+        return 0
+    return int(value.to_integral_value(rounding=ROUND_DOWN))
+
+
+def won(value: Decimal) -> Decimal:
+    """원화 금액 (정수 원, 반올림)."""
+    return value.quantize(ONE, rounding=ROUND_HALF_UP)
+
+
 def pct_change(new: Decimal, old: Decimal) -> Decimal | None:
     """(new-old)/old*100. old 가 0 이면 None."""
     if old == ZERO:

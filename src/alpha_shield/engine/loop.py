@@ -60,6 +60,12 @@ from ..reporting.performance import ensure_initial_deposit, sync_equity
 from ..strategy.sizing import Budget, plan_add, plan_new_entry, spendable_cash
 from ..strategy.slots import free_slots, rank_candidates
 from .alerts import Alerter, DecisionLog
+from .manual_sync import (
+    apply_manual_adjustments,
+    describe_mismatches,
+    detect_manual_changes,
+    recent_order_symbols,
+)
 from .reconcile import reconcile
 
 LOG = logging.getLogger(__name__)
@@ -224,13 +230,15 @@ class Engine:
         equity, cash = account.equity_usd, account.cash_usd
         self.repo.ensure_day_state(today, equity, now)
         self._track_performance(equity, cash, today, now)
-        self._reconcile(account, today, now)
 
         # 미체결 주문 동기화 (REST 폴링) — WS 미구현 보완
         self._sync_pending_orders(now, today)
+        # 토스 앱에서 직접 매도한 수량·종목을 매 사이클 반영한다(슬롯 잠김·매도 거절 방지).
+        manual_notes = self._sync_manual_positions(account, now, today, quotes)
+        self._reconcile(account, today, now)
         positions = {position.symbol: position for position in self.repo.positions()}
 
-        report = CycleReport(at=now, equity_usd=equity, cash_usd=cash)
+        report = CycleReport(at=now, equity_usd=equity, cash_usd=cash, notes=tuple(manual_notes))
         blocked: list[str] = []
 
         # ---------------------------------------------------------- (1) Kill Switch
@@ -1263,6 +1271,78 @@ class Engine:
         sequence = int(self.repo.kv_get("order_seq", "0") or "0") + 1
         self.repo.kv_set("order_seq", str(sequence))
         return f"as-{today.strftime('%Y%m%d')}-{symbol}-{purpose}{sequence:03d}"
+
+    def _open_order_symbols(self) -> set[str] | None:
+        """브로커 미체결 주문의 종목(확인 불가면 None)."""
+        getter = getattr(self.broker, "open_orders", None)
+        if getter is None:
+            return None
+        try:
+            orders = getter() or []
+        except Exception as exc:  # noqa: BLE001 - 확인 불가는 로컬 미체결 기록으로 판단
+            LOG.warning("미체결 주문 조회 실패: %s", exc)
+            return None
+        symbols: set[str] = set()
+        for item in orders:
+            symbol = str(item.get("symbol") or "").upper()
+            if symbol:
+                symbols.add(symbol)
+        return symbols
+
+    def _sync_manual_positions(
+        self,
+        account: AccountState,
+        now: datetime,
+        today: date,
+        quotes: Mapping[str, Quote],
+    ) -> list[str]:
+        """토스 앱 수동 매도/부분 매도를 로컬 원장에 반영한다.
+
+        사용자가 앱에서 직접 팔면 브로커 보유가 줄어든다. 그대로 두면 슬롯이 잠기고
+        없는 수량을 팔려다 매도가 거절되므로, 매 사이클 차이를 확인해 정리한다.
+        미체결 주문(로컬·브로커)이 있는 종목은 체결 중일 수 있어 건드리지 않는다.
+        """
+        local = self.repo.positions()
+        if not local:
+            return []
+        # 미체결 동기화로 방금 체결된 포지션을 '수동 매도'로 오판하지 않도록 잔고를 새로 읽는다.
+        try:
+            fresh = self.broker.account()
+        except Exception as exc:  # noqa: BLE001 - 조회 실패 시 이번 사이클 판단 기준을 그대로 쓴다
+            LOG.warning("수동 매도 대조용 잔고 재조회 실패: %s", exc)
+            fresh = account
+        changes = detect_manual_changes(
+            local, fresh.positions, self.guards_config.risk.reconcile_qty_tolerance
+        )
+        if not changes:
+            return []
+        pending_local = {order.symbol for order in self.repo.pending_orders()}
+        recent = recent_order_symbols(self.repo, now)
+        open_remote = self._open_order_symbols()
+        safe = [
+            item
+            for item in changes
+            if item.symbol not in pending_local
+            and item.symbol not in recent
+            and (open_remote is None or item.symbol not in open_remote)
+        ]
+        if not safe:
+            return []
+        prices = {symbol: quote.last_price for symbol, quote in quotes.items()}
+        notes = apply_manual_adjustments(
+            self.repo, safe, now=now, today=today, mode=self.mode, prices=prices
+        )
+        for note in notes:
+            self.alerter.notify("warn", f"수동 매도 감지 — {note}")
+        # 수동 조정 뒤 브로커에만 남은 수량(수동 매수 추정)은 불일치로 남겨 신규 매수를 멈춘다.
+        remaining = describe_mismatches(self.repo.positions(), fresh.positions)
+        if remaining:
+            self.repo.kv_set_json(
+                "reconcile_state",
+                {"date": today.isoformat(), "ok": False, "mismatches": remaining, "at": now.isoformat()},
+            )
+            self.alerter.notify("error", "브로커에만 있는 보유 — 신규 매수 중단", mismatches=remaining)
+        return notes
 
     def _reconcile(self, account: AccountState, today: date, now: datetime, force: bool = False) -> None:
         state = self.repo.kv_get_json("reconcile_state")

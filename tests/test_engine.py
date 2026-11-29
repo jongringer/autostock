@@ -269,11 +269,27 @@ class EnginePaperTests(unittest.TestCase):
         self.assertEqual(report.buys, ())
         self.assertIn("kill-switch:manual", report.blocked)
 
-    def test_reconcile_mismatch_blocks_buys(self):
-        # 로컬에만 있는 포지션 (브로커 미보유) -> 불일치
+    def test_manual_close_in_app_is_adopted_and_frees_slot(self):
+        # 사용자가 토스 앱에서 직접 매도 -> 브로커 0주. 로컬 슬롯을 정리하고 매수를 재개한다.
         self.h.repo.save_position(
-            Position("AAPL", d("0.5"), d("100"), et(2026, 12, 1, 10), date(2026, 12, 1), d("8"))
+            Position("AAPL", d("0.5"), d("100"), et(2026, 11, 30, 10), date(2026, 11, 30), d("8"))
         )
+        self.h.md.set_daily("AAPL", make_daily([100] * 210, last_day=date(2026, 11, 30)))
+        self.h.md.set_quote("AAPL", 100, at=self.h.now - timedelta(seconds=10))
+        report = self.h.cycle()
+        self.assertIsNone(self.h.repo.position("AAPL"))
+        self.assertTrue(any("AAPL" in note for note in report.notes))
+        manual = [
+            row
+            for row in self.h.repo.filled_orders()
+            if row.symbol == "AAPL" and row.reason == "manual-close"
+        ]
+        self.assertEqual(len(manual), 1)
+        self.assertNotIn("reconcile-mismatch", report.blocked)
+
+    def test_broker_only_position_blocks_buys(self):
+        # 브로커에만 있는 보유(수동 매수 추정) -> 불일치로 남겨 신규 매수를 멈춘다.
+        self.h.broker._positions = {"AAPL": {"qty": d("0.5"), "avg_price": d("100")}}
         self.h.md.set_daily("AAPL", make_daily([100] * 210, last_day=date(2026, 11, 30)))
         self.h.md.set_quote("AAPL", 100, at=self.h.now - timedelta(seconds=10))
         report = self.h.cycle()

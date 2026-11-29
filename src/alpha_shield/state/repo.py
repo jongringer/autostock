@@ -10,7 +10,7 @@ from typing import Iterable, Mapping
 
 from ..models import OrderRequest, OrderResult, Position
 from ..numeric import ZERO, dec
-from .db import SCHEMA, Database
+from .db import SCHEMA, Database, migrate
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,7 @@ class DayState:
 
 
 CASHFLOW_KINDS = ("DEPOSIT", "WITHDRAWAL")
+CASHFLOW_CURRENCIES = ("USD", "KRW")
 
 
 @dataclass(frozen=True)
@@ -66,11 +67,21 @@ class Cashflow:
     amount_usd: Decimal
     note: str
     source: str
+    currency: str = "USD"
+
+    @property
+    def amount(self) -> Decimal:
+        """원 통화 금액(미국장 USD · 코스피 KRW)."""
+        return self.amount_usd
 
     @property
     def signed_usd(self) -> Decimal:
         """입금은 +, 출금은 -."""
         return self.amount_usd if self.kind == "DEPOSIT" else -self.amount_usd
+
+    @property
+    def signed(self) -> Decimal:
+        return self.signed_usd
 
 
 @dataclass(frozen=True)
@@ -93,6 +104,7 @@ class Repo:
         self.conn = database.connect()
         # 초기화가 안 된 DB 로 들어와도 안전하게
         self.conn.executescript(SCHEMA)
+        migrate(self.conn)
 
     def close(self) -> None:
         try:
@@ -418,19 +430,33 @@ class Repo:
         amount_usd: Decimal,
         note: str = "",
         source: str = "manual",
+        currency: str = "USD",
     ) -> int:
-        """입금(DEPOSIT)·출금(WITHDRAWAL) 한 건 기록. 금액은 양수로 넘긴다."""
+        """입금(DEPOSIT)·출금(WITHDRAWAL) 한 건 기록. 금액은 양수로 넘긴다.
+
+        `currency` 로 미국장(USD)과 코스피(KRW)를 분리해 기록한다.
+        """
         if kind not in CASHFLOW_KINDS:
             raise ValueError(f"알 수 없는 입출금 종류: {kind}")
+        code = str(currency).upper()
+        if code not in CASHFLOW_CURRENCIES:
+            raise ValueError(f"알 수 없는 입출금 통화: {currency}")
         if amount_usd <= ZERO:
             raise ValueError("입출금 금액은 0보다 커야 합니다")
         cursor = self.conn.execute(
-            "INSERT INTO cashflows (at, trade_date, kind, amount_usd, note, source) VALUES (?, ?, ?, ?, ?, ?)",
-            (at.isoformat(), trade_date.isoformat(), kind, str(amount_usd), note, source),
+            "INSERT INTO cashflows (at, trade_date, kind, amount_usd, note, source, currency)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (at.isoformat(), trade_date.isoformat(), kind, str(amount_usd), note, source, code),
         )
         return int(cursor.lastrowid)
 
-    def cashflows(self, start: datetime | None = None, end: datetime | None = None) -> list[Cashflow]:
+    def cashflows(
+        self,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        currency: str | None = None,
+    ) -> list[Cashflow]:
+        """입출금 목록. `currency` 를 주면 그 통화만 돌려준다(USD/KRW)."""
         sql = "SELECT * FROM cashflows"
         params: list[str] = []
         clauses = []
@@ -440,6 +466,9 @@ class Repo:
         if end is not None:
             clauses.append("at < ?")
             params.append(end.isoformat())
+        if currency is not None:
+            clauses.append("currency = ?")
+            params.append(str(currency).upper())
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY at, id"
@@ -452,13 +481,26 @@ class Repo:
                 amount_usd=dec(row["amount_usd"]),
                 note=row["note"] or "",
                 source=row["source"],
+                currency=row["currency"] if "currency" in row.keys() else "USD",
             )
             for row in rows
         ]
 
-    def net_cashflow(self, start: datetime | None = None, end: datetime | None = None) -> Decimal:
-        """순입금 = 입금 합계 - 출금 합계."""
-        return sum((flow.signed_usd for flow in self.cashflows(start, end)), ZERO)
+    def net_cashflow(
+        self,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        currency: str | None = None,
+    ) -> Decimal:
+        """순입금 = 입금 합계 - 출금 합계 (`currency` 로 통화 선택)."""
+        return sum((flow.signed_usd for flow in self.cashflows(start, end, currency)), ZERO)
+
+    def cashflow_totals(self, currency: str | None = None) -> dict[str, Decimal]:
+        """통화별 입금·출금 합계."""
+        flows = self.cashflows(currency=currency)
+        deposits = sum((flow.amount_usd for flow in flows if flow.kind == "DEPOSIT"), ZERO)
+        withdrawals = sum((flow.amount_usd for flow in flows if flow.kind == "WITHDRAWAL"), ZERO)
+        return {"deposits": deposits, "withdrawals": withdrawals, "net": deposits - withdrawals}
 
     def delete_cashflow(self, flow_id: int) -> bool:
         cursor = self.conn.execute("DELETE FROM cashflows WHERE id=?", (flow_id,))

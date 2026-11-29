@@ -28,10 +28,10 @@ from urllib.parse import unquote, urlparse
 
 from . import __version__
 from .broker.dryrun import DryRunBroker
-from .broker.paper import PaperBroker
-from .calendar import SessionGuard, StaticUsCalendar
+from .broker.paper import PaperBroker, PaperKrBroker, RepoPaperStore
+from .calendar import KrSessionGuard, SessionGuard, StaticKrCalendar, StaticUsCalendar
 from .clock import ET, et_date, now_et, to_kst
-from .config import ConfigError, GuardsConfig, Settings, StrategyConfig
+from .config import ConfigError, GuardsConfig, KrStrategyConfig, Settings, StrategyConfig
 from .indicators import atr_pct, robust_intraday_high, sma, wilder_rsi
 from .guards.account import AccountRegulationGuard
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
@@ -465,6 +465,10 @@ class WebApp:
         interval: int = 300,
         refresh_seconds: float = 60.0,
         token: str | None = None,
+        kr_strategy: KrStrategyConfig | None = None,
+        kr_repo_factory: Callable[[], Repo] | None = None,
+        kr_market_data=None,
+        kr_calendar=None,
     ) -> None:
         self.settings = settings
         self.strategy = strategy
@@ -481,6 +485,21 @@ class WebApp:
         self._macro, self._macro_error = self._load_macro()
         symbols = list(strategy.universe.symbols)
         self.feed = SnapshotFeed(market_data, symbols, refresh_seconds=refresh_seconds, clock=clock)
+        # ---- 코스피(원화) — 별도 원장·캘린더·시세 공급
+        self.kr_strategy = kr_strategy
+        self.kr_repo_factory = kr_repo_factory
+        self.kr_calendar = kr_calendar or (
+            StaticKrCalendar(settings.root / "config" / "kr_market_calendar_2026.json") if kr_strategy else None
+        )
+        self.kr_session_guard = (
+            KrSessionGuard(self.kr_calendar, kr_strategy.session) if kr_strategy and self.kr_calendar else None
+        )
+        kr_data = kr_market_data if kr_market_data is not None else market_data
+        self.kr_feed = (
+            SnapshotFeed(kr_data, list(kr_strategy.universe.symbols), refresh_seconds=refresh_seconds, clock=clock)
+            if kr_strategy is not None
+            else None
+        )
         self.started_at = clock()
 
     # ---------------------------------------------------------------- 준비
@@ -495,13 +514,19 @@ class WebApp:
 
     def start_feed(self) -> None:
         self.feed.start()
+        if self.kr_feed is not None:
+            self.kr_feed.start()
 
     def stop_feed(self) -> None:
         self.feed.stop()
+        if self.kr_feed is not None:
+            self.kr_feed.stop()
 
     def prime(self) -> None:
         """테스트·즉시 확인용: 시세 스냅샷을 한 번 동기적으로 채운다."""
         self.feed.refresh_once()
+        if self.kr_feed is not None:
+            self.kr_feed.refresh_once()
 
     # ---------------------------------------------------------------- 상태
     @property
@@ -598,6 +623,7 @@ class WebApp:
                 "positions": [self._position_view(position, snapshot, today, repo) for position in positions],
                 "orders": self._orders_view(repo),
                 "alerts": self._alerts_view(),
+                "kr": self.kr_status() if self.kr_enabled() else {"ok": False, "enabled": False},
             }
         finally:
             repo.close()
@@ -1067,6 +1093,333 @@ class WebApp:
         return out
 
     # ---------------------------------------------------------------- 제어
+    # ================================================================== 코스피(KR)
+    def kr_enabled(self) -> bool:
+        return self.kr_strategy is not None and self.kr_repo_factory is not None
+
+    def kr_status(self) -> dict[str, Any]:
+        """코스피 대형주 10종목·원화 시드·KR 슬롯 상태 — 화면의 🇰🇷 코스피 탭."""
+        strategy = self.kr_strategy
+        if strategy is None or self.kr_repo_factory is None:
+            return {"ok": False, "enabled": False, "market": "KR", "universe": [], "reason": "kr-disabled"}
+        now = self.clock()
+        snapshot = self.kr_feed.snapshot() if self.kr_feed is not None else MarketSnapshot()
+        repo = self.kr_repo_factory()
+        try:
+            positions = repo.positions()
+            account = self._kr_account_view(repo, snapshot)
+            equity = dec(account["equity_usd"]) if account.get("equity_usd") not in (None, "") else ZERO
+            cash = dec(account["cash_usd"]) if account.get("cash_usd") not in (None, "") else ZERO
+            plan = strategy.capital.sizing(equity)
+            session = self.kr_session_guard.evaluate(now) if self.kr_session_guard else None
+            universe = self._kr_universe_view(snapshot, now, positions)
+            examples = {
+                label: strategy.capital.sizing(dec(value)).as_dict()
+                for label, value in (("1000000", "1000000"), ("3000000", "3000000"), ("10000000", "10000000"))
+            }
+            return {
+                "ok": True,
+                "enabled": True,
+                "market": "KR",
+                "currency": "KRW",
+                "mode": "kr",
+                "generated_at": now.isoformat(),
+                "account": account,
+                "slots": {
+                    "total": strategy.capital.slots,
+                    "used": len(positions),
+                    "free": free_slots(strategy.capital.slots, positions),
+                    "sizing": plan.as_dict(),
+                    "tier": {"entry_krw": _money(plan.entry_krw), "cap_krw": _money(plan.symbol_cap_krw)},
+                },
+                "positions": [self._kr_position_view(position, snapshot) for position in positions],
+                "universe": universe,
+                "universe_note": self._kr_universe_note(snapshot, strategy),
+                "session": self._kr_session_view(session, now) if session else {"label": "—", "is_open": False},
+                "sizing_examples": examples,
+                "session_rules": {
+                    "market_hours": f"{strategy.session.open_time}~{strategy.session.close_time} KST",
+                    "entry_window": strategy.session.describe(),
+                    "order_unit": "정수 1주 (floor(금액/현재가)) — 1주도 못 사면 차순위 시그널",
+                },
+                "kill_switch": "",
+                "safety": {
+                    "halted": False,
+                    "live_allowed": self.live_block_reason() is None,
+                    "live_block_reason": self.live_block_reason() or "",
+                    "reconcile": (repo.kv_get_json("kr_reconcile_state") or {}),
+                },
+            }
+        finally:
+            repo.close()
+
+    def _kr_account_view(self, repo: Repo, snapshot: MarketSnapshot) -> dict[str, Any]:
+        """모드별 원화 계좌 — 실계좌/모의매매/시작 전(입금 컨펌만 반영)."""
+        mode = self.active_mode()
+        prices = {symbol: quote.last_price for symbol, quote in snapshot.quotes.items()}
+        if mode == "paper" and self.kr_strategy is not None:
+            broker = PaperKrBroker(
+                self.kr_strategy.paper.starting_cash_krw,
+                slippage_bps=self.kr_strategy.paper.slippage_bps,
+                commission_bps=self.kr_strategy.paper.commission_bps,
+                tax_bps=self.kr_strategy.paper.tax_bps,
+                store=RepoPaperStore(repo, key="paper_state_kr"),
+                clock=self.clock,
+            )
+            broker.update_prices(prices)
+            try:
+                account = broker.account()
+            except Exception as exc:  # noqa: BLE001
+                return {"equity_usd": None, "cash_usd": None, "source": "paper-kr", "error": str(exc)}
+            return self._kr_account_payload(account, "paper-kr")
+        if mode == "live" and self.kr_strategy is not None:
+            broker = getattr(self.runner.broker("live"), "kr", None)
+            if broker is None:
+                return {
+                    "equity_usd": None, "cash_usd": None, "source": "live-kr",
+                    "note": "국내 실계좌 잔고는 코스피 봇이 live 로 실행 중일 때만 표시됩니다",
+                }
+            try:
+                account = broker.account()
+            except Exception as exc:  # noqa: BLE001
+                return {"equity_usd": None, "cash_usd": None, "source": "live-kr", "error": str(exc)}
+            return self._kr_account_payload(account, "live-kr")
+        # dry-run: 입금 컨펌(원화 원장)만 시드로 반영하고 보유는 0
+        net = repo.net_cashflow(currency="KRW")
+        if net <= ZERO and self.kr_strategy is not None:
+            net = ZERO
+        exposure = ZERO
+        for position in repo.positions():
+            price = prices.get(position.symbol) or position.avg_price
+            exposure += position.qty * price - position.cost_basis
+        equity = net + exposure
+        return {
+            "equity_usd": _money(equity),
+            "cash_usd": _money(net),
+            "positions_value": _money(exposure),
+            "buffer_usd": _money(self.kr_strategy.capital.cash_buffer(equity) if self.kr_strategy else ZERO),
+            "spendable_usd": _money(max(net - (self.kr_strategy.capital.cash_buffer(equity) if self.kr_strategy else ZERO), ZERO)),
+            "currency": "KRW",
+            "source": "kr-start",
+            "as_of": _kst(snapshot.updated_at) if snapshot.updated_at else None,
+            "note": "원화 입금 컨펌 금액을 시드로 표시합니다(시작 전)",
+        }
+
+    def _kr_account_payload(self, account, source: str) -> dict[str, Any]:
+        equity = account.equity_usd
+        cash = account.cash_usd
+        buffer = self.kr_strategy.capital.cash_buffer(equity) if self.kr_strategy else ZERO
+        spendable = cash - buffer
+        return {
+            "equity_usd": _money(equity),
+            "cash_usd": _money(cash),
+            "positions_value": _money(account.exposure()),
+            "buffer_usd": _money(buffer),
+            "spendable_usd": _money(spendable if spendable > ZERO else ZERO),
+            "currency": "KRW",
+            "source": source,
+            "as_of": _kst(account.as_of) if account.as_of is not None else None,
+        }
+
+    def _kr_universe_view(
+        self,
+        snapshot: MarketSnapshot,
+        now: datetime,
+        positions: Sequence[Position],
+    ) -> list[dict[str, Any]]:
+        strategy = self.kr_strategy
+        if strategy is None:
+            return []
+        held = {position.symbol for position in positions}
+        entry_cfg = strategy.entry
+        out: list[dict[str, Any]] = []
+        for symbol in strategy.universe.symbols:
+            name = strategy.name(symbol)
+            quote = snapshot.quotes.get(symbol)
+            daily = snapshot.daily.get(symbol) or []
+            intraday = snapshot.intraday.get(symbol) or []
+            closes = [bar.close for bar in daily]
+            price = quote.last_price if quote is not None else None
+            if price is None:
+                out.append({
+                    "symbol": symbol, "name": name, "last_price": None, "change_pct": None,
+                    "drawdown_pct": None, "rsi2": None, "threshold_pct": None, "score": None,
+                    "status": "nodata", "status_label": "시세 없음", "reason": "no-data", "held": symbol in held,
+                })
+                continue
+            rsi2 = wilder_rsi(closes, entry_cfg.rsi_period) if closes else None
+            atr = atr_pct(daily, entry_cfg.atr_period) if daily else None
+            sma200 = sma(closes, entry_cfg.sma_period) if closes else None
+            hod = robust_intraday_high(intraday, enabled=entry_cfg.hod_outlier_filter) if intraday else None
+            if hod is None or hod < price:
+                hod = price
+            inputs = SymbolInputs(
+                symbol=symbol, last_price=price, hod=hod, rsi2=rsi2, atr_pct=atr, sma200=sma200,
+                quote_time=quote.timestamp if quote else None,
+            )
+            evaluation = evaluate_entry(inputs, entry_cfg, strategy.universe)
+            threshold, _fallback = entry_threshold_pct(inputs, entry_cfg)
+            if symbol in held:
+                status, label = "held", "보유 중"
+            elif evaluation.allowed:
+                status, label = "ready", STATUS_REASONS["ok"]
+            elif rsi2 is None or sma200 is None:
+                status, label = "nodata", "지표 결측"
+            else:
+                status, label = "waiting", STATUS_REASONS.get(evaluation.reason, evaluation.reason)
+            out.append({
+                "symbol": symbol,
+                "name": name,
+                "last_price": _money(price),
+                "change_pct": _num(snapshot.changes.get(symbol), 2),
+                "drawdown_pct": _num(evaluation.drawdown_pct, 2),
+                "threshold_pct": _num(threshold, 2),
+                "rsi2": _num(rsi2, 1),
+                "sma200": _money(sma200),
+                "atr_pct": _num(atr, 2),
+                "score": _num(evaluation.score, 3),
+                "status": status,
+                "status_label": label,
+                "reason": evaluation.reason,
+                "held": symbol in held,
+            })
+        return out
+
+    def _kr_universe_note(self, snapshot: MarketSnapshot, strategy: KrStrategyConfig) -> str:
+        stamp = _kst(snapshot.updated_at, "%H:%M:%S") or "–"
+        if snapshot.fetching and not snapshot.complete:
+            state = "시세 수집 중"
+        elif snapshot.errors:
+            state = f"일부 시세 실패 {len(snapshot.errors)}건"
+        else:
+            state = "시세 정상"
+        return (
+            f"기준 {stamp} KST · {state} · 한국장 {strategy.session.open_time}~{strategy.session.close_time} "
+            f"· 신규 매수 09:05~15:10 · 선제 청산 15:10~15:18 · 정수 1주 주문"
+        )
+
+    def _kr_session_view(self, session, now: datetime) -> dict[str, Any]:
+        labels = {
+            "market-holiday": "휴장일",
+            "before-open": "개장 전",
+            "after-close": "장 마감",
+            "opening-grace": "개장 유예 (매수 금지)",
+            "closing-grace": "마감 유예 (청산만)",
+            "preemptive-window": "선제 청산·점검 (15:10~15:18)",
+            "": "정규장 · 매수 가능",
+        }
+        window = session.window
+        return {
+            "label": labels.get(session.reason, session.reason or "정규장"),
+            "is_open": session.is_open,
+            "entry_allowed": session.entry_allowed,
+            "preemptive": session.preemptive,
+            "reason": session.reason,
+            "kst": _kst(now, "%H:%M:%S KST"),
+            "minutes_to_close": window.minutes_to_close(now) if window is not None else None,
+            "detail": (
+                "한국장 09:00~15:20 KST · 신규 매수 09:05~15:10 · 선제 청산 15:10~15:18"
+            ),
+        }
+
+    def _kr_position_view(self, position: Position, snapshot: MarketSnapshot) -> dict[str, Any]:
+        quote = snapshot.quotes.get(position.symbol)
+        last = quote.last_price if quote is not None else position.avg_price
+        pnl_pct = pct4((last - position.avg_price) / position.avg_price * Decimal(100)) if position.avg_price > ZERO else ZERO
+        tp = position.avg_price * (Decimal(1) + position.tp_target_pct / Decimal(100))
+        stop_pct = stop_loss_pct(position, self.kr_strategy.exit) if self.kr_strategy else ZERO
+        stop_price = position.avg_price * (Decimal(1) - stop_pct / Decimal(100))
+        window = self.kr_session_guard.window_for(self.clock()) if self.kr_session_guard else None
+        today = window.trading_date if window is not None else self.clock().date()
+        trading_days = calendar_days = 0
+        if self.kr_calendar is not None:
+            trading_days, calendar_days = hold_days(position, today, self.kr_calendar)
+        return {
+            "symbol": position.symbol,
+            "name": self.kr_strategy.name(position.symbol) if self.kr_strategy else position.symbol,
+            "qty": _s(position.qty),
+            "avg_price": _money(position.avg_price),
+            "last_price": _money(last),
+            "market_value": _money(position.qty * last),
+            "pnl_pct": _num(pnl_pct, 2),
+            "pnl_usd": _money(position.qty * (last - position.avg_price)),
+            "tp_target_pct": _num(position.tp_target_pct, 1),
+            "tp_price": _money(tp),
+            "stop_loss_pct": _num(stop_pct, 1),
+            "stop_price": _money(stop_price),
+            "add_count": position.add_count,
+            "trading_days": trading_days,
+            "calendar_days": calendar_days,
+            "entry_at": _kst(position.entry_at),
+            "first_entry_date": position.first_entry_date.isoformat(),
+        }
+
+    def kr_cashflow(self, payload: Mapping[str, Any]) -> tuple[int, dict[str, Any]]:
+        """원화 입출금 기록 — 코스피 원장(`KRW`)에 남긴다."""
+        return self._record_flow(payload, currency="KRW", repo_factory=self.kr_repo_factory)
+
+    def _record_flow(
+        self,
+        payload: Mapping[str, Any],
+        *,
+        currency: str,
+        repo_factory: Callable[[], Repo] | None,
+    ) -> tuple[int, dict[str, Any]]:
+        if repo_factory is None:
+            return 503, {"ok": False, "error": "market-disabled", "detail": "코스피 원장이 설정되지 않았습니다"}
+        action = str(payload.get("action") or "add").strip().lower()
+        repo = repo_factory()
+        try:
+            if action == "delete":
+                try:
+                    flow_id = int(payload.get("id"))
+                except (TypeError, ValueError):
+                    return 400, {"ok": False, "error": "bad-request", "detail": "id 가 필요합니다"}
+                removed = repo.delete_cashflow(flow_id)
+                if not removed:
+                    return 404, {"ok": False, "error": "not-found", "detail": "해당 입출금 기록이 없습니다"}
+                return 200, {"ok": True, "message": "입출금 기록을 삭제했습니다."}
+            kind = str(payload.get("kind") or "DEPOSIT").strip().upper()
+            if kind in ("입금", "DEPOSIT"):
+                kind = "DEPOSIT"
+            elif kind in ("출금", "WITHDRAWAL", "WITHDRAW"):
+                kind = "WITHDRAWAL"
+            else:
+                return 400, {"ok": False, "error": "bad-kind", "detail": "kind 는 DEPOSIT 또는 WITHDRAWAL 입니다"}
+            raw_amount = payload.get("amount")
+            if raw_amount in (None, ""):
+                raw_amount = payload.get("amount_usd")
+            try:
+                amount = dec(raw_amount)
+            except Exception:  # noqa: BLE001
+                return 400, {"ok": False, "error": "bad-amount", "detail": "amount(또는 amount_usd) 숫자가 필요합니다"}
+            if amount <= ZERO:
+                return 400, {"ok": False, "error": "bad-amount", "detail": "금액은 0보다 커야 합니다"}
+            limit = dec("1000000000000") if currency == "KRW" else dec("1000000")
+            if amount > limit:
+                return 400, {"ok": False, "error": "bad-amount", "detail": "금액이 너무 큽니다"}
+            flow = record_cashflow(
+                repo,
+                at=self.clock(),
+                kind=kind,
+                amount_usd=amount,
+                note=str(payload.get("note") or ""),
+                source="manual",
+                currency=currency,
+            )
+            unit = "원" if currency == "KRW" else "$"
+            shown = f"{int(amount):,}{unit}" if currency == "KRW" else f"${amount}"
+            return 200, {
+                "ok": True,
+                "message": f"{'입금' if kind == 'DEPOSIT' else '출금'} {shown} 을(를) 기록했습니다.",
+                "cashflow": {
+                    "id": flow.id, "kind": flow.kind, "amount": str(flow.amount_usd),
+                    "currency": flow.currency,
+                },
+            }
+        finally:
+            repo.close()
+
     def control(self, payload: Mapping[str, Any]) -> tuple[int, dict[str, Any]]:
         action = str(payload.get("action") or "").strip()
         if action == "start":
@@ -1145,50 +1498,15 @@ class WebApp:
         return 200, {"ok": True, "message": "사이클 1회를 실행했습니다.", "report": dict(summary)}
 
     def cashflow(self, payload: Mapping[str, Any]) -> tuple[int, dict[str, Any]]:
-        """입출금 원장 수동 입력/삭제 — 입금은 수익이 아니다."""
-        action = str(payload.get("action") or "add").strip().lower()
-        repo = self.repo_factory()
-        try:
-            if action == "delete":
-                try:
-                    flow_id = int(payload.get("id"))
-                except (TypeError, ValueError):
-                    return 400, {"ok": False, "error": "bad-request", "detail": "id 가 필요합니다"}
-                removed = repo.delete_cashflow(flow_id)
-                if not removed:
-                    return 404, {"ok": False, "error": "not-found", "detail": "해당 입출금 기록이 없습니다"}
-                return 200, {"ok": True, "message": "입출금 기록을 삭제했습니다."}
-            kind = str(payload.get("kind") or "DEPOSIT").strip().upper()
-            if kind in ("입금", "DEPOSIT"):
-                kind = "DEPOSIT"
-            elif kind in ("출금", "WITHDRAWAL", "WITHDRAW"):
-                kind = "WITHDRAWAL"
-            else:
-                return 400, {"ok": False, "error": "bad-kind", "detail": "kind 는 DEPOSIT 또는 WITHDRAWAL 입니다"}
-            try:
-                amount = dec(payload.get("amount_usd"))
-            except Exception:  # noqa: BLE001
-                return 400, {"ok": False, "error": "bad-amount", "detail": "amount_usd 숫자가 필요합니다"}
-            if amount <= ZERO:
-                return 400, {"ok": False, "error": "bad-amount", "detail": "금액은 0보다 커야 합니다"}
-            if amount > dec("1000000"):
-                return 400, {"ok": False, "error": "bad-amount", "detail": "한 건 $1,000,000 을 넘을 수 없습니다"}
-            flow = record_cashflow(
-                repo,
-                at=self.clock(),
-                kind=kind,
-                amount_usd=amount,
-                note=str(payload.get("note") or ""),
-                source="manual",
-            )
-            return 200, {
-                "ok": True,
-                "message": f"{'입금' if kind == 'DEPOSIT' else '출금'} ${amount} 을(를) 기록했습니다.",
-                "cashflow": {"id": flow.id, "kind": flow.kind, "amount_usd": str(flow.amount_usd)},
-            }
-        finally:
-            repo.close()
+        """입출금 원장 수동 입력/삭제 — 입금은 수익이 아니다.
 
+        `currency`(기본 USD)로 미국장·코스피 원장을 골라 기록한다.
+        """
+        currency = str(payload.get("currency") or "USD").strip().upper()
+        if currency not in ("USD", "KRW"):
+            return 400, {"ok": False, "error": "bad-currency", "detail": "currency 는 USD 또는 KRW 입니다"}
+        factory = self.repo_factory if currency == "USD" else self.kr_repo_factory
+        return self._record_flow(payload, currency=currency, repo_factory=factory)
 
 # ====================================================================== 성과판 API
 def _query(query: str, key: str) -> str | None:
@@ -1211,8 +1529,14 @@ def _period_arg(raw: str | None) -> str:
     return value
 
 
-def performance_view(app: "WebApp", period: str = "all") -> dict[str, Any]:
-    """성과판 한 장 — 입출금 분리 수익률·MDD·랭킹 + 투자상황 탭에 쓰는 상태 요약."""
+def performance_view(app: "WebApp", period: str = "all", market: str = "us") -> dict[str, Any]:
+    """성과판 한 장 — 입출금 분리 수익률·MDD·랭킹 + 투자상황 탭에 쓰는 상태 요약.
+
+    `market="kr"` 이면 코스피 원장·원화 계좌로 같은 성과판을 만든다.
+    """
+    market = (market or "us").strip().lower()
+    if market == "kr":
+        return _kr_performance_view(app, period)
     status = app.status()
     account = status.get("account") or {}
     equity = dec(account["equity_usd"]) if account.get("equity_usd") else app.settings.paper_starting_cash
@@ -1234,6 +1558,35 @@ def performance_view(app: "WebApp", period: str = "all") -> dict[str, Any]:
     board["sizing"] = (status.get("slots") or {}).get("sizing")
     board["account"] = account
     board["status"] = status
+    return {"ok": True, "performance": board}
+
+
+def _kr_performance_view(app: "WebApp", period: str) -> dict[str, Any]:
+    """코스피(원화) 성과판 — 원화 원장·계좌로 계산한다."""
+    if not app.kr_enabled():
+        return {
+            "ok": False,
+            "error": "kr-disabled",
+            "performance": {"currency": "KRW", "market": "KR", "equity_usd": "0", "cash_usd": "0",
+                            "pnl_usd": "0", "pnl_pct": "0", "mdd": {"current_pct": "0", "peak_pct": "0"},
+                            "buckets": {}, "top_winners": [], "top_losers": [], "curve": [], "cashflows": [],
+                            "trades": {"total": 0, "wins": 0, "losses": 0, "win_rate_pct": None}},
+        }
+    kr = app.kr_status()
+    account = kr.get("account") or {}
+    equity = dec(account["equity_usd"]) if account.get("equity_usd") else ZERO
+    cash = dec(account["cash_usd"]) if account.get("cash_usd") else ZERO
+    now = app.clock()
+    repo = app.kr_repo_factory()  # type: ignore[misc]
+    try:
+        ensure_initial_deposit(repo, at=now, equity_usd=equity, tolerance=dec("100"), currency="KRW")
+        board = performance_summary(repo, equity_usd=equity, cash_usd=cash, now=now, period=period, currency="KRW")
+    finally:
+        repo.close()
+    board["mode"] = "kr"
+    board["sizing"] = (kr.get("slots") or {}).get("sizing")
+    board["account"] = account
+    board["status"] = kr
     return {"ok": True, "performance": board}
 
 
@@ -1392,7 +1745,10 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             try:
                 period = _period_arg(_query(parsed.query, "period"))
-                self._json(200, performance_view(self.app, period))
+                market = (_query(parsed.query, "market") or "us").strip().lower()
+                if market not in ("us", "kr"):
+                    raise ValueError("market 은 us 또는 kr 입니다")
+                self._json(200, performance_view(self.app, period, market))
             except ValueError as exc:
                 self._json(400, {"ok": False, "error": "bad-period", "detail": str(exc)})
             except Exception as exc:  # noqa: BLE001
@@ -1403,8 +1759,12 @@ class _Handler(BaseHTTPRequestHandler):
             if not self._token_ok():
                 self._json(401, {"ok": False, "error": "unauthorized", "detail": "X-Alpha-Token 헤더가 필요합니다"})
                 return
+            market = (_query(parsed.query, "market") or "us").strip().lower()
             try:
-                self._json(200, self.app.status())
+                if market == "kr":
+                    self._json(200, self.app.kr_status())
+                else:
+                    self._json(200, self.app.status())
             except Exception as exc:  # noqa: BLE001
                 LOG.exception("상태 조회 실패")
                 self._json(500, {"ok": False, "error": "status-failed", "detail": str(exc)})
@@ -1418,10 +1778,10 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib 시그니처
         path = urlparse(self.path).path
-        if path not in ("/api/control", "/api/run-once", "/api/cashflow"):
+        if path not in ("/api/control", "/api/run-once", "/api/cashflow", "/api/cashflows"):
             self._json(404, {"ok": False, "error": "not-found", "path": path})
             return
-        if path == "/api/cashflow":
+        if path in ("/api/cashflow", "/api/cashflows"):
             if not self._board_ok():
                 self._json(401, {"ok": False, "error": "unauthorized", "detail": "토큰 또는 허용된 출처가 필요합니다"})
                 return

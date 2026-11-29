@@ -4,6 +4,7 @@ from .base import (
     MarketData,
     MarketDataError,
 )
+from .kr import YahooKrMarketData
 from .macro import MacroCalendar, MacroCalendarError, load_macro_calendar
 from .nasdaq import NasdaqEarningsCalendar
 from .news import YahooHeadlineProvider, match_keywords
@@ -18,6 +19,7 @@ __all__ = [
     "InMemoryMarketData",
     "YahooMarketData",
     "YahooError",
+    "YahooKrMarketData",
     "TossClient",
     "TossMarketData",
     "TossApiError",

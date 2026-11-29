@@ -42,3 +42,46 @@ class DryRunBroker:
 
     def update_prices(self, prices: Mapping[str, object]) -> None:
         return None
+
+
+class DryRunKrBroker:
+    """코스피 드라이런 — 신호만 계산하고 주문은 보내지 않는다(잔고 변화 없음)."""
+
+    name = "dry-run-kr"
+
+    def __init__(self, starting_cash_krw: Decimal, clock=now_et) -> None:
+        self.starting_cash = starting_cash_krw
+        self._clock = clock
+        self.intents: list[OrderRequest] = []
+
+    def account(self) -> AccountState:
+        return AccountState(
+            cash_usd=self.starting_cash,
+            equity_usd=self.starting_cash,
+            positions={},
+            as_of=self._clock(),
+            currency="KRW",
+        )
+
+    def place_order(self, request: OrderRequest) -> OrderResult:
+        self.intents.append(request)
+        return OrderResult(
+            client_order_id=request.client_order_id,
+            status=ORDER_STATUS_DRY_RUN,
+            broker_order_id=None,
+            filled_qty=ZERO,
+            message="dry-run: 국내 주문을 전송하지 않았습니다",
+            filled_at=self._clock(),
+        )
+
+    def get_order(self, broker_order_id: str) -> OrderResult | None:
+        return None
+
+    def update_prices(self, prices: Mapping[str, object]) -> None:
+        return None
+
+    def open_orders(self, symbol: str | None = None) -> list[Mapping[str, object]]:
+        return []
+
+    def cancel_open_orders(self, symbol: str) -> list[str]:
+        return []

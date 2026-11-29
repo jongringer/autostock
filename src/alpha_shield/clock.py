@@ -94,3 +94,32 @@ class FixedClock:
 
 def utc_now() -> datetime:
     return datetime.now(tz=timezone.utc)
+
+
+def now_kst() -> datetime:
+    return datetime.now(tz=KST)
+
+
+def kst_date(value: datetime) -> date:
+    return to_kst(value).date()
+
+
+@dataclass
+class FixedKrClock:
+    """테스트·리플레이용 고정 시계 (KST 기준 판단)."""
+
+    current: datetime
+
+    def __post_init__(self) -> None:
+        if self.current.tzinfo is None:
+            raise ValueError("FixedKrClock 은 tzinfo 있는 시각이 필요합니다")
+
+    def now(self) -> datetime:
+        return self.current.astimezone(KST)
+
+    def set(self, value: datetime) -> None:
+        self.current = value
+
+    def to(self, value: datetime) -> datetime:
+        self.current = value
+        return self.now()

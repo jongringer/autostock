@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>toss자동매매 · 성과판</title>
-<meta name="description" content="toss자동매매 성과판 & 투자상황 — 동적 시드로 1차 매수금·물타기·버퍼를 계좌 총자산에 비례해 자동 계산하는 미국장 2슬롯 자동매매 대시보드.">
+<meta name="description" content="toss자동매매 성과판 & 투자상황 — 미국장 8종목·코스피 10종목 2슬롯 자동매매. 달러/원화 입금 컨펌과 동적 시드 자동 계산.">
 <meta name="theme-color" content="#0b0e14">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -62,9 +62,9 @@
   .chip.pre{color:#ffe2a8;border-color:#6b5316;background:#241d0c}.chip.pre .dot{background:var(--amber)}
   .etline{color:var(--muted);font-size:13px;font-weight:600}
 
-  /* ---------- 탭 ---------- */
+  /* ---------- 탭·시장 전환 ---------- */
   nav.tabs{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 0;margin-bottom:6px;
-    background:linear-gradient(180deg,rgba(7,9,16,.94),rgba(7,9,16,.86));backdrop-filter:blur(12px)}
+    background:linear-gradient(180deg,rgba(7,9,16,.94),rgba(7,9,16,.86));backdrop-filter:blur(12px);flex-wrap:wrap}
   .segtab{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);background:var(--card);border-radius:999px}
   .segtab button{border:0;background:transparent;color:var(--fg2);font:inherit;font-weight:800;font-size:15.5px;padding:9px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}
   .segtab button.on{background:linear-gradient(180deg,#232a3a,#1a202c);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.06)}
@@ -73,6 +73,12 @@
   .spacer{flex:1}
   .install{border:1px solid var(--line2);background:var(--card);color:var(--fg2);font:inherit;font-size:13.5px;font-weight:700;padding:9px 13px;border-radius:11px;cursor:pointer}
   .install[hidden]{display:none}
+  .marketbar{display:flex;align-items:center;gap:8px;padding:4px 0 12px;flex-wrap:wrap}
+  .marketbar .lbl{color:var(--muted);font-size:13.5px;font-weight:800;letter-spacing:.02em;margin-right:2px}
+  .mkt{border:1px solid var(--line2);background:var(--card);color:var(--fg2);font:inherit;font-size:15px;font-weight:800;padding:10px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:46px}
+  .mkt.on{background:linear-gradient(180deg,#2b3550,#1b2233);border-color:#4c5f8e;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .mkt small{display:block;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+  .mkt.on small{color:#9fb4e0}
 
   /* ---------- 카드 공통 ---------- */
   .card{background:linear-gradient(180deg,#12151d 0%,#0d1017 100%);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(15px,2.4vw,22px)}
@@ -82,7 +88,6 @@
   .muted{color:var(--muted)}
   .up{color:var(--red)} .down{color:var(--blue)}
   .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 
   /* ---------- 기간 필터 ---------- */
   .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0 14px}
@@ -104,6 +109,7 @@
   .pct{display:inline-flex;align-items:center;border-radius:12px;padding:7px 13px;font-size:clamp(17px,2.6vw,21px);font-weight:800;
     background:rgba(255,59,85,.12);color:#ff8b9b;border:1px solid rgba(255,59,85,.28)}
   .pct.blue{background:rgba(63,109,255,.12);color:#9dbcff;border-color:rgba(63,109,255,.28)}
+  .pct.norm{background:rgba(138,147,166,.12);color:var(--fg2);border-color:var(--line2)}
   .meta-line{color:var(--fg2);font-size:15px;font-weight:600;letter-spacing:.01em}
   .chips{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
   .kchip{border:1px solid var(--line2);background:var(--card2);border-radius:9px;padding:5px 10px;font-size:13px;font-weight:800;color:var(--fg2)}
@@ -116,6 +122,15 @@
   .btn:hover{border-color:#3d4557}
   .btn.primary{background:linear-gradient(180deg,#ff5d73,#e83b52);border-color:#ff6b7f;color:#fff}
   .btn.blue{background:linear-gradient(180deg,#5b8cff,#3e6be0);border-color:#6f9bff;color:#fff}
+
+  /* ---------- 입금 컨펌 버튼 ---------- */
+  .confirmrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:13px;
+    font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;border:1px solid;line-height:1.15;text-align:center}
+  .cbtn b{font-size:18px}
+  .cbtn.usd{background:linear-gradient(180deg,#14624a,#0d4535);border-color:#2c8f6c;color:#d7ffef}
+  .cbtn.krw{background:linear-gradient(180deg,#3b3f86,#262a5f);border-color:#6069c4;color:#e9ebff}
+  .cbtn:active{transform:translateY(1px)}
 
   /* ---------- 요약 3열 ---------- */
   .sum-card{padding:clamp(14px,2vw,20px)}
@@ -138,6 +153,7 @@
   .rname{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rsub{color:var(--muted2);font-size:12px;font-weight:600}
   .rval{font-size:16px;font-weight:800;text-align:right;white-space:nowrap}
+  .empty{color:var(--muted);font-size:14px;font-weight:600;padding:6px 0}
 
   /* ---------- 그래프 ---------- */
   .graph{margin-top:12px;padding-bottom:12px}
@@ -161,13 +177,16 @@
   .formula{margin-top:10px;padding:12px 14px;border:1px dashed var(--line2);border-radius:12px;background:#0a0d13;color:var(--fg2);font-size:13.5px;font-weight:600;line-height:1.75}
   .formula b{color:#ffb0bb;font-weight:800}
   .calc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-  .calc input{background:#0b0e14;border:1px solid var(--line2);color:var(--fg);font:inherit;font-size:15px;font-weight:700;padding:10px 13px;border-radius:10px;width:170px}
+  .calc input{background:#0b0e14;border:1px solid var(--line2);color:var(--fg);font:inherit;font-size:15px;font-weight:700;padding:10px 13px;border-radius:10px;width:190px}
   .calcout{color:var(--fg2);font-size:14px;font-weight:700}
+  .exrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .exbtn{border:1px solid var(--line2);background:var(--card2);color:var(--fg2);font:inherit;font-size:13.5px;font-weight:800;padding:8px 12px;border-radius:10px;cursor:pointer}
   .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
   .slot{position:relative;overflow:hidden}
   .slot .num{position:absolute;right:14px;top:10px;color:#2b3242;font-size:52px;font-weight:900;line-height:1}
-  .slot .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .slot .head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
   .sym{font-size:22px;font-weight:800;letter-spacing:.01em}
+  .sym small{display:block;font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:0}
   .tag{border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;background:rgba(58,212,160,.12);color:#8fe9c9;border:1px solid rgba(58,212,160,.24)}
   .tag.dim{background:var(--card3);color:var(--muted);border-color:var(--line2)}
   .tag.red{background:rgba(255,59,85,.12);color:#ff9baa;border-color:rgba(255,59,85,.26)}
@@ -182,6 +201,7 @@
   .ucard{border:1px solid var(--line);background:#0d1017;border-radius:13px;padding:12px}
   .ucard .top{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .ucard .s{font-size:17px;font-weight:800}
+  .ucard .nm{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:1px}
   .ucard .px{font-size:16px;font-weight:800;margin-top:6px}
   .ucard .ch{font-size:12.5px;font-weight:700}
   .ucard .st{margin-top:7px;font-size:12px;font-weight:800;color:var(--muted)}
@@ -192,17 +212,26 @@
   .check .ok{width:18px;height:18px;border-radius:50%;background:rgba(58,212,160,.14);color:#7fe3bf;display:grid;place-items:center;font-size:11px;font-weight:900;flex:0 0 auto}
   .check .no{background:rgba(255,194,71,.14);color:#ffd27a}
   .badge{display:inline-block;border-radius:8px;padding:4px 9px;font-size:12.5px;font-weight:800;background:var(--card3);color:var(--fg2);border:1px solid var(--line2)}
+  .sectitle{display:flex;align-items:center;gap:10px;margin:18px 0 10px;font-size:17px;font-weight:800}
+  .sectitle .flag{font-size:20px}
+  .sectitle .sub{color:var(--muted);font-size:13px;font-weight:700}
 
   /* ---------- 모달 ---------- */
   .backdrop{position:fixed;inset:0;background:rgba(3,5,10,.72);backdrop-filter:blur(4px);z-index:80;display:none;align-items:center;justify-content:center;padding:18px}
   .backdrop.on{display:flex}
-  .modal{width:min(460px,100%);background:linear-gradient(180deg,#141821,#0d1017);border:1px solid var(--line2);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-  .modal h3{margin:0 0 4px;font-size:20px;font-weight:800}
+  .modal{width:min(480px,100%);background:linear-gradient(180deg,#141821,#0d1017);border:1px solid var(--line2);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .modal h3{margin:0 0 4px;font-size:21px;font-weight:800}
   .modal p.sub{margin:0 0 14px;color:var(--muted);font-size:13.5px;font-weight:600}
   .modal .field{margin-bottom:12px}
   .modal .field label{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:6px}
-  .modal input,.modal textarea{width:100%;background:#0a0d13;border:1px solid var(--line2);color:var(--fg);font:inherit;font-size:16px;font-weight:700;padding:11px 13px;border-radius:11px}
+  .modal input,.modal textarea{width:100%;background:#0a0d13;border:1px solid var(--line2);color:var(--fg);font:inherit;font-size:19px;font-weight:800;padding:13px 14px;border-radius:12px}
   .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .modal .actions .btn,.modal .actions .cbtn{min-width:110px}
+  .preview{margin:6px 0 14px;padding:14px;border:1px dashed var(--line2);border-radius:14px;background:#0a0d13}
+  .preview .line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(30,35,46,.8);font-size:15px;font-weight:700;color:var(--fg2)}
+  .preview .line:last-child{border-bottom:0}
+  .preview .line b{color:var(--fg);font-weight:800;font-size:16px}
+  .preview .line.big b{color:#8fe9c9;font-size:19px}
   .flowlist{max-height:320px;overflow:auto;margin:-4px 0 12px}
   .flowrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
   .flowrow .k{font-size:15px;font-weight:800}
@@ -244,6 +273,10 @@
     .connform{margin-left:0;width:100%}
     .connform input{flex:1 1 140px;min-width:0}
     .connform input#botUrl{min-width:0;flex:1 1 200px}
+    .mkt{padding:9px 13px;font-size:14px}
+    .mkt small{font-size:10.5px}
+    .confirmrow{grid-template-columns:1fr}
+    .cbtn{min-height:52px}
   }
 </style>
 </head>
@@ -256,11 +289,11 @@
       </div>
       <div>
         <div class="eyebrow">toss자동매매</div>
-        <h1>성과판</h1>
+        <h1 id="pageTitle">성과판</h1>
       </div>
     </div>
     <div class="head-right">
-      <div class="live" id="livePill"><span class="dot"></span>실시간 · <span id="liveSec">--:--:--</span></div>
+      <div class="live" id="livePill"><span class="dot"></span><span id="liveLabel">실시간 · </span><span id="liveSec">--:--:--</span></div>
       <div class="clock" id="bigClock">--:--:--</div>
     </div>
   </header>
@@ -280,6 +313,14 @@
     <span class="spacer"></span>
     <button class="install" id="installBtn" hidden>⬇ 앱 설치</button>
   </nav>
+
+  <!-- ============ 시장 전환 (성과판·투자상황 공통) ============ -->
+  <div class="marketbar" role="group" aria-label="시장 선택">
+    <span class="lbl">시장</span>
+    <button class="mkt on" data-market="us">🇺🇸 미국장<small>8종목 · 달러</small></button>
+    <button class="mkt" data-market="kr">🇰🇷 코스피<small>10종목 · 원화</small></button>
+    <button class="mkt" data-market="all">🌐 통합<small>미국 + 코스피</small></button>
+  </div>
 
   <!-- ============================ 성과판 ============================ -->
   <section id="tab-perf">
@@ -304,25 +345,29 @@
           <span class="range" id="rangeText"></span>
         </div>
         <div class="amount-line">
-          <span class="big" id="totalPnl">—</span>
-          <span class="pct" id="totalPct">—</span>
+          <span class="big norm" id="totalPnl">0원</span>
+          <span class="pct norm" id="totalPct">0.00%</span>
         </div>
-        <div class="meta-line" id="tradeMeta">—</div>
+        <div class="meta-line" id="tradeMeta">0거래일 · 0건 · 승률 —</div>
         <div class="chips">
-          <span class="kchip">동적 시드 엔진</span>
-          <span class="kline" id="seedLine">계좌 총자산에 비례해 1차 매수금·물타기·버퍼를 자동 계산</span>
+          <span class="kchip" id="sizingBadge">동적 시드 엔진</span>
+          <span class="kline" id="seedLine">입금 컨펌을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다</span>
         </div>
       </div>
       <div class="side">
         <div class="card seed">
-          <div class="label">현재 시드</div>
-          <div class="seedval" id="seedVal">—</div>
-          <div class="asof" id="seedAsOf">—</div>
+          <div class="label">현재 시드 <span id="seedCurrency" class="badge">USD</span></div>
+          <div class="seedval" id="seedVal">$0.00</div>
+          <div class="asof" id="seedAsOf">아직 입금 없음 · 원금 $0.00</div>
+          <div class="confirmrow">
+            <button class="cbtn usd" data-deposit="USD"><b>💵</b><span>달러 입금<br>컨펌</span></button>
+            <button class="cbtn krw" data-deposit="KRW"><b>₩</b><span>원화 입금<br>컨펌</span></button>
+          </div>
         </div>
         <div class="card withdraw">
           <div class="label">출금한 금액</div>
-          <div class="seedval" id="withdrawVal">—</div>
-          <div class="asof" id="withdrawNote">—</div>
+          <div class="seedval" id="withdrawVal">$0.00</div>
+          <div class="asof" id="withdrawNote">아직 없음</div>
           <div class="btnrow">
             <button class="btn" data-flow="WITHDRAWAL">+ 출금 입력</button>
             <button class="btn" data-flow="DEPOSIT">+ 입금 입력</button>
@@ -340,23 +385,23 @@
         <div class="mdds">
           <div>
             <div style="color:var(--muted);font-size:12.5px;font-weight:700">현재 MDD</div>
-            <div class="mddv" id="mddCur">—</div>
+            <div class="mddv" id="mddCur">0.00%</div>
           </div>
           <div>
             <div style="color:var(--muted);font-size:12.5px;font-weight:700">역대 MDD</div>
-            <div class="mddv" id="mddPeak">—</div>
+            <div class="mddv" id="mddPeak">0.00%</div>
           </div>
         </div>
-        <div class="mddsub" id="mddNote">—</div>
+        <div class="mddsub" id="mddNote">거래가 쌓이면 표시됩니다</div>
         <canvas class="spark" id="mddSpark"></canvas>
       </div>
       <div class="card">
-        <div class="h2">수익 TOP 3</div>
-        <div class="rank" id="winners"></div>
+        <div class="h2"><span>수익 TOP 3</span></div>
+        <div class="rank" id="winners"><div class="empty">아직 거래 내역 없음</div></div>
       </div>
       <div class="card">
-        <div class="h2">손실 TOP 3</div>
-        <div class="rank" id="losers"></div>
+        <div class="h2"><span>손실 TOP 3</span></div>
+        <div class="rank" id="losers"><div class="empty">아직 거래 내역 없음</div></div>
       </div>
     </div>
 
@@ -376,7 +421,7 @@
     </div>
 
     <div class="foot">
-      <span id="footNote">데모 미리보기 · 봇에 연결하면 실계좌 수치로 바뀝니다</span>
+      <span id="footNote">시작 전 상태 · 모든 수치 0 · 입금 컨펌을 누르면 시드만 반영됩니다</span>
       <span>환율 <span id="fxNote">1,450</span>원 기준 · <a href="./simulator.html">기존 모의매매 시뮬레이터</a></span>
     </div>
   </section>
@@ -384,51 +429,121 @@
   <!-- ============================ 투자상황 ============================ -->
   <section id="tab-live" hidden>
     <div class="card connect">
-      <div class="cstat" id="connStat"><span class="dot"></span><b id="connLabel">데모 미리보기</b><small id="connNote">실데이터가 없어 예시로 채웠습니다</small></div>
+      <div class="cstat" id="connStat"><span class="dot"></span><b id="connLabel">봇 미연결 · 시작 전</b><small id="connNote">모든 수치 0에서 시작합니다</small></div>
       <div class="connform">
         <input id="botUrl" placeholder="봇 주소 (http://127.0.0.1:8080)" value="http://127.0.0.1:8080" inputmode="url">
         <input id="botToken" placeholder="봇 토큰 (선택)" autocomplete="off">
         <button class="btn blue" id="connectBtn">연결</button>
-        <button class="btn" id="demoBtn">데모 보기</button>
+        <button class="btn" id="demoBtn">초기화(0)</button>
       </div>
     </div>
 
-    <div class="kpis">
-      <div class="card kpi"><div class="label">계좌 총자산</div><div class="v" id="kEquity">—</div><div class="s" id="kEquityS">—</div></div>
-      <div class="card kpi"><div class="label">예수금</div><div class="v" id="kCash">—</div><div class="s" id="kCashS">—</div></div>
-      <div class="card kpi"><div class="label">안전 버퍼</div><div class="v" id="kBuffer">—</div><div class="s">max(총자산 15%, $55)</div></div>
-      <div class="card kpi"><div class="label">자동 1회 매수금</div><div class="v up" id="kEntry">—</div><div class="s" id="kEntryS">슬롯 한도 —</div></div>
-    </div>
+    <!-- ---------- 🇺🇸 미국장 ---------- -->
+    <div class="market-block" id="block-us">
+      <div class="sectitle"><span class="flag">🇺🇸</span>미국장 <span class="sub">8종목 · 2슬롯 · 달러 · 09:30~15:00 ET</span></div>
+      <div class="kpis">
+        <div class="card kpi"><div class="label">계좌 총자산</div><div class="v" id="kEquity">$0.00</div><div class="s" id="kEquityS">0원 · 시작 전</div></div>
+        <div class="card kpi"><div class="label">예수금</div><div class="v" id="kCash">$0.00</div><div class="s" id="kCashS">주문 가능 $0.00</div></div>
+        <div class="card kpi"><div class="label">안전 버퍼</div><div class="v" id="kBuffer">$0.00</div><div class="s">max(총자산 15%, $55)</div></div>
+        <div class="card kpi"><div class="label">자동 1회 매수금</div><div class="v up" id="kEntry">$0.00</div><div class="s" id="kEntryS">슬롯 한도 $0.00</div></div>
+      </div>
 
-    <div class="card" style="margin-bottom:12px">
-      <div class="h2"><span>동적 시드 — 매 사이클 자동 계산</span><span class="badge" id="sizingMode">dynamic_proportional</span></div>
-      <div class="formula" id="sizingFormula">—</div>
-      <div class="calc">
-        <span class="label">총자산 넣어보기</span>
-        <input id="calcInput" type="number" min="0" step="10" value="380">
-        <span class="calcout" id="calcOut">—</span>
+      <div class="card" style="margin-bottom:12px">
+        <div class="h2"><span>동적 시드 — 매 사이클 자동 계산</span><span class="badge" id="sizingMode">dynamic_proportional</span></div>
+        <div class="formula" id="sizingFormula">입금 컨펌 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.</div>
+        <div class="calc">
+          <span class="label">총자산 넣어보기 ($)</span>
+          <input id="calcInput" type="number" min="0" step="10" value="0" inputmode="decimal">
+          <span class="calcout" id="calcOut">—</span>
+        </div>
+      </div>
+
+      <div class="slots" id="slots-us"></div>
+
+      <div class="card" style="margin-bottom:12px">
+        <div class="h2"><span>미국장 8종목 감시 현황</span><span class="muted" style="font-size:12.5px" id="uniNote">봇 미연결 · 시세 대기</span></div>
+        <div class="uni" id="universe-us"></div>
       </div>
     </div>
 
-    <div class="slots" id="slots"></div>
+    <!-- ---------- 🇰🇷 코스피 ---------- -->
+    <div class="market-block" id="block-kr">
+      <div class="sectitle"><span class="flag">🇰🇷</span>코스피 <span class="sub">10종목 · 2슬롯 · 원화 · 09:00~15:20 KST</span></div>
+      <div class="kpis">
+        <div class="card kpi"><div class="label">원화 총자산</div><div class="v" id="krEquity">0원</div><div class="s" id="krEquityS">시작 전</div></div>
+        <div class="card kpi"><div class="label">원화 예수금</div><div class="v" id="krCash">0원</div><div class="s" id="krCashS">주문 가능 0원</div></div>
+        <div class="card kpi"><div class="label">안전 버퍼</div><div class="v" id="krBuffer">0원</div><div class="s">max(총자산 15%, 100,000원)</div></div>
+        <div class="card kpi"><div class="label">자동 1회 매수금</div><div class="v up" id="krEntry">0원</div><div class="s" id="krEntryS">슬롯 한도 0원</div></div>
+      </div>
 
-    <div class="card" style="margin-bottom:12px">
-      <div class="h2"><span>8종목 감시 현황</span><span class="muted" style="font-size:12.5px" id="uniNote"></span></div>
-      <div class="uni" id="universe"></div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="h2"><span>원화 동적 시드 — 정수 1주 자동 계산</span><span class="badge">dynamic_proportional_krw</span></div>
+        <div class="formula" id="krFormula">버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50% → <b>floor(금액/현재가)</b> 정수 주문</div>
+        <div class="calc">
+          <span class="label">총자산 넣어보기 (원)</span>
+          <input id="krCalcInput" type="number" min="0" step="100000" value="0" inputmode="numeric">
+          <span class="calcout" id="krCalcOut">—</span>
+        </div>
+        <div class="exrow">
+          <button class="exbtn" data-krw="1000000">100만원</button>
+          <button class="exbtn" data-krw="3000000">300만원</button>
+          <button class="exbtn" data-krw="10000000">1,000만원</button>
+        </div>
+      </div>
+
+      <div class="slots" id="slots-kr"></div>
+
+      <div class="card" style="margin-bottom:12px">
+        <div class="h2"><span>코스피 대형주 10종목 감시 현황</span><span class="muted" style="font-size:12.5px" id="krUniNote">봇 미연결 · 시세 대기</span></div>
+        <div class="uni" id="universe-kr"></div>
+      </div>
+
+      <div class="def">
+        <div class="card">
+          <div class="h2">코스피 전략 (ALPHA_SHIELD KR)</div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">1차 매수</span><span class="muted" style="font-size:12.5px">-0.52×ATR 눌림 · RSI2 ≤ 15 · SMA200×0.95</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">물타기</span><span class="muted" style="font-size:12.5px">2시간 후 -1.5% · RSI2 ≤ 35 · 1회</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">청산</span><span class="muted" style="font-size:12.5px">+5%/+8% 익절 · -5.0%/-3.5% 손절 · 10거래일</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">세션</span><span class="muted" style="font-size:12.5px">09:05~15:10 매수 · 15:10~15:18 선제청산</span></div>
+          <div class="check"><span class="ok">✓</span><span style="flex:1">Kill Switch</span><span class="muted" style="font-size:12.5px">일손실 -4% · MDD -12%</span></div>
+        </div>
+        <div class="card">
+          <div class="h2">정수 1주 규칙</div>
+          <div class="check"><span class="ok">1</span><span style="flex:1">수량</span><span class="muted" style="font-size:12.5px">floor(배정금액 ÷ 현재가)</span></div>
+          <div class="check"><span class="ok">2</span><span style="flex:1">1주도 못 사면</span><span class="muted" style="font-size:12.5px">건너뛰고 차순위 시그널</span></div>
+          <div class="check"><span class="ok">3</span><span style="flex:1">발주 전</span><span class="muted" style="font-size:12.5px">미체결 확인·취소 (409 방지)</span></div>
+          <div class="check"><span class="ok">4</span><span style="flex:1">수동 매도</span><span class="muted" style="font-size:12.5px">토스 앱 직접 매도 → 슬롯 자동 정리</span></div>
+        </div>
+        <div class="card">
+          <div class="h2">연결 · 안전 상태</div>
+          <div id="safety"><div class="check"><span class="ok no">!</span><span style="flex:1">봇</span><span class="muted" style="font-size:12.5px">미연결</span></div></div>
+        </div>
+      </div>
     </div>
 
-    <div class="def">
-      <div class="card">
-        <div class="h2">5중 방어막</div>
-        <div id="guards"></div>
+    <!-- ---------- 🌐 통합 ---------- -->
+    <div class="market-block" id="block-all">
+      <div class="sectitle"><span class="flag">🌐</span>통합 <span class="sub">미국장 + 코스피 (환율 1,450원 기준)</span></div>
+      <div class="kpis">
+        <div class="card kpi"><div class="label">통합 총자산</div><div class="v" id="allEquity">0원</div><div class="s" id="allEquityS">$0.00 + 0원</div></div>
+        <div class="card kpi"><div class="label">통합 예수금</div><div class="v" id="allCash">0원</div><div class="s" id="allCashS">주문 가능 0원</div></div>
+        <div class="card kpi"><div class="label">미국장 시드</div><div class="v" id="allUsd">$0.00</div><div class="s">8종목 · 2슬롯</div></div>
+        <div class="card kpi"><div class="label">코스피 시드</div><div class="v" id="allKrw">0원</div><div class="s">10종목 · 2슬롯</div></div>
       </div>
-      <div class="card">
-        <div class="h2">Kill Switch</div>
-        <div id="killswitch"></div>
-      </div>
-      <div class="card">
-        <div class="h2">연결 · 안전 상태</div>
-        <div id="safety"></div>
+      <div class="formula" id="allFormula">두 시장의 시드·슬롯·수익을 한 화면에서 봅니다. 입금은 통화별로 따로 컨펌합니다.</div>
+      <div class="def">
+        <div class="card">
+          <div class="h2">🇺🇸 미국장 슬롯</div>
+          <div id="allSlotsUs"></div>
+        </div>
+        <div class="card">
+          <div class="h2">🇰🇷 코스피 슬롯</div>
+          <div id="allSlotsKr"></div>
+        </div>
+        <div class="card">
+          <div class="h2">오늘 수익</div>
+          <div id="allToday"></div>
+        </div>
       </div>
     </div>
 
@@ -439,21 +554,32 @@
   </section>
 </div>
 
-<!-- 입출금 입력 모달 -->
-<div class="backdrop" id="flowModal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
-    <h3 id="flowTitle">입금 입력</h3>
-    <p class="sub" id="flowSub">입금은 수익이 아닙니다 — 원금에 더해 수익률·MDD를 다시 계산합니다.</p>
-    <div class="field"><label>금액 (USD)</label><input id="flowAmount" type="number" min="0" step="10" placeholder="1000" inputmode="decimal"></div>
-    <div class="field"><label>메모 (선택)</label><input id="flowNote" type="text" placeholder="예: 11월 추가 입금"></div>
-    <div class="actions">
-      <button class="btn" data-close>취소</button>
-      <button class="btn primary" id="flowSave">기록</button>
+<!-- ---------- 입금/출금 컨펌 모달 ---------- -->
+<div class="backdrop" id="depositModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
+    <h3 id="depTitle">💵 달러 입금 컨펌</h3>
+    <p class="sub" id="depSub">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.</p>
+
+    <div id="depStep1">
+      <div class="field"><label id="depAmountLabel">금액 (USD)</label><input id="depAmount" type="number" min="0" step="10" placeholder="0" inputmode="decimal"></div>
+      <div class="field"><label>메모 (선택)</label><input id="depNote" type="text" placeholder="예: 11월 추가 입금" style="font-size:16px;font-weight:700"></div>
+      <div class="actions">
+        <button class="btn" data-close>취소</button>
+        <button class="btn primary" id="depNext">컨펌 화면으로</button>
+      </div>
+    </div>
+
+    <div id="depStep2" hidden>
+      <div class="preview" id="depPreview"></div>
+      <div class="actions">
+        <button class="btn" id="depBack">← 금액 수정</button>
+        <button class="cbtn usd" id="depConfirm" style="min-height:48px;font-size:16px">✓ 입금 컨펌</button>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- 내역 모달 -->
+<!-- ---------- 내역 모달 ---------- -->
 <div class="backdrop" id="listModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="listTitle">
     <h3 id="listTitle">입출금 내역</h3>
@@ -467,197 +593,230 @@
 
 <script>
 "use strict";
-/* ============================================================
-   toss자동매매 성과판 · 투자상황
-   - GitHub Pages 단독: 데모 미리보기(실데이터 없음) + 봇 연동 안내
-   - 로컬 봇 연결: /api/performance · /api/cashflow (토큰 또는 본인 Pages 출처)
-   ============================================================ */
-const FX = 1450;                 // 원/달러 표시 기준 (화면 표기용)
-const UNIVERSE = ["NVDA","TSLA","AMZN","TSM","AVGO","QQQ","AAPL","GOOGL"];
+/* ============================================================================
+   toss자동매매 성과판 · 투자상황 (미국장 / 코스피 / 통합)
+   - 기본 상태는 '시작 전' = 모든 수치 0. 가짜 데모 숫자를 쓰지 않는다.
+   - 💵 달러 입금 컨펌 / ₩ 원화 입금 컨펌 → 금액 입력 → 컨펌 → 해당 통화 시드와
+     자동 계산(버퍼·슬롯 한도·1차 매수금·물타기)이 즉시 갱신된다.
+   - 봇 연결 시 /api/performance · /api/status · /api/cashflows 를 쓰고,
+     미연결이면 화면 안( localStorage )에서만 시드 계산을 시뮬레이션한다.
+   ========================================================================== */
+const FX = 1450;                       // 원/달러 표시 기준 (화면 표기용)
+const US_UNIVERSE = [
+  ["NVDA","엔비디아"],["TSLA","테슬라"],["AMZN","아마존"],["TSM","TSMC"],
+  ["AVGO","브로드컴"],["QQQ","나스닥100"],["AAPL","애플"],["GOOGL","구글"]
+];
+const KR_UNIVERSE = [
+  ["005930","삼성전자"],["000660","SK하이닉스"],["005380","현대차"],["000270","기아"],
+  ["035420","NAVER"],["035720","카카오"],["068270","셀트리온"],["373220","LG에너지솔루션"],
+  ["005490","POSCO홀딩스"],["105560","KB금융"]
+];
 const $ = (id) => document.getElementById(id);
 const fmt = (n, d=2) => Number(n).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});
-const won = (usd, d=0) => fmt(Number(usd)*FX, d) + "원";
-const usd = (v, d=2) => "$" + fmt(v, d);
-const wonShort = (usdVal) => {
-  const n = Number(usdVal) * FX;
-  const sign = n > 0 ? "+" : n < 0 ? "−" : "";
-  const a = Math.abs(n);
-  if (a >= 1e8) return sign + fmt(a/1e8, a/1e8 >= 10 ? 0 : 1) + "억";
-  if (a >= 1e4) return sign + fmt(a/1e4, a/1e4 >= 100 ? 0 : 1) + "만";
-  return sign + fmt(a, 0) + "원";
-};
-const usdShort = (v) => {
-  const n = Number(v), sign = n > 0 ? "+" : n < 0 ? "−" : "";
-  const a = Math.abs(n);
-  return sign + "$" + (a >= 1000 ? fmt(a,0) : fmt(a,1));
-};
+const r2 = (v) => Math.round(v*100)/100;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const signed = (v, d=0) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d);
 const pct = (v, d=2) => (Number(v) > 0 ? "+" : Number(v) < 0 ? "−" : "") + fmt(Math.abs(Number(v)), d) + "%";
-const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-// 성과판 표시 통화 — 헤더의 원/$ 토글을 따른다
-const amt = (v, short) => state.unit === "usd"
-  ? (short ? usdShort(v) : usd(Math.abs(v)))
-  : (short ? wonShort(v) : won(Math.abs(v)));
 
-/* 동적 시드 — 봇(strategy/sizing.py)과 같은 공식 */
-function sizing(equity){
+/* ---------- 통화 표기 ---------- */
+const usd = (v, d=2) => "$" + fmt(Number(v)||0, d);
+const krw = (v, d=0) => fmt(Number(v)||0, d) + "원";
+const krwShort = (v) => {
+  const n = Number(v)||0, sign = n>0?"+":n<0?"−":"", a = Math.abs(n);
+  if (a >= 1e8) return sign + fmt(a/1e8, a/1e8>=10?0:1) + "억";
+  if (a >= 1e4) return sign + fmt(a/1e4, a/1e4>=100?0:1) + "만";
+  return sign + fmt(a,0) + "원";
+};
+const usdShort = (v) => {
+  const n = Number(v)||0, sign = n>0?"+":n<0?"−":"", a = Math.abs(n);
+  return sign + "$" + fmt(a, a>=1000?0:2);
+};
+/* 표시 통화: unit=krw|usd, market=us|kr|all */
+function moneyText(amount, currency, unit, short){
+  // amount 는 currency 단위 금액
+  if (unit === "usd") {
+    const v = currency === "KRW" ? amount / FX : amount;
+    return short ? usdShort(v) : usd(Math.abs(v));
+  }
+  const v = currency === "USD" ? amount * FX : amount;
+  return short ? krwShort(v) : krw(Math.abs(v));
+}
+
+/* ---------- 동적 시드 (봇과 같은 공식) ---------- */
+function sizingUsd(equity){
   const total = Math.max(0, Number(equity) || 0);
-  const buffer = Math.max(r2(total * 0.15), 55);   // 버퍼도 소수 2자리로 맞춘 뒤 계산
+  const buffer = Math.max(r2(total * 0.15), 55);
   const usable = Math.max(0, total - buffer);
-  const slot = Math.round((usable / 2) * 100 + 1e-6) / 100;   // 소수 2자리 반올림(파이썬과 동일)
+  const slot = Math.round((usable / 2) * 100 + 1e-6) / 100;
   const entry = Math.round(slot * 0.5 * 100 + 1e-6) / 100;
   const add = Math.round(slot * 0.5 * 100 + 1e-6) / 100;
   return {buffer: r2(buffer), usable: r2(usable), slotCap: slot, entry, add};
 }
-const r2 = (v) => Math.round(v*100)/100;
+function sizingKrw(equity){
+  const total = Math.max(0, Math.round(Number(equity) || 0));
+  const buffer = Math.max(Math.round(total * 0.15), 100000);
+  const usable = Math.max(0, total - buffer);
+  const slot = Math.round(usable / 2);
+  const entry = Math.round(slot * 0.5);
+  const add = slot - entry;
+  return {buffer, usable, slotCap: slot, entry, add};
+}
+function sharesFor(amount, price){ return (price > 0) ? Math.floor(amount / price) : 0; }
 
-/* ---------------- 데모 데이터 (봇 미연결 시) ---------------- */
-function demoCurve(){
-  // 24거래일 · 10/27~11/27, 완만한 상승 + 중간 조정
-  const days = ["10-27","10-28","10-29","10-30","11-02","11-03","11-04","11-05","11-06","11-09","11-10","11-11","11-12","11-13","11-16","11-17","11-18","11-19","11-20","11-23","11-24","11-25","11-26","11-27"];
-  const pnl = [0,3.4,9.8,7.2,14.6,22.9,18.4,25.1,33.8,29.4,41.2,52.6,46.9,55.4,63.1,58.7,71.4,84.2,78.5,96.3,88.1,104.2,121.8,163.42];
-  const equity = pnl.map((p,i) => (i < 10 ? 380 : 1000) + p);  // 11/10에 620 입금
-  return days.map((d,i)=>({date:"2026-"+d, pnl_usd:String(r2(pnl[i]- (i<10?0:0))), equity_usd:String(r2(equity[i]))}));
-}
-function demoBoard(){
-  const curve = demoCurve();
-  const equity = 1163.42, cash = 468.51;
-  const s = sizing(equity);
-  const trades = {total:61, wins:35, losses:26, win_rate_pct:"57.4"};
-  return {
-    ok:true,
-    performance:{
-      period:"all",
-      generated_at:new Date().toISOString(),
-      equity_usd:String(equity), cash_usd:String(cash),
-      net_contributed_usd:"1000.00", deposits_usd:"1000.00", withdrawals_usd:"0.00",
-      invested_usd:"1000.00",
-      pnl_usd:"163.42", pnl_pct:"16.34",
-      lifetime_pnl_usd:"163.42", lifetime_pnl_pct:"16.34",
-      mdd:{current_pct:"-4.13", peak_pct:"-6.34", peak_index:19, trough_index:20},
-      trades, trading_days:24,
-      buckets:{
-        today:{pnl_usd:"0.00", pnl_pct:"0.00", wins:0, losses:0, trades:0, win_rate_pct:null},
-        week:{pnl_usd:"41.62", pnl_pct:"3.71", wins:9, losses:5, trades:14, win_rate_pct:"64.3"},
-        month:{pnl_usd:"121.82", pnl_pct:"11.69", wins:28, losses:19, trades:47, win_rate_pct:"59.6"}
-      },
-      top_winners:[
-        {symbol:"NVDA", pnl_usd:"42.18", pnl_pct:"6.10", trades:4},
-        {symbol:"TSLA", pnl_usd:"31.05", pnl_pct:"4.40", trades:3},
-        {symbol:"AVGO", pnl_usd:"24.70", pnl_pct:"5.20", trades:2}
-      ],
-      top_losers:[
-        {symbol:"TSM", pnl_usd:"-18.42", pnl_pct:"-2.90", trades:3},
-        {symbol:"GOOGL", pnl_usd:"-11.06", pnl_pct:"-2.10", trades:2},
-        {symbol:"AMZN", pnl_usd:"-8.30", pnl_pct:"-1.40", trades:2}
-      ],
-      curve,
-      cashflows:[
-        {id:2, at:"2026-11-10T09:05:00-05:00", at_kst:"2026-11-10 23:05", kind:"DEPOSIT", amount_usd:"620.00", note:"11월 추가 입금", source:"manual"},
-        {id:1, at:"2026-10-26T21:00:00-04:00", at_kst:"2026-10-27 10:00", kind:"DEPOSIT", amount_usd:"380.00", note:"기존 잔고 반영(최초 기록)", source:"initial"}
-      ],
-      mode:"paper",
-      sizing:{mode:"dynamic_proportional", buffer_usd:String(s.buffer), usable_usd:String(s.usable),
-              slot_cap_usd:String(s.slotCap), entry_usd:String(s.entry), add_usd:String(s.add),
-              symbol_cap_usd:String(s.slotCap), formula:"버퍼 max(총자산 15%, $55) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50%"},
-      account:{equity_usd:String(equity), cash_usd:String(cash), positions_value:"694.91", buffer_usd:String(s.buffer), spendable_usd:String(r2(cash-s.buffer)), source:"paper"}
-    },
-    status: demoStatus(equity, cash, s)
-  };
-}
-function demoStatus(equity, cash, s){
-  const pos = [
-    {symbol:"NVDA", qty:"2.718700", avg_price:"96.32", last_price:"101.44", market_value:"275.79", pnl_usd:"13.92", pnl_pct:"5.31",
-     stop_pct:"-5.0", tp_pct:"8.0", add_pct:"-1.5", add_count:0, hold_days:3, entry_date:"11/24"},
-    {symbol:"TSLA", qty:"1.087400", avg_price:"205.10", last_price:"198.72", market_value:"216.09", pnl_usd:"-6.94", pnl_pct:"-3.11",
-     stop_pct:"-5.0", tp_pct:"8.0", add_pct:"-1.5", add_count:0, hold_days:2, entry_date:"11/25"}
-  ];
-  const uni = [
-    ["NVDA",101.44,0.86,"-4.48",12.4,"ready","진입 조건 충족"],
-    ["TSLA",198.72,-1.24,"-6.02",18.9,"dip-ok","눌림·RSI 충족"],
-    ["AMZN",142.35,0.42,"-3.11",22.6,"no-dip","눌림 부족"],
-    ["TSM",118.90,-0.34,"-2.41",28.1,"no-dip","눌림 부족"],
-    ["AVGO",186.20,1.12,"-5.27",14.8,"ready","진입 조건 충족"],
-    ["QQQ",312.48,0.28,"-1.92",31.5,"no-dip","눌림 부족"],
-    ["AAPL",226.15,0.55,"-2.05",26.7,"no-dip","눌림 부족"],
-    ["GOOGL",188.42,-0.62,"-3.84",19.4,"dip-ok","눌림·RSI 충족"]
-  ].map(([symbol,price,chg,dd,rsi,status,status_label])=>{
-    const score = status==="ready" ? 3.75 : status==="dip-ok" ? 1.95 : 0;
-    return {symbol, last_price:String(price), change_pct:String(chg), drawdown_pct:String(dd), rsi2:String(rsi), status, status_label, score:String(score)};
-  });
-  return {
-    ok:true, mode:"paper", version:"3.4.0",
-    clock:{kst:"", et:"", et_short:""},
-    account:{equity_usd:String(equity), cash_usd:String(cash), positions_value:"694.91",
-             buffer_usd:String(s.buffer), spendable_usd:String(r2(cash-s.buffer)), source:"paper", as_of:"11-27 15:20"},
-    slots:{total:2, used:2, free:0, tier:{entry_usd:String(s.entry), cap_usd:String(s.slotCap)},
-           sizing:{mode:"dynamic_proportional", buffer_usd:String(s.buffer), usable_usd:String(s.usable),
-                   slot_cap_usd:String(s.slotCap), entry_usd:String(s.entry), add_usd:String(s.add),
-                   symbol_cap_usd:String(s.slotCap)}},
-    positions:pos,
-    universe:uni,
-    universe_note:"시세 3초 전 · 일봉 확정",
-    guards:{
-      market:{status:"pass", detail:"변동성·스프레드 정상"},
-      session:{status:"pass", detail:"정규장 · 14:50 선제청산 전"},
-      events:{status:"pass", detail:"실적 발표 5일 내 없음"},
-      filings:{status:"pass", detail:"공시 위험 없음"},
-      news:{status:"pass", detail:"부정 뉴스 없음"},
-      macro:{status:"pass", detail:"거시 이벤트 없음"},
-      data:{status:"pass", detail:"시세·일봉 신선"},
-      account:{status:"pass", detail:"현금 계좌 · 미결제 $0"},
-      kill_switch:{status:"pass", detail:"정상"}
-    },
-    kill_switch:{active:false, reason:"", detail:"일손실 -4% · MDD -12% · API 3연속 오류 감시 중", mdd_pct:"-4.13", peak_equity:"1213.18"},
-    safety:{halted:false, halt_reason:"", live_orders_env:false, armed:false, live_allowed:false,
-            live_block_reason:"LIVE_ORDERS=true 가 아닙니다 · state/ARMED 없음",
-            reconcile:{date:"2026-11-28", ok:true, mismatches:[]}},
-    account_rules:{status:"pass", settlement:"cash", unsettled_usd:"0.00", day_trades:0, day_trade_limit:3, pdt_applies:false,
-                   label:"GFV 방지", detail:"현금 계좌 · 미결제 매도대금 $0 (T+1 재매수 금지)"},
-    todas:{trade_date:"2026-11-28", pnl_usd:"0.00", pnl_pct:"0.00"},
-    alerts:[]
-  };
-}
-
-/* ---------------- 상태 ---------------- */
+/* ---------- 상태 ---------- */
 const state = {
-  tab:"perf",
-  period:"all",
-  startDate:"",
-  currency:"krw",       // 그래프 토글: krw | usd | pct
-  unit:"krw",           // 성과판 표시 통화: krw | usd
-  mode:"demo",          // demo | live
-  board:null,
-  status:null,
-  botUrl:"http://127.0.0.1:8080",
-  token:"",
-  flowKind:"DEPOSIT",
-  lastFetchOk:null
+  tab: "perf",
+  market: "us",          // us | kr | all
+  period: "all",
+  startDate: "",
+  currency: "krw",       // 그래프 토글: krw | usd | pct
+  unit: "krw",           // 성과판 표시 통화: krw | usd
+  mode: "offline",       // offline(시작 전) | live(봇 연결)
+  botUrl: "http://127.0.0.1:8080",
+  token: "",
+  lastFetchOk: null,
+  boards: { us: null, kr: null },
+  local: { USD: [], KRW: [] },   // 미연결 시 화면 안에서 컨펌한 입출금
+  dep: { currency: "USD", kind: "DEPOSIT", amount: 0 },
+  flowKind: "DEPOSIT"
 };
 
-/* ---------------- 시계·장 상태 ---------------- */
+/* ---------- 0(시작 전) 보드 ---------- */
+function zeroPerf(currency){
+  return {
+    currency, market: currency === "KRW" ? "KR" : "US",
+    equity_usd: "0", cash_usd: "0",
+    net_contributed_usd: "0", deposits_usd: "0", withdrawals_usd: "0", invested_usd: "0",
+    pnl_usd: "0", pnl_pct: "0", lifetime_pnl_usd: "0", lifetime_pnl_pct: "0",
+    mdd: {current_pct:"0", peak_pct:"0"},
+    trades: {total:0, wins:0, losses:0, win_rate_pct:null},
+    trading_days: 0,
+    buckets: {
+      today: {pnl_usd:"0", pnl_pct:"0", wins:0, losses:0, trades:0, win_rate_pct:null},
+      week:  {pnl_usd:"0", pnl_pct:"0", wins:0, losses:0, trades:0, win_rate_pct:null},
+      month: {pnl_usd:"0", pnl_pct:"0", wins:0, losses:0, trades:0, win_rate_pct:null}
+    },
+    top_winners: [], top_losers: [], curve: [], cashflows: []
+  };
+}
+function zeroStatus(market){
+  const isKr = market === "kr";
+  const uni = (isKr ? KR_UNIVERSE : US_UNIVERSE).map(([symbol,name]) => ({
+    symbol, name, last_price:null, change_pct:null, drawdown_pct:null, rsi2:null,
+    status:"nodata", status_label:"시작 전", held:false
+  }));
+  return {
+    ok:true, market: isKr ? "KR" : "US", mode:"offline",
+    clock:{kst:"", et:"", et_short:""},
+    account:{equity_usd:"0", cash_usd:"0", positions_value:"0", buffer_usd:"0", spendable_usd:"0",
+             source: isKr ? "kr-start" : "us-start", currency: isKr ? "KRW" : "USD"},
+    slots:{total:2, used:0, free:2,
+           sizing: isKr
+             ? {mode:"dynamic_proportional_krw", buffer_krw:"0", usable_krw:"0", slot_cap_krw:"0",
+                entry_krw:"0", add_krw:"0", symbol_cap_krw:"0", min_order_krw:"1000"}
+             : {mode:"dynamic_proportional", buffer_usd:"0", usable_usd:"0", slot_cap_usd:"0",
+                entry_usd:"0", add_usd:"0", symbol_cap_usd:"0"}},
+    positions:[], universe:uni, universe_note:"봇 미연결 · 시세 대기",
+    guards:{}, kill_switch:{active:false, reason:"", detail:""},
+    safety:{halted:false, live_allowed:false, live_block_reason:"봇 미연결 — 시작 전 상태입니다", reconcile:{ok:null}},
+    account_rules:{status:"pass", label:"시작 전", detail:""},
+    session: isKr
+      ? {label:"장 확인 전", is_open:false, entry_allowed:false, preemptive:false, reason:"offline", detail:"한국장 09:00~15:20 KST"}
+      : {label:"장 확인 전", is_open:false, entry_allowed:false, reason:"offline", detail:"미국장 09:30~15:00 ET"}
+  };
+}
+function ensureBoards(){
+  if (!state.boards.us) state.boards.us = {performance: zeroPerf("USD"), status: zeroStatus("us")};
+  if (!state.boards.kr) state.boards.kr = {performance: zeroPerf("KRW"), status: zeroStatus("kr")};
+}
+
+/* ---------- 로컬 입출금(localStorage) ---------- */
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem("ts_local_flows");
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && parsed.USD && parsed.KRW) state.local = parsed;
+  }catch(e){}
+}
+function saveLocal(){
+  try{ localStorage.setItem("ts_local_flows", JSON.stringify(state.local)); }catch(e){}
+}
+function localTotals(currency){
+  const rows = state.local[currency] || [];
+  const depos = rows.filter(r=>r.kind==="DEPOSIT").reduce((s,r)=>s+Number(r.amount),0);
+  const withd = rows.filter(r=>r.kind==="WITHDRAWAL").reduce((s,r)=>s+Number(r.amount),0);
+  return {deposits:depos, withdrawals:withd, net:depos-withd, rows};
+}
+/* 로컬 입출금을 보드에 즉시 반영 (시작 전 상태에서도 시드 계산이 보이게) */
+function applyLocalToBoard(market){
+  const b = state.boards[market];
+  if (!b) return;
+  const cur = market === "kr" ? "KRW" : "USD";
+  const t = localTotals(cur);
+  const p = b.performance;
+  p.deposits_usd = String(t.deposits);
+  p.withdrawals_usd = String(t.withdrawals);
+  p.net_contributed_usd = String(t.net);
+  p.invested_usd = String(t.net);
+  p.equity_usd = String(t.net);
+  p.cash_usd = String(t.net);
+  p.cashflows = t.rows.slice().reverse().map((r,i)=>({
+    id: 1000+i, at:r.at, at_kst:(r.at||"").replace("T"," ").slice(0,16),
+    kind:r.kind, amount_usd:String(r.amount), currency:cur, note:r.note||"", source:"local"
+  }));
+  if (b.status){
+    b.status.account.equity_usd = p.equity_usd;
+    b.status.account.cash_usd = p.cash_usd;
+    const sz = market === "kr" ? sizingKrw(Number(p.equity_usd)) : sizingUsd(Number(p.equity_usd));
+    b.status.slots.sizing = market === "kr"
+      ? {mode:"dynamic_proportional_krw", buffer_krw:String(sz.buffer), usable_krw:String(sz.usable),
+         slot_cap_krw:String(sz.slotCap), entry_krw:String(sz.entry), add_krw:String(sz.add),
+         symbol_cap_krw:String(sz.slotCap), min_order_krw:"1000"}
+      : {mode:"dynamic_proportional", buffer_usd:String(sz.buffer), usable_usd:String(sz.usable),
+         slot_cap_usd:String(sz.slotCap), entry_usd:String(sz.entry), add_usd:String(sz.add),
+         symbol_cap_usd:String(sz.slotCap)};
+  }
+}
+
+/* ---------- 시계·장 상태 ---------- */
 const WEEK = ["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
 function etParts(){
   const f = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour12:false,
     year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",weekday:"short"});
   const p = {}; for (const {type,value} of f.formatToParts(new Date())) p[type]=value;
-  const hh = Number(p.hour) % 24;
-  return {y:p.year, mo:p.month, d:p.day, hh, mi:Number(p.minute), ss:Number(p.second), wd:p.weekday};
+  p.hour = String(Number(p.hour) % 24);
+  return p;
+}
+function krParts(){
+  const f = new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",hour12:false,
+    month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",weekday:"short"});
+  const p = {}; for (const {type,value} of f.formatToParts(new Date())) p[type]=value;
+  p.hour = String(Number(p.hour) % 24);
+  return p;
 }
 function marketStatus(){
+  if (state.market === "kr" || state.market === "all"){
+    const k = krParts();
+    const mins = Number(k.hour)*60 + Number(k.minute);
+    const weekend = k.weekday === "Sat" || k.weekday === "Sun";
+    if (weekend) return {text:"코스피 쉬는 날", cls:""};
+    if (mins >= 9*60 && mins < 15*60+20) return {text:"코스피 정규장", cls:"open"};
+    if (mins >= 8*60+30 && mins < 9*60) return {text:"코스피 개장 전", cls:"pre"};
+    return {text:"코스피 마감", cls:""};
+  }
   const e = etParts();
-  const mins = e.hh*60 + e.mi;
-  const weekend = e.wd === "Sat" || e.wd === "Sun";
-  if (weekend) return {key:"closed", text:"장 쉬는 날", cls:""};
-  if (mins >= 4*60 && mins < 9*60+30) return {key:"pre", text:"프리장", cls:"pre"};
-  if (mins >= 9*60+30 && mins < 16*60) return {key:"regular", text:"정규장", cls:"open"};
-  if (mins >= 16*60 && mins < 20*60) return {key:"after", text:"애프터장", cls:"pre"};
-  return {key:"closed", text:"장 쉬는 날", cls:""};
+  const mins = Number(e.hour)*60 + Number(e.minute);
+  const weekend = e.weekday === "Sat" || e.weekday === "Sun";
+  if (weekend) return {text:"미국장 쉬는 날", cls:""};
+  if (mins >= 4*60 && mins < 9*60+30) return {text:"프리장", cls:"pre"};
+  if (mins >= 9*60+30 && mins < 16*60) return {text:"미국 정규장", cls:"open"};
+  if (mins >= 16*60 && mins < 20*60) return {text:"애프터장", cls:"pre"};
+  return {text:"미국장 쉬는 날", cls:""};
 }
 function tick(){
   const now = new Date();
   const kst = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",hour12:false,
-    month:"long",day:"numeric",weekday:"long",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(now);
+    month:"long",day:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(now);
   const g = (t)=> (kst.find(p=>p.type===t)||{}).value || "";
   const hhmmss = `${g("hour").padStart(2,"0")}:${g("minute").padStart(2,"0")}:${g("second").padStart(2,"0")}`;
   $("bigClock").textContent = hhmmss;
@@ -665,74 +824,164 @@ function tick(){
   $("koDate").textContent = `${Number(g("month").replace("월",""))}월 ${Number(g("day").replace("일",""))}일 ${WEEK[now.getDay()]}`;
   $("koYear").textContent = g("year").replace("년","").trim();
   const e = etParts();
-  $("etLine").textContent = `ET ${String(e.hh).padStart(2,"0")}:${String(e.mi).padStart(2,"0")} · ${e.mo}/${e.d}`;
+  $("etLine").textContent = `KST ${hhmmss.slice(0,5)} · ET ${e.hour}:${e.minute} · ${e.month}/${e.day}`;
   const ms = marketStatus();
-  const chip = $("marketChip");
-  chip.className = "chip " + ms.cls;
+  $("marketChip").className = "chip " + ms.cls;
   $("marketText").textContent = ms.text;
 }
 
-/* ---------------- 렌더: 성과판 ---------------- */
-function currentInvested(){
-  const b = state.board.performance;
-  const inv = Number(b.invested_usd || 0);
-  return inv > 0 ? inv : Number(b.equity_usd || 0) || 1;
+/* ---------- 선택 시장 집계 ---------- */
+function marketBoard(market){
+  ensureBoards();
+  return market === "kr" ? state.boards.kr : market === "us" ? state.boards.us : null;
 }
+function aggregate(){
+  const cur = state.market;
+  if (cur !== "all"){
+    const b = marketBoard(cur);
+    const p = b.performance;
+    return {
+      currency: cur === "kr" ? "KRW" : "USD",
+      markets: [cur],
+      equity: Number(p.equity_usd), cash: Number(p.cash_usd),
+      deposits: Number(p.deposits_usd), withdrawals: Number(p.withdrawals_usd),
+      net: Number(p.net_contributed_usd),
+      pnl: Number(p.pnl_usd), pnlPct: Number(p.pnl_pct),
+      trades: p.trades || {total:0,wins:0,losses:0,win_rate_pct:null},
+      tradingDays: p.trading_days || 0,
+      mdd: p.mdd || {current_pct:"0", peak_pct:"0"},
+      buckets: p.buckets, winners: p.top_winners||[], losers: p.top_losers||[],
+      curve: p.curve||[], cashflows: p.cashflows||[], perf: p
+    };
+  }
+  // 통합: 원화 기준으로 더한다 (달러 → 원)
+  const us = state.boards.us.performance, kr = state.boards.kr.performance;
+  const usEq = Number(us.equity_usd)*FX, krEq = Number(kr.equity_usd);
+  const usPnl = Number(us.pnl_usd)*FX, krPnl = Number(kr.pnl_usd);
+  const usNet = Number(us.net_contributed_usd)*FX, krNet = Number(kr.net_contributed_usd);
+  const invest = usNet + krNet;
+  const pnl = usPnl + krPnl;
+  return {
+    currency: "KRW",
+    markets: ["us","kr"],
+    equity: usEq + krEq,
+    cash: Number(us.cash_usd)*FX + Number(kr.cash_usd),
+    deposits: Number(us.deposits_usd)*FX + Number(kr.deposits_usd),
+    withdrawals: Number(us.withdrawals_usd)*FX + Number(kr.withdrawals_usd),
+    net: invest, pnl,
+    pnlPct: invest > 0 ? pnl / invest * 100 : 0,
+    trades: {
+      total: (us.trades?.total||0) + (kr.trades?.total||0),
+      wins: (us.trades?.wins||0) + (kr.trades?.wins||0),
+      losses: (us.trades?.losses||0) + (kr.trades?.losses||0),
+      win_rate_pct: null
+    },
+    tradingDays: Math.max(us.trading_days||0, kr.trading_days||0),
+    mdd: {
+      current_pct: String(Math.min(Number(us.mdd?.current_pct||0), Number(kr.mdd?.current_pct||0))),
+      peak_pct: String(Math.min(Number(us.mdd?.peak_pct||0), Number(kr.mdd?.peak_pct||0)))
+    },
+    buckets: {
+      today: mergeBucket(us.buckets?.today, kr.buckets?.today),
+      week: mergeBucket(us.buckets?.week, kr.buckets?.week),
+      month: mergeBucket(us.buckets?.month, kr.buckets?.month)
+    },
+    winners: mergeRanks(us.top_winners, kr.top_winners, true),
+    losers: mergeRanks(us.top_losers, kr.top_losers, false),
+    curve: mergeCurve(us.curve, kr.curve),
+    cashflows: [...(us.cashflows||[]).map(f=>({...f, currency:"USD"})),
+                ...(kr.cashflows||[]).map(f=>({...f, currency:"KRW"}))]
+                 .sort((a,b)=>String(b.at).localeCompare(String(a.at))),
+    perf: kr
+  };
+}
+function mergeBucket(us, kr){
+  const u = us || {pnl_usd:"0",pnl_pct:"0",wins:0,losses:0,trades:0,win_rate_pct:null};
+  const k = kr || {pnl_usd:"0",pnl_pct:"0",wins:0,losses:0,trades:0,win_rate_pct:null};
+  const pnl = Number(u.pnl_usd||0)*FX + Number(k.pnl_usd||0);
+  const wins = (u.wins||0)+(k.wins||0), losses = (u.losses||0)+(k.losses||0);
+  const closed = wins+losses;
+  return {pnl_usd:String(pnl), pnl_pct:String(0), wins, losses,
+          trades:(u.trades||0)+(k.trades||0),
+          win_rate_pct: closed ? String(Math.round(wins/closed*1000)/10) : null};
+}
+function mergeRanks(us, kr, winners){
+  const rows = [...(us||[]).map(r=>({symbol:r.symbol, pnl:Number(r.pnl_usd)*FX, p:Number(r.pnl_pct), trades:r.trades, market:"US"})),
+                ...(kr||[]).map(r=>({symbol:r.symbol, pnl:Number(r.pnl_usd), p:Number(r.pnl_pct), trades:r.trades, market:"KR"}))];
+  rows.sort((a,b)=> winners ? b.pnl-a.pnl : a.pnl-b.pnl);
+  return rows.filter(r=> winners ? r.pnl>0 : r.pnl<0).slice(0,3)
+    .map(r=>({symbol:r.symbol, pnl_usd:String(r.pnl), pnl_pct:String(r.p), trades:r.trades, market:r.market}));
+}
+function mergeCurve(us, kr){
+  const map = new Map();
+  (us||[]).forEach(p=>map.set(p.date, (map.get(p.date)||0) + Number(p.pnl_usd)*FX));
+  (kr||[]).forEach(p=>map.set(p.date, (map.get(p.date)||0) + Number(p.pnl_usd)));
+  return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0]))
+    .map(([date,pnl])=>({date, pnl_usd:String(pnl), equity_usd:String(0)}));
+}
+
+/* ---------- 렌더: 성과판 ---------- */
 function renderPerf(){
-  const b = state.board.performance;
-  const inv = currentInvested();
-  const pnl = Number(b.pnl_usd), pnlPct = Number(b.pnl_pct);
-  $("totalPnl").textContent = (pnl >= 0 ? "+" : "−") + amt(Math.abs(pnl));
-  $("totalPnl").className = "big" + (pnl >= 0 ? "" : " blue");
-  $("totalPct").textContent = pct(pnlPct);
-  $("totalPct").className = "pct" + (pnlPct >= 0 ? "" : " blue");
-  const t = b.trades || {};
-  const wr = t.win_rate_pct == null ? "—" : t.win_rate_pct + "%";
-  $("tradeMeta").textContent = `${b.trading_days ?? 0}거래일 · ${t.total ?? 0}건 · 승률 ${wr} (${t.wins ?? 0}승 ${t.losses ?? 0}패)`;
-  $("rangeText").textContent = rangeLabel();
+  const a = aggregate();
+  const cur = a.currency;
+  const hasData = a.curve.length > 0 || a.trades.total > 0 || Math.abs(a.net) > 0;
+  $("totalPnl").textContent = a.pnl === 0 ? moneyText(0, cur, state.unit) : (a.pnl>0?"+":"−") + moneyText(Math.abs(a.pnl), cur, state.unit);
+  $("totalPnl").className = "big " + (a.pnl > 0 ? "" : a.pnl < 0 ? "blue" : "norm");
+  $("totalPct").textContent = hasData ? pct(a.pnlPct) : "0.00%";
+  $("totalPct").className = "pct " + (a.pnl > 0 ? "" : a.pnl < 0 ? "blue" : "norm");
+  const wr = a.trades.win_rate_pct == null ? "—" : a.trades.win_rate_pct + "%";
+  $("tradeMeta").textContent = `${a.tradingDays}거래일 · ${a.trades.total}건 · 승률 ${wr} (${a.trades.wins}승 ${a.trades.losses}패)`;
+  $("rangeText").textContent = rangeLabel(a);
 
-  const equity = Number(b.equity_usd);
-  const s = b.sizing || sizing(equity);
-  $("seedVal").textContent = amt(Math.abs(equity));
-  const cur = b.curve || [];
-  const lastDate = cur.length ? cur[cur.length-1].date.slice(5).replace("-", "/") : "—";
-  const asof = (b.status && b.status.account && b.status.account.as_of)
-    ? b.status.account.as_of
-    : `${lastDate} 종가 기준`;
-  $("seedAsOf").textContent = `${asof} · 원금 ${amt(Math.abs(Number(b.net_contributed_usd)))}`;
-  $("withdrawVal").textContent = amt(Math.abs(Number(b.withdrawals_usd || 0)));
-  $("withdrawNote").textContent = Number(b.withdrawals_usd||0) > 0 ? `입금 누계 ${amt(Math.abs(Number(b.deposits_usd||0)))}` : "아직 없음";
-  const sc = sizing(equity);
-  $("seedLine").textContent = `${usd(equity)} → 1차 ${usd(sc.entry)} · 슬롯 ${usd(sc.slotCap)} · 버퍼 ${usd(sc.buffer)}`;
+  const seedMarket = state.market === "all" ? "kr" : state.market;
+  const seedCur = seedMarket === "kr" ? "KRW" : "USD";
+  const seedVal = seedMarket === "kr" ? Number(state.boards.kr.performance.equity_usd) : Number(state.boards.us.performance.equity_usd);
+  $("seedCurrency").textContent = state.market === "all" ? "통합" : seedCur;
+  $("seedVal").textContent = state.market === "all"
+    ? moneyText(a.equity, "KRW", state.unit)
+    : moneyText(seedVal, seedCur, state.unit);
+  $("seedAsOf").textContent = a.net > 0
+    ? `원금 ${moneyText(a.net, cur, state.unit)} · 입금 컨펌 반영`
+    : "아직 입금 없음 · 원금 0";
+  $("withdrawVal").textContent = moneyText(a.withdrawals, cur, state.unit);
+  $("withdrawNote").textContent = a.withdrawals > 0
+    ? `입금 누계 ${moneyText(a.deposits, cur, state.unit)}` : "아직 없음";
+  $("sizingBadge").textContent = seedCur === "KRW" ? "원화 동적 시드 · 정수 1주" : "달러 동적 시드";
+  if (seedVal > 0){
+    const sz = seedCur === "KRW" ? sizingKrw(seedVal) : sizingUsd(seedVal);
+    $("seedLine").textContent = seedCur === "KRW"
+      ? `1차 ${krw(sz.entry)} · 물타기 ${krw(sz.add)} · 슬롯 ${krw(sz.slotCap)} · 버퍼 ${krw(sz.buffer)}`
+      : `1차 ${usd(sz.entry)} · 물타기 ${usd(sz.add)} · 슬롯 ${usd(sz.slotCap)} · 버퍼 ${usd(sz.buffer)}`;
+  } else {
+    $("seedLine").textContent = "입금 컨펌을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다";
+  }
 
-  renderBuckets(b);
-  renderMdd(b, equity);
-  renderRank("winners", b.top_winners, true);
-  renderRank("losers", b.top_losers, false);
+  renderBuckets(a);
+  renderMdd(a);
+  renderRank("winners", a.winners, true);
+  renderRank("losers", a.losers, false);
   drawChart();
   $("footNote").textContent = state.mode === "live"
-    ? `실계좌 연동 · ${b.mode} 모드 · 입출금 분리 집계`
-    : "데모 미리보기 · 봇에 연결하면 실계좌 수치로 바뀝니다";
+    ? `봇 연결 · ${state.market === "kr" ? "코스피" : state.market === "us" ? "미국장" : "통합"} · 입출금 분리 집계`
+    : "시작 전 상태 · 모든 수치 0 · 입금 컨펌을 누르면 시드만 반영됩니다";
 }
-function rangeLabel(){
-  const b = state.board.performance;
+function rangeLabel(a){
   if (state.period === "month") return "이번 달";
   if (state.period === "30d") return "최근 30일";
   if (state.period.startsWith("from:")) return state.period.slice(5) + " ~";
-  const cur = b.curve || [];
-  if (!cur.length) return "—";
-  const fmtD = (iso) => iso.slice(2).replace(/-/g, ".");
-  return `${fmtD(cur[0].date)} ~ ${fmtD(cur[cur.length-1].date)}`;
+  const cur = a.curve || [];
+  if (!cur.length) return "거래 시작 전";
+  const f = (iso) => iso.slice(2).replace(/-/g,".");
+  return `${f(cur[0].date)} ~ ${f(cur[cur.length-1].date)}`;
 }
-function renderBuckets(b){
-  const defs = [
-    ["today","오늘"],["week","이번 주"],["month","이번 달"]
-  ];
+function renderBuckets(a){
+  const defs = [["today","오늘"],["week","이번 주"],["month","이번 달"]];
+  const cur = a.currency;
   $("buckets").innerHTML = defs.map(([key,label])=>{
-    const x = (b.buckets && b.buckets[key]) || {pnl_usd:"0",pnl_pct:"0",trades:0,wins:0,losses:0,win_rate_pct:null};
+    const x = (a.buckets && a.buckets[key]) || {pnl_usd:"0",trades:0,wins:0,losses:0,win_rate_pct:null};
     const v = Number(x.pnl_usd), p = Number(x.pnl_pct);
     const noTrade = !x.trades && Math.abs(v) < 0.005;
-    const main = noTrade ? "쉬는 날" : amt(v, true);
+    const main = noTrade ? moneyText(0, cur, state.unit, true) : (v>0?"+":"−")+moneyText(Math.abs(v), cur, state.unit, true);
     const mainCls = noTrade ? "big2 muted" : ("big2 " + (v>=0?"up":"down"));
     const wr = x.win_rate_pct == null ? "—" : x.win_rate_pct + "%";
     const closed = (x.wins||0)+(x.losses||0);
@@ -740,39 +989,46 @@ function renderBuckets(b){
     return `<div class="card sum-card">
       <div class="label">${label}</div>
       <div class="${mainCls}">${main}</div>
-      <div class="p ${p>=0?'up':'down'}" style="${noTrade?'color:var(--muted)':''}">${noTrade?"거래 없음":pct(p)}</div>
+      <div class="p ${noTrade?'':(p>=0?'up':'down')}" style="${noTrade?'color:var(--muted)':''}">${noTrade?"거래 없음":pct(p)}</div>
       <div class="bar"><i style="width:${clamp(winPct,0,100)}%"></i></div>
       <div class="barfoot"><span>승률 <b>${wr}</b></span><span>${x.wins||0}승 ${x.losses||0}패 · ${x.trades||0}건</span></div>
     </div>`;
   }).join("");
 }
-function renderMdd(b, equity){
-  const m = b.mdd || {};
-  $("mddCur").textContent = m.current_pct == null ? "—" : (Number(m.current_pct)<=0? "−" : "+") + fmt(Math.abs(Number(m.current_pct)),2) + "%";
-  $("mddPeak").textContent = m.peak_pct == null ? "—" : "−" + fmt(Math.abs(Number(m.peak_pct)),2) + "%";
-  const cur = b.curve || [];
+function renderMdd(a){
+  const m = a.mdd || {};
+  $("mddCur").textContent = (Number(m.current_pct||0) === 0) ? "0.00%" : (Number(m.current_pct)<0?"−":"+") + fmt(Math.abs(Number(m.current_pct)),2) + "%";
+  $("mddPeak").textContent = (Number(m.peak_pct||0) === 0) ? "0.00%" : "−" + fmt(Math.abs(Number(m.peak_pct)),2) + "%";
+  const cur = a.curve || [];
   $("mddNote").textContent = cur.length > 1
     ? `${cur[cur.length-1].date} 기준 · 누적 순입금을 뺀 조정 자산으로 계산`
-    : "자산 곡선이 쌓이면 표시됩니다";
+    : "거래가 쌓이면 표시됩니다";
   drawSpark(cur);
 }
 function renderRank(id, rows, win){
   const el = $(id);
+  const cur = aggregate().currency;
   if (!rows || !rows.length){
-    el.innerHTML = `<div class="muted" style="font-size:14px;font-weight:600">${win?"아직 수익 거래가 없습니다":"아직 손실 거래가 없습니다"}</div>`;
+    el.innerHTML = `<div class="empty">아직 거래 내역 없음</div>`;
     return;
   }
   el.innerHTML = rows.map((r,i)=>{
     const v = Number(r.pnl_usd), p = Number(r.pnl_pct);
+    const name = symbolName(r.symbol, r.market);
     return `<div class="rrow">
       <div class="rno">${i+1}</div>
-      <div><div class="rname">${r.symbol}</div><div class="rsub">${r.trades}건 · ${pct(p)}</div></div>
-      <div class="rval ${v>=0?'up':'down'}">${v>=0?"+":"−"}${amt(Math.abs(v))}</div>
+      <div><div class="rname">${name}</div><div class="rsub">${r.symbol} · ${r.trades}건 · ${pct(p)}</div></div>
+      <div class="rval ${v>=0?'up':'down'}">${v>=0?"+":"−"}${moneyText(Math.abs(v), cur, state.unit)}</div>
     </div>`;
   }).join("");
 }
+function symbolName(symbol, market){
+  const list = market === "KR" || /^\d{6}$/.test(symbol) ? KR_UNIVERSE : US_UNIVERSE;
+  const hit = list.find(([s])=>s===symbol);
+  return hit ? `${hit[1]}` : symbol;
+}
 
-/* ---------------- 차트 ---------------- */
+/* ---------- 차트 ---------- */
 function prepCanvas(canvas, h){
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || canvas.parentElement.clientWidth || 320;
@@ -784,12 +1040,17 @@ function prepCanvas(canvas, h){
 }
 let chartGeo = null;
 function seriesFor(mode){
-  const cur = state.board.performance.curve || [];
-  const inv = currentInvested();
-  const base = cur.length ? Number(cur[0].pnl_usd) : 0;
-  return cur.map((p,i)=>{
+  const a = aggregate();
+  const cur = a.currency;
+  const inv = Math.max(Number(a.net)||0, 1);
+  const pts = a.curve.length ? a.curve : [{date:new Date().toISOString().slice(0,10), pnl_usd:"0"}];
+  return pts.map((p,i)=>{
     const pnl = Number(p.pnl_usd);
-    const v = mode === "krw" ? pnl*FX : mode === "usd" ? pnl : (pnl/inv*100);
+    const v = mode === "krw"
+      ? (cur === "USD" ? pnl*FX : pnl)
+      : mode === "usd"
+        ? (cur === "KRW" ? pnl/FX : pnl)
+        : (pnl / (cur === "KRW" ? inv : inv*FX) * 100);
     return {x:i, date:p.date, v, pnl};
   });
 }
@@ -797,40 +1058,43 @@ function drawChart(){
   const canvas = $("chart");
   const h = canvas.clientHeight || 300;
   const {ctx,w} = prepCanvas(canvas, h);
+  const a = aggregate();
   const data = seriesFor(state.currency);
-  if (!data.length){
-    ctx.fillStyle="#5d667a"; ctx.font="700 15px Pretendard, sans-serif"; ctx.textAlign="center";
-    ctx.fillText("자산 곡선이 쌓이면 여기에 그려집니다", w/2, h/2);
-    chartGeo = null; return;
-  }
+  const flat = !a.curve.length;
   const padL = 6, padR = 68, padT = 18, padB = 56;
   const innerW = w - padL - padR, innerH = h - padT - padB;
+
+  if (flat){
+    // 0 기준선 — 아직 거래가 없다
+    const y0 = padT + innerH/2;
+    ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 1.4; ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w-padR+8, y0); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5d667a"; ctx.font = "700 15px Pretendard, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("0 기준선 · 거래 시작 전", w/2, y0 - 16);
+    ctx.font = "600 13px Pretendard, sans-serif"; ctx.fillStyle = "#4d5464";
+    ctx.fillText("입금 컨펌 후 거래가 시작되면 자산 곡선이 그려집니다", w/2, y0 + 28);
+    ctx.font = "700 12px Pretendard, sans-serif"; ctx.fillStyle = "#6d7688"; ctx.textAlign = "right";
+    ctx.fillText("0", w - padR + 4, y0 + 4);
+    chartGeo = null;
+    return;
+  }
+
   const vals = data.map(d=>d.v);
   const vmax = Math.max(...vals, 0), vmin = Math.min(...vals, 0);
   const span = Math.max(vmax - vmin, Math.abs(vmax)*0.15, 1);
   const yOf = (v)=> padT + innerH - ((v - vmin) / span) * innerH;
   const xOf = (i)=> padL + (data.length === 1 ? innerW/2 : (i/(data.length-1))*innerW);
 
-  // 마지막 점 태그 자리를 먼저 잡아 두고, 겹치는 축 라벨은 건너뛴다
-  const li = data.length-1, lx = xOf(li), ly = yOf(data[li].v);
-  const tag = (data[li].pnl>=0?"+":"−") + (state.currency==="pct"? fmt(Math.abs(data[li].v),2)+"%" : compactMoney(Math.abs(data[li].v), state.currency));
-  ctx.font = "800 12px Pretendard, sans-serif";
-  const tw = ctx.measureText(tag).width + 16;
-  const tx = Math.min(lx + 10, w - tw - 4), ty = clamp(ly-13, padT, h-padB-20);
-
-  // 가로 기준선 4개 + 우측 라벨
-  ctx.font = "600 11.5px Pretendard, sans-serif"; ctx.textAlign="left";
+  ctx.font = "600 11.5px Pretendard, sans-serif"; ctx.textAlign = "left";
   for (let k=0;k<=4;k++){
     const v = vmin + (span*k)/4, y = yOf(v);
     ctx.strokeStyle = "rgba(255,255,255,.055)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR+8,y); ctx.stroke();
-    if (Math.abs(y - (ty + 11)) < 15) continue;   // 태그와 겹치는 라벨은 생략
     ctx.fillStyle = "#6d7688";
     const label = state.currency === "pct" ? fmt(v,1)+"%" : compactMoney(v, state.currency);
     ctx.fillText(label, w-padR+12, y+4);
   }
-
-  // 영역 그라데이션
   const grad = ctx.createLinearGradient(0,padT,0,padT+innerH);
   grad.addColorStop(0,"rgba(255,93,115,.34)");
   grad.addColorStop(.65,"rgba(255,93,115,.07)");
@@ -841,13 +1105,11 @@ function drawChart(){
   ctx.lineTo(xOf(0), yOf(vmin));
   ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
 
-  // 라인
   ctx.beginPath();
   data.forEach((d,i)=> i? ctx.lineTo(xOf(i), yOf(d.v)) : ctx.moveTo(xOf(i), yOf(d.v)));
   ctx.strokeStyle = "#ff5d73"; ctx.lineWidth = 2.4; ctx.lineJoin="round"; ctx.lineCap="round";
   ctx.shadowColor = "rgba(255,59,85,.35)"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
 
-  // x축 라벨 — 서로 겹치면 건너뛰고 마지막 날짜를 우선한다
   ctx.fillStyle="#6d7688"; ctx.font="600 11.5px Pretendard, sans-serif"; ctx.textAlign="center";
   const step = Math.max(1, Math.ceil(data.length/6));
   const keep = [];
@@ -865,23 +1127,8 @@ function drawChart(){
     ctx.fillText(`${Number(m)}/${Number(dd)}`, x, h-padB+20);
   });
 
-  // 일별 손익 미니 바
-  const barBase = h - 6;
-  for (let i=1;i<data.length;i++){
-    const d1 = data[i].v - data[i-1].v;
-    const bh = clamp(Math.abs(d1)/span*innerH*0.42, 1.5, 13);
-    ctx.fillStyle = d1 >= 0 ? "rgba(255,93,115,.75)" : "rgba(91,140,255,.8)";
-    const bw = Math.max(4, innerW/(data.length*2.2));
-    ctx.fillRect(xOf(i)-bw/2, barBase - (d1>=0?bh:0), bw, bh);
-  }
-
-  // 마지막 점 + 금액 태그
+  const li = data.length-1, lx = xOf(li), ly = yOf(data[li].v);
   ctx.beginPath(); ctx.arc(lx,ly,4.6,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill();
-  ctx.beginPath(); ctx.arc(lx,ly,8.4,0,Math.PI*2); ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.lineWidth=2; ctx.stroke();
-  roundRect(ctx, tx, ty, tw, 22, 7);
-  ctx.fillStyle = data[li].pnl>=0 ? "#ff5d73" : "#5b8cff"; ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.textAlign="center"; ctx.fillText(tag, tx+tw/2, ty+15.5);
-
   chartGeo = {data, xOf, yOf, padL, padR, innerW, innerH, padT, padB, w, h};
 }
 function compactMoney(v, mode){
@@ -893,23 +1140,19 @@ function compactMoney(v, mode){
   }
   return (v<0?"−":"+") + "$" + fmt(Math.abs(v),0);
 }
-function roundRect(ctx,x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
-}
 function drawSpark(curve){
   const canvas = $("mddSpark");
   const {ctx,w,h} = prepCanvas(canvas, 64);
-  if (!curve || curve.length < 2) return;
-  const inv = currentInvested();
-  // 조정자산 = 자산 - 누적 순입금(첫 점 기준 상대) — 피크 대비 낙폭선
-  const adj = curve.map(p=> Number(p.equity_usd) - (Number(p.equity_usd) - Number(p.pnl_usd)));
+  if (!curve || curve.length < 2){
+    ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 1.4; ctx.setLineDash([5,5]);
+    ctx.beginPath(); ctx.moveTo(2, h/2); ctx.lineTo(w-2, h/2); ctx.stroke(); ctx.setLineDash([]);
+    return;
+  }
   let peak = -Infinity;
   const dd = curve.map(p=>{
     const v = Number(p.pnl_usd);
     peak = Math.max(peak, v);
-    return peak === 0 ? 0 : (v/peak - 1) * 100;
+    return peak <= 0 ? 0 : (v/peak - 1) * 100;
   });
   const lo = Math.min(...dd, -1), hi = 0;
   const xOf = i => (i/(dd.length-1))*(w-4)+2;
@@ -922,15 +1165,33 @@ function drawSpark(curve){
   ctx.strokeStyle="#6f9bff"; ctx.lineWidth=2; ctx.stroke();
 }
 
-/* ---------------- 렌더: 투자상황 ---------------- */
+/* ---------- 렌더: 투자상황 ---------- */
 function renderLive(){
-  const st = state.status;
+  ensureBoards();
+  const showUs = state.market === "us" || state.market === "all";
+  const showKr = state.market === "kr" || state.market === "all";
+  $("block-us").hidden = !showUs;
+  $("block-kr").hidden = !showKr;
+  $("block-all").hidden = state.market !== "all";
+
+  if (showUs) renderUs(state.boards.us);
+  if (showKr) renderKr(state.boards.kr);
+  if (state.market === "all") renderAll();
+
+  const conn = state.mode === "live";
+  $("connStat").className = "cstat" + (conn ? " live" : "");
+  $("connLabel").textContent = conn ? "봇 연결됨" : "봇 미연결 · 시작 전";
+  $("connNote").textContent = conn
+    ? `${state.botUrl} · 실데이터 표시`
+    : (state.lastFetchOk === false ? "봇에 연결하지 못해 0(시작 전) 상태로 표시합니다" : "모든 수치 0에서 시작합니다");
+  renderSafety();
+}
+
+function renderUs(board){
+  const st = board.status || zeroStatus("us");
   const acc = st.account || {};
   const equity = Number(acc.equity_usd || 0), cash = Number(acc.cash_usd || 0);
-  const s = (st.slots && st.slots.sizing) || sizing(equity);
-  $("kEquity").textContent = usd(equity);
-  $("kEquityS").textContent = `${won(equity)} · ${acc.source === "live" ? "실계좌" : acc.source === "paper" ? "모의매매" : "dry-run"}`;
-  $("kCash").textContent = usd(cash);
+  const s = (st.slots && st.slots.sizing) || sizingUsd(equity);
   const S = {
     buffer: Number(s.buffer_usd ?? s.buffer ?? 0),
     usable: Number(s.usable_usd ?? s.usable ?? 0),
@@ -938,252 +1199,327 @@ function renderLive(){
     entry: Number(s.entry_usd ?? s.entry ?? 0),
     add: Number(s.add_usd ?? s.add ?? 0)
   };
+  $("kEquity").textContent = usd(equity);
+  $("kEquityS").textContent = `${krw(equity*FX)} · ${equity>0 ? (st.mode === "live" ? "실계좌/모의" : "시드") : "시작 전"}`;
+  $("kCash").textContent = usd(cash);
   $("kCashS").textContent = `주문 가능 ${usd(Math.max(0, cash - S.buffer))}`;
   $("kBuffer").textContent = usd(S.buffer);
   $("kEntry").textContent = usd(S.entry);
-  $("kEntryS").textContent = `슬롯 ${usd(S.slotCap)}\u00A0·\u00A0물타기 ${usd(S.add)}`;
+  $("kEntryS").textContent = `슬롯 ${usd(S.slotCap)} · 물타기 ${usd(S.add)}`;
   $("sizingMode").textContent = s.mode || "dynamic_proportional";
-
-  const buffer = S.buffer, usable = S.usable;
-  const slotCap = S.slotCap, entry = S.entry, add = S.add;
-  $("sizingFormula").innerHTML =
-    `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(buffer)}</b> = 운용 가능 <b>${usd(usable)}</b><br>` +
-    `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${usd(slotCap)}</b> → 1차 매수 <b>${usd(entry)}</b> + 물타기 <b>${usd(add)}</b><br>` +
-    `입금이 들어오면 다음 사이클부터 이 값이 자동으로 커집니다(설정 수정 불필요).`;
-  $("calcInput").value = document.activeElement === $("calcInput") ? $("calcInput").value : (Math.round(equity*100)/100).toString();
-  updateCalc();
-
-  renderSlots(st);
-  renderUniverse(st);
-  renderGuards(st);
-  const conn = state.mode === "live";
-  $("connStat").className = "cstat" + (conn ? " live" : "");
-  $("connLabel").textContent = conn ? "봇 연결됨" : "데모 미리보기";
-  $("connNote").textContent = conn
-    ? `${state.botUrl} · ${st.mode === "live" ? "실계좌" : st.mode === "paper" ? "모의매매" : "dry-run"}`
-    : (state.lastFetchOk === false ? "봇에 연결하지 못해 예시 데이터를 보여줍니다" : "실데이터가 없어 예시로 채웠습니다");
+  $("sizingFormula").innerHTML = equity > 0
+    ? `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(S.buffer)}</b> = 운용 가능 <b>${usd(S.usable)}</b><br>` +
+      `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${usd(S.slotCap)}</b> → 1차 매수 <b>${usd(S.entry)}</b> + 물타기 <b>${usd(S.add)}</b><br>` +
+      `입금이 들어오면 다음 사이클부터 이 값이 자동으로 커집니다(설정 수정 불필요).`
+    : `입금 컨펌 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.`;
+  if (document.activeElement !== $("calcInput")) $("calcInput").value = String(r2(equity));
+  updateCalcUs();
+  renderSlots("slots-us", st, "us");
+  renderUniverse("universe-us", st, "us");
+  $("uniNote").textContent = st.universe_note || (state.mode === "live" ? "" : "봇 미연결 · 시세 대기");
 }
-function updateCalc(){
+function updateCalcUs(){
   const v = Number($("calcInput").value || 0);
-  const s = sizing(v);
-  $("calcOut").innerHTML = `→ 1차 <b>${usd(s.entry)}</b> · 물타기 <b>${usd(s.add)}</b> · 슬롯 <b>${usd(s.slotCap)}</b> · 버퍼 ${usd(s.buffer)}`;
+  const s = sizingUsd(v);
+  $("calcOut").innerHTML = v > 0
+    ? `→ 1차 <b>${usd(s.entry)}</b> · 물타기 <b>${usd(s.add)}</b> · 슬롯 <b>${usd(s.slotCap)}</b> · 버퍼 ${usd(s.buffer)}`
+    : "—";
 }
-function renderSlots(st){
+
+function renderKr(board){
+  const st = board.status || zeroStatus("kr");
+  const acc = st.account || {};
+  const equity = Number(acc.equity_usd || 0), cash = Number(acc.cash_usd || 0);
+  const s = (st.slots && st.slots.sizing) || sizingKrw(equity);
+  const S = {
+    buffer: Number(s.buffer_krw ?? s.buffer ?? 0),
+    usable: Number(s.usable_krw ?? s.usable ?? 0),
+    slotCap: Number(s.slot_cap_krw ?? s.slotCap ?? 0),
+    entry: Number(s.entry_krw ?? s.entry ?? 0),
+    add: Number(s.add_krw ?? s.add ?? 0)
+  };
+  $("krEquity").textContent = krw(equity);
+  $("krEquityS").textContent = equity > 0 ? `${usd(equity/FX)} · 시드` : "시작 전";
+  $("krCash").textContent = krw(cash);
+  $("krCashS").textContent = `주문 가능 ${krw(Math.max(0, cash - S.buffer))}`;
+  $("krBuffer").textContent = krw(S.buffer);
+  $("krEntry").textContent = krw(S.entry);
+  $("krEntryS").textContent = `슬롯 ${krw(S.slotCap)} · 물타기 ${krw(S.add)}`;
+  $("krFormula").innerHTML = equity > 0
+    ? `총자산 <b>${krw(equity)}</b> − 안전 버퍼 <b>${krw(S.buffer)}</b> = 운용 가능 <b>${krw(S.usable)}</b><br>` +
+      `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${krw(S.slotCap)}</b> → 1차 <b>${krw(S.entry)}</b> + 물타기 <b>${krw(S.add)}</b><br>` +
+      `주문 수량 = <b>floor(금액 ÷ 현재가)</b> 정수 1주 · 1주도 못 사면 차순위 종목`
+    : `버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50% → <b>floor(금액/현재가)</b> 정수 주문`;
+  if (document.activeElement !== $("krCalcInput")) $("krCalcInput").value = String(Math.round(equity));
+  updateCalcKr();
+  renderSlots("slots-kr", st, "kr");
+  renderUniverse("universe-kr", st, "kr");
+  $("krUniNote").textContent = st.universe_note || (state.mode === "live" ? "" : "봇 미연결 · 시세 대기");
+}
+function updateCalcKr(){
+  const v = Number($("krCalcInput").value || 0);
+  const s = sizingKrw(v);
+  $("krCalcOut").innerHTML = v > 0
+    ? `1차 <b>${krw(s.entry)}</b> · 물타기 <b>${krw(s.add)}</b> · 슬롯 <b>${krw(s.slotCap)}</b> · 버퍼 ${krw(s.buffer)}`
+    : "—";
+}
+
+function renderSlots(id, st, market){
+  const isKr = market === "kr";
   const pos = st.positions || [];
-  const s = (st.slots && st.slots.sizing) || sizing(Number(st.account?.equity_usd||0));
-  const entry = Number(s.entry_usd||0), cap = Number(s.symbol_cap_usd||s.slot_cap_usd||0);
+  const s = (st.slots && st.slots.sizing) || (isKr ? sizingKrw(0) : sizingUsd(0));
+  const entry = Number(isKr ? (s.entry_krw ?? 0) : (s.entry_usd ?? 0));
+  const cap = Number(isKr ? (s.symbol_cap_krw ?? s.slot_cap_krw ?? 0) : (s.symbol_cap_usd ?? 0));
+  const addAmt = Number(isKr ? (s.add_krw ?? 0) : (s.add_usd ?? 0));
+  const m = (v) => isKr ? krw(v) : usd(v);
   const cells = [0,1].map(i=>{
     const p = pos[i];
     if (!p){
-      const free = `<div class="card slot flat">
+      return `<div class="card slot flat">
         <div class="num">${i+1}</div>
-        <div class="head"><span class="sym">빈 슬롯</span><span class="tag dim">대기</span></div>
-        <div class="row"><span>진입 예정 금액</span><b>${usd(entry)}</b></div>
-        <div class="row"><span>종목 상한</span><b>${usd(cap)}</b></div>
-        <div class="row"><span>조건</span><b>낙폭·RSI·SMA200 통과 시</b></div>
+        <div class="head"><span class="sym">보유 종목 없음<small>대기 중</small></span><span class="tag dim">빈 슬롯</span></div>
+        <div class="row"><span>진입 예정 금액</span><b>${m(entry)}</b></div>
+        <div class="row"><span>종목 상한</span><b>${m(cap)}</b></div>
+        <div class="row"><span>물타기 예비</span><b>${m(addAmt)}</b></div>
+        <div class="row"><span>조건</span><b>눌림·RSI·SMA200 통과 시</b></div>
         <div class="track"><i style="width:0"></i></div>
-        <div class="targets"><span>−5.0% 손절</span><span>+8.0% 익절</span></div>
+        <div class="targets"><span>−5.0% 손절</span><span>+5.0% 익절</span></div>
       </div>`;
-      return free;
     }
     const pnl = Number(p.pnl_pct ?? 0);
     const avg = Number(p.avg_price ?? 0), last = Number(p.last_price ?? avg), qty = Number(p.qty ?? 0);
-    const mv = Number(p.market_value ?? (qty * last));
-    const tpPct = Number(p.tp_target_pct ?? p.tp_pct ?? 8);
-    const stopPct = p.stop_loss_pct != null ? -Math.abs(Number(p.stop_loss_pct))
-                   : (p.stop_pct != null ? Number(p.stop_pct) : -5);
+    const mv = qty * last;
+    const tpPct = Number(p.tp_target_pct ?? 8);
+    const stopPct = p.stop_loss_pct != null ? -Math.abs(Number(p.stop_loss_pct)) : -5;
     const tpPrice = p.tp_price != null ? Number(p.tp_price) : avg * (1 + tpPct/100);
     const stopPrice = p.stop_price != null ? Number(p.stop_price) : avg * (1 + stopPct/100);
-    const holdDays = p.trading_days ?? p.hold_days ?? "—";
+    const holdDays = p.trading_days ?? "—";
     const span = Math.abs(stopPct) + tpPct;
     const width = clamp(Math.abs(pnl)/span*50, 0, 50);
-    const addPct = Number(p.add_pct ?? -1.5);
-    const addOn = Number(p.add_count||0) > 0;
     const cls = pnl >= 0 ? "" : "neg";
     const tagCls = pnl >= 0 ? "" : "red";
+    const nm = p.name || symbolName(p.symbol, isKr ? "KR" : "US");
     return `<div class="card slot">
       <div class="num">${i+1}</div>
-      <div class="head"><span class="sym">${p.symbol}</span><span class="tag ${tagCls}">${pct(pnl)}</span>
+      <div class="head"><span class="sym">${p.symbol}<small>${nm}</small></span><span class="tag ${tagCls}">${pct(pnl)}</span>
         <span class="tag dim">${holdDays}일 보유</span></div>
-      <div class="row"><span>수량 · 평단</span><b>${fmt(p.qty,4)}주 · ${usd(p.avg_price)}</b></div>
-      <div class="row"><span>현재가 · 평가</span><b>${usd(last)} · ${usd(mv)}</b></div>
-      <div class="row"><span>평가손익</span><b class="${pnl>=0?'up':'down'}">${pnl>=0?"+":"−"}${usd(Math.abs(Number(p.pnl_usd)))} (${pct(pnl)})</b></div>
-      <div class="row"><span>물타기</span><b>${addOn ? "완료" : `평단 ${fmt(addPct,1)}% · ${usd(Number(s.add_usd ?? s.add ?? 0))}`}</b></div>
-      <div class="row"><span>익절 / 손절</span><b>${usd(tpPrice)} / ${usd(stopPrice)}</b></div>
+      <div class="row"><span>수량 · 평단</span><b>${isKr ? fmt(qty,0) : fmt(qty,4)}주 · ${m(avg)}</b></div>
+      <div class="row"><span>현재가 · 평가</span><b>${m(last)} · ${m(mv)}</b></div>
+      <div class="row"><span>평가손익</span><b class="${pnl>=0?'up':'down'}">${pnl>=0?"+":"−"}${m(Math.abs(Number(p.pnl_usd||0)))} (${pct(pnl)})</b></div>
+      <div class="row"><span>익절 / 손절</span><b>${m(tpPrice)} / ${m(stopPrice)}</b></div>
       <div class="track"><i class="${cls}" style="width:${width}%"></i></div>
       <div class="targets"><span>손절 ${pct(stopPct,1)}</span><span>평단</span><span>익절 ${pct(tpPct,1)}</span></div>
     </div>`;
   });
-  $("slots").innerHTML = cells.join("");
+  $(id).innerHTML = cells.join("");
 }
-function renderUniverse(st){
-  const rows = st.universe || [];
-  $("uniNote").textContent = st.universe_note || "";
-  $("universe").innerHTML = rows.map(u=>{
-    const ch = Number(u.change_pct ?? 0);
+
+function renderUniverse(id, st, market){
+  const isKr = market === "kr";
+  const rows = (st.universe && st.universe.length) ? st.universe : (isKr ? KR_UNIVERSE : US_UNIVERSE).map(([symbol,name])=>({symbol,name,status:"nodata",status_label:"시작 전"}));
+  $(id).innerHTML = rows.map(u=>{
+    const ch = u.change_pct == null ? null : Number(u.change_pct);
     const ready = u.status === "ready";
+    const price = u.last_price == null ? "—" : (isKr ? krw(u.last_price) : usd(u.last_price));
+    const dd = u.drawdown_pct == null ? "—" : pct(Number(u.drawdown_pct));
+    const name = u.name || symbolName(u.symbol, isKr ? "KR" : "US");
     return `<div class="ucard ${ready?'ready':''}">
-      <div class="top"><span class="s">${u.symbol}</span><span class="ch ${ch>=0?'up':'down'}">${pct(ch)}</span></div>
-      <div class="px">${usd(u.last_price)}</div>
-      <div class="st">낙폭 ${pct(Number(u.drawdown_pct??0))} · RSI <b>${u.rsi2 ?? "—"}</b></div>
-      <div class="st" style="color:${ready?'#8fe9c9':u.status==='dip-ok'?'#ffd27a':'var(--muted)'}">${u.status_label || u.status}</div>
+      <div class="top"><span class="s">${u.symbol}</span>
+        <span class="ch ${ch==null?'':(ch>=0?'up':'down')}">${ch==null?"":pct(ch)}</span></div>
+      <div class="nm">${name}</div>
+      <div class="px">${price}</div>
+      <div class="st">낙폭 ${dd} · RSI <b>${u.rsi2 ?? "—"}</b></div>
+      <div class="st" style="color:${ready?'#8fe9c9':u.status==='dip-ok'?'#ffd27a':'var(--muted)'}">${u.status_label || "시작 전"}</div>
     </div>`;
   }).join("");
 }
-function renderGuards(st){
-  const names = {market:"시장 가드",session:"세션 가드",events:"실적·이벤트",filings:"공시",news:"뉴스",macro:"거시",data:"데이터",account:"계좌 규정"};
-  const g = st.guards || {};
-  const order = ["market","session","events","filings","news","macro","data","account"];
-  $("guards").innerHTML = order.map(k=>{
-    const it = g[k] || {status:"unknown", detail:""};
-    const ok = it.status === "pass" || it.status === "ok";
-    const bad = it.status === "block";
-    const detail = typeof it.detail === "string" ? it.detail : (it.detail ? JSON.stringify(it.detail) : (it.status || ""));
-    return `<div class="check"><span class="ok ${ok?'':'no'}" style="${bad?'background:rgba(255,59,85,.16);color:#ff9baa':''}">${ok?"✓":(bad?"✕":"!")}</span>
-      <span style="flex:1">${names[k]}</span><span class="muted" style="font-size:12.5px;text-align:right;max-width:58%">${detail}</span></div>`;
-  }).join("");
 
-  const ks = st.kill_switch || {};
-  const ksDetail = (typeof ks.detail === "string" && ks.detail) ? ks.detail : "발동 시 매수·매도 모두 멈추고 수동 확인이 필요합니다.";
-  $("killswitch").innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-      <span class="badge" style="${ks.active?'background:rgba(255,59,85,.16);color:#ff9baa;border-color:#5a2a33':'background:rgba(58,212,160,.12);color:#8fe9c9;border-color:#1e5f4b'}">${ks.active?"발동":"정상"}</span>
-      <span class="muted" style="font-size:13px">${ks.active?(ks.reason||"수동 확인 필요"):"감시 중"}</span>
-    </div>
-    <div class="check"><span class="ok">↧</span><span style="flex:1">일손실 한도</span><span class="muted" style="font-size:12.5px">−4%</span></div>
-    <div class="check"><span class="ok">↧</span><span style="flex:1">계좌 MDD</span><span class="muted" style="font-size:12.5px">${ks.mdd_pct?ks.mdd_pct+"%":"−12% 한도"}</span></div>
-    <div class="check"><span class="ok">↧</span><span style="flex:1">API 연속 오류</span><span class="muted" style="font-size:12.5px">3회</span></div>
-    <div style="margin-top:10px;color:var(--muted);font-size:12.5px;line-height:1.6">${ksDetail}</div>`;
+function renderAll(){
+  const us = state.boards.us, kr = state.boards.kr;
+  const usEq = Number(us.performance.equity_usd||0), krEq = Number(kr.performance.equity_usd||0);
+  const usCash = Number(us.performance.cash_usd||0), krCash = Number(kr.performance.cash_usd||0);
+  const totalEq = usEq*FX + krEq;
+  $("allEquity").textContent = krw(totalEq);
+  $("allEquityS").textContent = `${usd(usEq)} + ${krw(krEq)} · $${fmt(totalEq/FX,2)}`;
+  $("allCash").textContent = krw(usCash*FX + krCash);
+  $("allCashS").textContent = `미국 ${usd(usCash)} · 코스피 ${krw(krCash)}`;
+  $("allUsd").textContent = usd(usEq);
+  $("allKrw").textContent = krw(krEq);
+  const line = (label, value, cls) => `<div class="check"><span style="flex:1">${label}</span><span class="${cls||'muted'}" style="font-size:13px;font-weight:800">${value}</span></div>`;
+  $("allSlotsUs").innerHTML = (us.status.positions||[]).length
+    ? (us.status.positions||[]).map((p,i)=>line(`${i+1} ${p.symbol} ${symbolName(p.symbol,"US")}`, `${fmt(p.qty,4)}주 · ${pct(Number(p.pnl_pct||0))}`, Number(p.pnl_pct||0)>=0?'up':'down')).join("")
+    : line("1·2 슬롯", "보유 종목 없음 (대기 중)");
+  $("allSlotsKr").innerHTML = (kr.status.positions||[]).length
+    ? (kr.status.positions||[]).map((p,i)=>line(`${i+1} ${p.symbol} ${p.name||symbolName(p.symbol,"KR")}`, `${fmt(p.qty,0)}주 · ${pct(Number(p.pnl_pct||0))}`, Number(p.pnl_pct||0)>=0?'up':'down')).join("")
+    : line("1·2 슬롯", "보유 종목 없음 (대기 중)");
+  const todayUs = Number(us.performance.buckets?.today?.pnl_usd||0)*FX;
+  const todayKr = Number(kr.performance.buckets?.today?.pnl_usd||0);
+  $("allToday").innerHTML = line("미국장", todayUs===0 ? "$0.00" : (todayUs>0?"+":"−")+usd(Math.abs(todayUs)/FX), todayUs>0?'up':todayUs<0?'down':'muted')
+    + line("코스피", todayKr===0 ? "0원" : (todayKr>0?"+":"−")+krw(Math.abs(todayKr)), todayKr>0?'up':todayKr<0?'down':'muted')
+    + line("합계(원)", todayUs+todayKr===0 ? "0원" : (todayUs+todayKr>0?"+":"−")+krw(Math.abs(todayUs+todayKr)), "muted");
+  $("allFormula").innerHTML = `통합은 코스피는 원화 그대로, 미국장은 환율 <b>${fmt(FX,0)}원</b>으로 환산해 더합니다.<br>` +
+    `입금은 통화별로 따로 컨펌합니다 — 💵 달러 입금 컨펌 / ₩ 원화 입금 컨펌.`;
+}
 
+function renderSafety(){
+  const st = state.boards.us.status || {};
   const sf = st.safety || {};
   const ar = st.account_rules || {};
   $("safety").innerHTML = `
-    <div class="check"><span class="ok ${sf.halted?'no':''}">${sf.halted?"!":"✓"}</span><span style="flex:1">킬 스위치</span><span class="muted" style="font-size:12.5px">${sf.halted?"정지":"꺼짐"}</span></div>
+    <div class="check"><span class="ok ${sf.halted?'no':''}">${sf.halted?"!":"✓"}</span><span style="flex:1">킬 스위치</span><span class="muted" style="font-size:12.5px">${sf.halted?"정지":"정상"}</span></div>
     <div class="check"><span class="ok ${sf.live_allowed?'':'no'}">${sf.live_allowed?"✓":"!"}</span><span style="flex:1">실주문 잠금</span><span class="muted" style="font-size:12.5px">${sf.live_allowed?"열림":"잠김"}</span></div>
-    <div class="check"><span class="ok">✓</span><span style="flex:1">계좌 규정</span><span class="muted" style="font-size:12.5px">${ar.label || ar.status}</span></div>
-    <div class="check"><span class="ok">✓</span><span style="flex:1">보유 대조</span><span class="muted" style="font-size:12.5px">${(sf.reconcile&&sf.reconcile.ok)?"일치":"확인 필요"}</span></div>
+    <div class="check"><span class="ok">✓</span><span style="flex:1">계좌 규정</span><span class="muted" style="font-size:12.5px">${ar.label || "시작 전"}</span></div>
+    <div class="check"><span class="ok">✓</span><span style="flex:1">보유 대조</span><span class="muted" style="font-size:12.5px">${(sf.reconcile&&sf.reconcile.ok)? "일치" : "확인 필요"}</span></div>
     <div style="margin-top:10px;color:var(--muted);font-size:12.5px;line-height:1.6">${sf.live_block_reason || "실주문이 열려 있습니다 — 주문이 나갈 수 있습니다."}</div>`;
 }
 
-/* ---------------- 데이터 로딩 ---------------- */
+/* ---------- 데이터 로딩 ---------- */
 function periodParam(){
   if (state.period === "from" && state.startDate) return "from:" + state.startDate;
   return state.period;
 }
-async function fetchBoard(){
-  if (state.mode !== "live") throw new Error("demo");
-  const base = state.botUrl.replace(/\/+$/,"");
+function botHeaders(){
   const headers = {Accept:"application/json"};
   if (state.token) headers["X-Alpha-Token"] = state.token;
-  const res = await fetch(`${base}/api/performance?period=${encodeURIComponent(periodParam())}`, {headers, cache:"no-store"});
+  return headers;
+}
+async function fetchMarket(market){
+  const base = state.botUrl.replace(/\/+$/,"");
+  const cur = market === "kr" ? "KRW" : "USD";
+  const res = await fetch(`${base}/api/performance?period=${encodeURIComponent(periodParam())}&market=${market}`, {headers:botHeaders(), cache:"no-store"});
   if (!res.ok) throw new Error("HTTP " + res.status);
   const json = await res.json();
   if (!json.ok) throw new Error(json.error || "bad response");
-  return json;
+  const statusRes = await fetch(`${base}/api/status?market=${market}`, {headers:botHeaders(), cache:"no-store"});
+  let status = null;
+  if (statusRes.ok){
+    const sj = await statusRes.json();
+    if (sj && sj.ok) status = market === "kr" ? (sj.kr || null) : sj;
+  }
+  return {performance: json.performance, status: status || zeroStatus(market)};
 }
 async function load(showToast){
-  try{
-    if (state.mode === "live"){
-      const json = await fetchBoard();
-      state.board = {performance: json.performance, ok:true};
-      state.status = json.status || json.performance.status;
-      state.lastFetchOk = true;
+  ensureBoards();
+  if (state.mode === "live"){
+    try{
+      const [us, kr] = await Promise.allSettled([fetchMarket("us"), fetchMarket("kr")]);
+      if (us.status === "fulfilled") state.boards.us = us.value;
+      if (kr.status === "fulfilled" && kr.value) state.boards.kr = kr.value;
+      state.lastFetchOk = us.status === "fulfilled";
       $("livePill").classList.remove("offline");
-      if (showToast) toast("봇에 연결했습니다 — 실데이터로 표시합니다");
-    } else {
-      const demo = demoBoard();
-      state.board = demo;
-      state.status = demo.status;
-      state.lastFetchOk = null;
-      $("livePill").classList.remove("offline");
+      $("liveLabel").textContent = "봇 연결 · ";
+      if (showToast) toast(state.lastFetchOk ? "봇에 연결했습니다 — 실데이터로 표시합니다" : "일부 시장만 연결됐습니다");
+    }catch(err){
+      state.lastFetchOk = false;
+      $("livePill").classList.add("offline");
+      $("liveLabel").textContent = "봇 미연결 · ";
+      if (showToast) toast(`봇 연결 실패(${err.message}) — 0 상태로 표시합니다`);
     }
-  } catch (err){
-    state.lastFetchOk = false;
-    const demo = demoBoard();
-    state.board = demo;
-    state.status = demo.status;
-    $("livePill").classList.add("offline");
-    if (showToast) toast(`봇 연결 실패(${err.message}) — 데모로 표시합니다`);
+  } else {
+    applyLocalToBoard("us"); applyLocalToBoard("kr");
+    $("livePill").classList.remove("offline");
+    $("liveLabel").textContent = "실시간 · ";
   }
   renderPerf(); renderLive();
 }
 
-/* ---------------- 입출금 ---------------- */
+/* ---------- 입금/출금 컨펌 ---------- */
+function openDeposit(currency, kind){
+  state.dep = {currency, kind: kind || "DEPOSIT", amount: 0};
+  const isUsd = currency === "USD";
+  $("depTitle").textContent = isUsd ? "💵 달러 입금 컨펌" : "₩ 원화 입금 컨펌";
+  $("depSub").textContent = "입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.";
+  $("depAmountLabel").textContent = isUsd ? "금액 (USD)" : "금액 (원)";
+  $("depAmount").placeholder = isUsd ? "예: 380" : "예: 1000000";
+  $("depAmount").step = isUsd ? "10" : "100000";
+  $("depAmount").value = "";
+  $("depNote").value = "";
+  $("depStep1").hidden = false;
+  $("depStep2").hidden = true;
+  $("depositModal").classList.add("on");
+  setTimeout(()=>$("depAmount").focus(), 60);
+}
 function openFlow(kind){
   state.flowKind = kind;
-  $("flowTitle").textContent = kind === "DEPOSIT" ? "입금 입력" : "출금 입력";
-  $("flowSub").textContent = kind === "DEPOSIT"
-    ? "입금은 수익이 아닙니다 — 원금에 더해 수익률·MDD를 다시 계산합니다."
-    : "출금은 손실이 아닙니다 — 원금에서 빼고 수익률·MDD를 다시 계산합니다.";
-  $("flowAmount").value = "";
-  $("flowNote").value = "";
-  $("flowModal").classList.add("on");
-  setTimeout(()=>$("flowAmount").focus(), 60);
+  openDeposit(state.market === "kr" ? "KRW" : "USD", kind);
+  $("depTitle").textContent = (kind === "DEPOSIT" ? "입금 입력" : "출금 입력") + (state.market === "kr" ? " (원화)" : " (달러)");
 }
-async function saveFlow(){
-  const amount = Number($("flowAmount").value);
-  if (!(amount > 0)) { toast("금액을 입력하세요"); return; }
-  const kind = state.flowKind;
+function depositPreview(currency, amount){
+  const isUsd = currency === "USD";
+  const market = isUsd ? "us" : "kr";
+  const base = Number(marketBoard(market).performance.equity_usd || 0);
+  const sign = state.dep.kind === "DEPOSIT" ? 1 : -1;
+  const after = Math.max(0, base + sign * amount);
+  const sz = isUsd ? sizingUsd(after) : sizingKrw(after);
+  const m = isUsd ? usd : krw;
+  return `<div class="line"><span>입금 통화</span><b>${isUsd ? "💵 달러 (USD)" : "₩ 원화 (KRW)"}</b></div>
+    <div class="line"><span>${state.dep.kind === "DEPOSIT" ? "입금액" : "출금액"}</span><b>${m(amount)}</b></div>
+    <div class="line"><span>현재 시드</span><b>${m(base)}</b></div>
+    <div class="line big"><span>컨펌 후 시드</span><b>${m(after)}</b></div>
+    <div class="line"><span>안전 버퍼 ${isUsd ? "max(15%, $55)" : "max(15%, 100,000원)"}</span><b>${m(sz.buffer)}</b></div>
+    <div class="line"><span>슬롯 한도 (2슬롯)</span><b>${m(sz.slotCap)}</b></div>
+    <div class="line"><span>1차 매수금</span><b>${m(sz.entry)}</b></div>
+    <div class="line"><span>물타기</span><b>${m(sz.add)}</b></div>
+    ${isUsd ? "" : `<div class="line"><span>삼성전자 예시(71,000원)</span><b>${fmt(Math.floor(sz.entry/71000),0)}주</b></div>`}`;
+}
+function depNext(){
+  const amount = Number($("depAmount").value);
+  if (!(amount > 0)){ toast("금액을 입력하세요"); return; }
+  state.dep.amount = amount;
+  $("depPreview").innerHTML = depositPreview(state.dep.currency, amount);
+  $("depConfirm").className = "cbtn " + (state.dep.currency === "USD" ? "usd" : "krw");
+  $("depConfirm").textContent = state.dep.kind === "DEPOSIT" ? "✓ 입금 컨펌" : "✓ 출금 컨펌";
+  $("depStep1").hidden = true;
+  $("depStep2").hidden = false;
+}
+async function depConfirm(){
+  const {currency, kind, amount} = state.dep;
+  const note = $("depNote").value || "";
   if (state.mode === "live"){
     try{
       const base = state.botUrl.replace(/\/+$/,"");
-      const headers = {"Content-Type":"application/json", Accept:"application/json"};
-      if (state.token) headers["X-Alpha-Token"] = state.token;
-      const res = await fetch(`${base}/api/cashflow`, {method:"POST", headers,
-        body: JSON.stringify({kind, amount_usd:String(amount), note:$("flowNote").value})});
+      const headers = {...botHeaders(), "Content-Type":"application/json"};
+      const res = await fetch(`${base}/api/cashflows`, {method:"POST", headers,
+        body: JSON.stringify({currency, kind, amount: String(amount), amount_usd: String(amount), note})});
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error(json.detail || json.error || ("HTTP "+res.status));
-      $("flowModal").classList.remove("on");
+      $("depositModal").classList.remove("on");
       toast(json.message || "기록했습니다");
       await load(false);
       return;
-    } catch(err){
+    }catch(err){
       toast(`저장 실패: ${err.message}`);
       return;
     }
   }
-  // 데모: 브라우저 안에서만 미리보기
-  const b = state.board.performance;
-  const id = Date.now();
-  const now = new Date();
-  b.cashflows.unshift({id, at:now.toISOString(), at_kst:now.toLocaleString("ko-KR"), kind,
-    amount_usd:String(amount), note:$("flowNote").value || "데모 입력", source:"demo"});
-  const sign = kind === "DEPOSIT" ? 1 : -1;
-  if (kind === "DEPOSIT") b.deposits_usd = String(Number(b.deposits_usd)+amount);
-  else b.withdrawals_usd = String(Number(b.withdrawals_usd)+amount);
-  b.net_contributed_usd = String(r2(Number(b.net_contributed_usd) + sign*amount));
-  b.invested_usd = b.net_contributed_usd;
-  // 입금은 예수금·총자산을 함께 올린다 (수익은 그대로)
-  b.equity_usd = String(r2(Number(b.equity_usd) + sign*amount));
-  b.cash_usd = String(r2(Number(b.cash_usd) + sign*amount));
-  if (state.status && state.status.account){
-    state.status.account.equity_usd = b.equity_usd;
-    state.status.account.cash_usd = b.cash_usd;
-    const sz = sizing(Number(b.equity_usd));
-    state.status.slots.sizing = {mode:"dynamic_proportional", buffer_usd:String(sz.buffer), usable_usd:String(sz.usable),
-      slot_cap_usd:String(sz.slotCap), entry_usd:String(sz.entry), add_usd:String(sz.add), symbol_cap_usd:String(sz.slotCap)};
-  }
-  const invNow = Number(b.net_contributed_usd) || 1;
-  b.pnl_pct = String(Math.round(Number(b.pnl_usd)/invNow*10000)/100);
-  b.lifetime_pnl_pct = b.pnl_pct;
-  $("flowModal").classList.remove("on");
-  toast("데모 미리보기에 반영했습니다 · 봇 연결 시 실제 원장에 기록됩니다");
-  renderPerf(); renderLive();
+  // 미연결: 화면 안( localStorage )에서만 시드에 반영 — 실제 돈은 움직이지 않는다
+  state.local[currency].push({kind, amount:String(amount), note: note || "화면 시뮬레이션",
+    at:new Date().toISOString(), currency});
+  saveLocal();
+  applyLocalToBoard(currency === "USD" ? "us" : "kr");
+  $("depositModal").classList.remove("on");
+  toast(`${currency === "USD" ? "달러" : "원화"} ${kind === "DEPOSIT" ? "입금" : "출금"} 컨펌 · 시드에 반영했습니다 (화면 시뮬레이션)`);
+  // 해당 시장 탭으로 이동해 결과를 바로 보여준다
+  state.market = currency === "USD" ? "us" : "kr";
+  syncMarketButtons(); renderPerf(); renderLive();
 }
 function openList(){
-  const rows = (state.board.performance.cashflows || []);
+  const a = aggregate();
+  const rows = a.cashflows || [];
   $("flowRows").innerHTML = rows.length ? rows.map(r=>{
     const dep = r.kind === "DEPOSIT";
+    const cur = r.currency || a.currency;
+    const m = cur === "KRW" ? krw : usd;
     return `<div class="flowrow">
-      <div><div class="k">${dep?"입금":"출금"} · ${usd(r.amount_usd)}</div>
-        <div class="n">${r.at_kst || r.at} · ${r.note || (r.source==="auto"?"자동 감지":r.source)}</div></div>
-      <div class="v ${dep?'up':'down'}">${dep?"+":"−"}${usd(r.amount_usd)}</div>
+      <div><div class="k">${dep?"입금":"출금"} · ${m(Number(r.amount_usd))}</div>
+        <div class="n">${r.at_kst || r.at} · ${r.note || (r.source==="auto"?"자동 감지":r.source)} · ${cur}</div></div>
+      <div class="v ${dep?'up':'down'}">${dep?"+":"−"}${m(Number(r.amount_usd))}</div>
     </div>`;
   }).join("") : `<div class="muted" style="padding:10px 0;font-size:14px">기록이 없습니다.</div>`;
   $("listModal").classList.add("on");
 }
 
-/* ---------------- 탭·이벤트 ---------------- */
+/* ---------- 탭·시장·이벤트 ---------- */
 function setTab(tab){
   state.tab = tab;
   const title = document.querySelector(".brand h1");
@@ -1192,9 +1528,24 @@ function setTab(tab){
   $("tab-perf").hidden = tab !== "perf";
   $("tab-live").hidden = tab !== "live";
   if (tab === "perf") requestAnimationFrame(()=>{drawChart();});
+  else renderLive();
+}
+function syncMarketButtons(){
+  document.querySelectorAll(".mkt[data-market]").forEach(b=>b.classList.toggle("on", b.dataset.market===state.market));
+}
+function setMarket(market){
+  state.market = market;
+  syncMarketButtons();
+  if (state.market === "kr") { state.currency = "krw"; }
+  document.querySelectorAll(".graph .segtab button[data-cur]").forEach(x=>x.classList.toggle("on", x.dataset.cur===state.currency));
+  if (state.tab === "perf") renderPerf(); else renderLive();
+  tick();
 }
 document.querySelectorAll(".segtab button[data-tab]").forEach(b=>{
   b.addEventListener("click", ()=>setTab(b.dataset.tab));
+});
+document.querySelectorAll(".mkt[data-market]").forEach(b=>{
+  b.addEventListener("click", ()=>setMarket(b.dataset.market));
 });
 document.querySelectorAll(".filters .pill[data-period]").forEach(b=>{
   b.addEventListener("click", async ()=>{
@@ -1224,14 +1575,23 @@ document.querySelectorAll(".graph .segtab button[data-cur]").forEach(b=>{
     drawChart();
   });
 });
+document.querySelectorAll("[data-deposit]").forEach(b=> b.addEventListener("click", ()=>openDeposit(b.dataset.deposit, "DEPOSIT")));
 document.querySelectorAll("[data-flow]").forEach(b=> b.addEventListener("click", ()=>openFlow(b.dataset.flow)));
 $("flowListBtn").addEventListener("click", openList);
-$("flowSave").addEventListener("click", saveFlow);
+$("depNext").addEventListener("click", depNext);
+$("depBack").addEventListener("click", ()=>{ $("depStep1").hidden = false; $("depStep2").hidden = true; });
+$("depConfirm").addEventListener("click", depConfirm);
+$("depAmount").addEventListener("keydown", (e)=>{ if (e.key === "Enter") depNext(); });
 document.querySelectorAll("[data-close]").forEach(b=> b.addEventListener("click", ()=> {
-  $("flowModal").classList.remove("on"); $("listModal").classList.remove("on");
+  $("depositModal").classList.remove("on"); $("listModal").classList.remove("on");
 }));
 document.querySelectorAll(".backdrop").forEach(b=> b.addEventListener("click", (e)=>{ if (e.target===b) b.classList.remove("on"); }));
-$("calcInput").addEventListener("input", updateCalc);
+$("calcInput").addEventListener("input", updateCalcUs);
+$("krCalcInput").addEventListener("input", updateCalcKr);
+document.querySelectorAll("[data-krw]").forEach(b=> b.addEventListener("click", ()=>{
+  $("krCalcInput").value = b.dataset.krw;
+  updateCalcKr();
+}));
 $("connectBtn").addEventListener("click", async ()=>{
   state.botUrl = $("botUrl").value.trim() || "http://127.0.0.1:8080";
   state.token = $("botToken").value.trim();
@@ -1243,9 +1603,14 @@ $("connectBtn").addEventListener("click", async ()=>{
   await load(true);
 });
 $("demoBtn").addEventListener("click", async ()=>{
-  state.mode = "demo";
-  await load(false);
-  toast("데모 미리보기로 전환했습니다");
+  state.mode = "offline";
+  state.boards = {us:null, kr:null};
+  ensureBoards();
+  applyLocalToBoard("us"); applyLocalToBoard("kr");
+  $("livePill").classList.remove("offline");
+  $("liveLabel").textContent = "실시간 · ";
+  renderPerf(); renderLive();
+  toast("0(시작 전) 상태로 되돌렸습니다");
 });
 $("chart").addEventListener("pointermove", (ev)=>{
   if (!chartGeo) return;
@@ -1257,7 +1622,8 @@ $("chart").addEventListener("pointermove", (ev)=>{
   const d = data[best];
   const tip = $("chartTip");
   const [yy,mm,dd] = d.date.split("-");
-  const val = state.currency === "pct" ? fmt(d.v,2)+"%" : won(d.v);
+  const val = state.currency === "pct" ? fmt(d.v,2)+"%"
+    : state.currency === "usd" ? usd(d.v) : krw(d.v);
   tip.innerHTML = `<small>${yy}.${mm}.${dd}</small>${Number(d.pnl)>=0?"+":"−"}${val}`;
   tip.style.left = xOf(best) + "px";
   tip.style.top = chartGeo.yOf(d.v) + "px";
@@ -1267,10 +1633,10 @@ $("chart").addEventListener("pointerleave", ()=>{ $("chartTip").style.opacity = 
 let resizeTimer = null;
 window.addEventListener("resize", ()=>{
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(()=>{ drawChart(); drawSpark(state.board.performance.curve); }, 120);
+  resizeTimer = setTimeout(()=>{ drawChart(); drawSpark(aggregate().curve); }, 120);
 });
 
-/* ---------------- PWA 설치 ---------------- */
+/* ---------- PWA 설치 ---------- */
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", (e)=>{
   e.preventDefault(); deferredPrompt = e; $("installBtn").hidden = false;
@@ -1285,20 +1651,27 @@ if ("serviceWorker" in navigator){
   window.addEventListener("load", ()=> navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
 
-/* ---------------- 부팅 ---------------- */
+/* ---------- 부팅 ---------- */
 function toast(msg){
   const el = $("toast");
   el.textContent = msg; el.classList.add("on");
-  clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove("on"), 3200);
+  clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove("on"), 3400);
 }
 (function boot(){
+  loadLocal();
+  ensureBoards();
+  applyLocalToBoard("us"); applyLocalToBoard("kr");
   tick(); setInterval(tick, 1000);
   try {
     const savedUrl = localStorage.getItem("ts_bot_url");
-    if (savedUrl){ state.botUrl = savedUrl; $("botUrl").value = savedUrl; state.mode = "live"; }  // 지난 연결은 자동 재연결
+    if (savedUrl){ state.botUrl = savedUrl; $("botUrl").value = savedUrl; state.mode = "live"; }
   } catch(e){}
   $("fxNote").textContent = fmt(FX,0);
-  const tab = new URLSearchParams(location.search).get("tab");
+  const params = new URLSearchParams(location.search);
+  const tab = params.get("tab");
+  const market = params.get("market");
+  if (market === "kr" || market === "all") state.market = market;
+  syncMarketButtons();
   if (tab === "live") setTab("live");
   // 봇이 직접 서빙한 화면(/performance)이면 같은 출처로 바로 연결한다
   if (/^\/(performance|board)\/?$/.test(location.pathname) && /^https?:$/.test(location.protocol)){
@@ -1307,7 +1680,7 @@ function toast(msg){
     $("botUrl").value = location.origin;
   }
   load(false);
-  setInterval(()=>{ if (document.visibilityState === "visible") load(false); }, 30000);
+  setInterval(()=>{ if (document.visibilityState === "visible" && state.mode === "live") load(false); }, 30000);
 })();
 </script>
 </body>

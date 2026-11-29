@@ -148,6 +148,30 @@ PAGE = r"""<!doctype html>
     .kv{grid-template-columns:1fr}
     .controls button{flex:1 1 44%}
   }
+
+  .marketbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .mkt{font:inherit;font-weight:800;font-size:16px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card2);color:var(--fg2);cursor:pointer;min-height:50px}
+  .mkt.on{background:linear-gradient(145deg,#1d4ed8,#0ea5e9);border-color:#3b82f6;color:#fff}
+  .deposit{display:flex;flex-direction:column;gap:12px}
+  .depositrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pay{font:inherit;font-weight:800;font-size:18px;padding:18px 16px;border-radius:16px;cursor:pointer;border:1px solid;text-align:left;line-height:1.25}
+  .pay small{display:block;font-size:13px;font-weight:700;opacity:.8;margin-top:4px}
+  .pay.usd{background:linear-gradient(145deg,#14624a,#0d4535);border-color:#2c8f6c;color:#d7ffef}
+  .pay.krw{background:linear-gradient(145deg,#3b3f86,#262a5f);border-color:#6069c4;color:#e9ebff}
+  .modal-bg{position:fixed;inset:0;background:rgba(3,6,14,.74);z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
+  .modal-bg.on{display:flex}
+  .modal{width:min(520px,100%);background:linear-gradient(180deg,#141d31,#0d1524);border:1px solid var(--line);border-radius:20px;padding:22px}
+  .modal h3{margin:0 0 6px;font-size:22px}
+  .modal .hint{margin:0 0 14px}
+  .modal label{display:block;color:var(--muted);font-size:14px;font-weight:700;margin:12px 0 6px}
+  .modal input{width:100%;font:inherit;font-size:20px;font-weight:800;padding:14px;border-radius:12px;
+    background:#0a1220;border:1px solid var(--line);color:var(--fg)}
+  .preview{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:#0a1220}
+  .preview div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(36,51,80,.7);font-size:15px;font-weight:700;color:var(--fg2)}
+  .preview div:last-child{border-bottom:0}
+  .preview b{color:#bff5dd;font-size:17px}
+  @media (max-width:680px){ .depositrow{grid-template-columns:1fr} }
   @media (max-width:380px){
     .cards{grid-template-columns:1fr}
   }
@@ -170,41 +194,82 @@ PAGE = r"""<!doctype html>
 </header>
 
 <main>
-  <section class="modebar" id="modebar"></section>
+  <section class="marketbar" id="marketbar"></section>
 
-  <section>
-    <div class="cards" id="summary"></div>
-  </section>
-
-  <section class="panel">
-    <h2>운용 제어</h2>
-    <div class="controls">
-      <button id="btn-dry" class="go">백그라운드 시작 · dry-run</button>
-      <button id="btn-paper" class="primary">백그라운드 시작 · paper</button>
-      <button id="btn-once">1회 즉시 실행</button>
-      <button id="btn-stop" class="stop">정지</button>
-      <button id="btn-halt">킬스위치 ON</button>
-      <button id="btn-live" disabled>실주문 전환 (잠김)</button>
+  <section class="panel deposit">
+    <h2>입금 컨펌 · 시드 자동 계산</h2>
+    <div class="depositrow">
+      <button class="pay usd" id="dep-usd">💵 달러 입금 컨펌<small>미국장 · USD · 정수/소수 주문</small></button>
+      <button class="pay krw" id="dep-krw">₩ 원화 입금 컨펌<small>코스피 · KRW · 정수 1주 주문</small></button>
     </div>
-    <p class="hint" id="controlhint">–</p>
+    <p class="hint" id="depHint">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다. 출금·현금화는 언제나 직접 하시면 됩니다.</p>
   </section>
 
-  <section class="panel">
-    <h2>다중 방어막 (v3.3)</h2>
-    <div class="guardgrid" id="guards"></div>
-    <p class="foot">매수는 fail-closed(확인 불가 → 정지), 매도는 fail-open(청산은 계속).</p>
-  </section>
+  <div id="uspanel">
+    <section class="modebar" id="modebar"></section>
 
-  <section class="panel">
-    <h2>8종목 유니버스 판정</h2>
-    <div class="symgrid" id="universe"></div>
-    <p class="foot" id="universeFoot">–</p>
-  </section>
+    <section>
+      <div class="cards" id="summary"></div>
+    </section>
 
-  <section class="panel">
-    <h2>보유 슬롯 (최대 2)</h2>
-    <div id="positions"></div>
-  </section>
+    <section class="panel">
+      <h2>🇺🇸 미국장 운용 제어</h2>
+      <div class="controls">
+        <button id="btn-dry" class="go">백그라운드 시작 · dry-run</button>
+        <button id="btn-paper" class="primary">백그라운드 시작 · paper</button>
+        <button id="btn-once">1회 즉시 실행</button>
+        <button id="btn-stop" class="stop">정지</button>
+        <button id="btn-halt">킬스위치 ON</button>
+        <button id="btn-live" disabled>실주문 전환 (잠김)</button>
+      </div>
+      <p class="hint" id="controlhint">–</p>
+    </section>
+
+    <section class="panel">
+      <h2>다중 방어막 (v3.3)</h2>
+      <div class="guardgrid" id="guards"></div>
+      <p class="foot">매수는 fail-closed(확인 불가 → 정지), 매도는 fail-open(청산은 계속).</p>
+    </section>
+
+    <section class="panel">
+      <h2>8종목 유니버스 판정</h2>
+      <div class="symgrid" id="universe"></div>
+      <p class="foot" id="universeFoot">–</p>
+    </section>
+
+    <section class="panel">
+      <h2>보유 슬롯 (최대 2)</h2>
+      <div id="positions"></div>
+    </section>
+  </div>
+
+  <div id="krpanel" hidden>
+    <section class="panel">
+      <h2>🇰🇷 코스피 — 원화 동적 시드 (정수 1주)</h2>
+      <div class="cards" id="krsummary"></div>
+      <p class="foot" id="krformula">–</p>
+      <div class="controls" style="margin-top:12px">
+        <input id="krCalc" type="number" min="0" step="100000" value="0" inputmode="numeric"
+          style="font:inherit;font-size:18px;font-weight:800;padding:12px 14px;border-radius:12px;background:#0a1220;border:1px solid var(--line);color:var(--fg);max-width:240px">
+        <button class="ghost" data-krw="1000000">100만원</button>
+        <button class="ghost" data-krw="3000000">300만원</button>
+        <button class="ghost" data-krw="10000000">1,000만원</button>
+      </div>
+      <p class="hint" id="krCalcOut">–</p>
+      <p class="foot" id="krsession">–</p>
+    </section>
+
+    <section class="panel">
+      <h2>코스피 슬롯 (최대 2)</h2>
+      <div id="krpositions"></div>
+    </section>
+
+    <section class="panel">
+      <h2>코스피 10종목 판정</h2>
+      <div class="symgrid" id="kruniverse"></div>
+      <p class="foot" id="kruniverseFoot">–</p>
+    </section>
+  </div>
 
   <section class="panel two">
     <div>
@@ -217,6 +282,22 @@ PAGE = r"""<!doctype html>
     </div>
   </section>
 </main>
+
+<div class="modal-bg" id="depModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
+    <h3 id="depTitle">💵 달러 입금 컨펌</h3>
+    <p class="hint" id="depSub">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.</p>
+    <label for="depAmount" id="depLabel">금액 (USD)</label>
+    <input id="depAmount" type="number" min="0" step="10" placeholder="0" inputmode="decimal">
+    <label for="depNote">메모 (선택)</label>
+    <input id="depNote" type="text" placeholder="예: 11월 추가 입금" style="font-size:16px;font-weight:700">
+    <div class="preview" id="depPreview"></div>
+    <div class="controls" style="margin-top:14px">
+      <button class="ghost" id="depCancel">취소</button>
+      <button class="primary" id="depOk">✓ 입금 컨펌</button>
+    </div>
+  </div>
+</div>
 
 <footer>
   <div>이 화면은 <b>127.0.0.1</b> 에만 열리는 로컬 대시보드입니다. 실주문은 <code>LIVE_ORDERS=true</code> 와 <code>state/ARMED</code> 파일이 모두 있을 때만 열립니다.</div>
@@ -533,14 +614,225 @@ PAGE = r"""<!doctype html>
     });
   }
 
+
+  /* ================= 시장 전환 · 입금 컨펌 · 코스피 ================= */
+  var view = { market: "us", dep: { currency: "USD", amount: 0 } };
+
+  function krwText(v, digits){
+    if (v === null || v === undefined || v === "") return "0원";
+    var n = Number(v);
+    if (!isFinite(n)) return String(v) + "원";
+    return n.toLocaleString("ko-KR", {minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0}) + "원";
+  }
+  function sizingKrw(equity){
+    var total = Math.max(0, Math.round(Number(equity) || 0));
+    var buffer = Math.max(Math.round(total * 0.15), 100000);
+    var usable = Math.max(0, total - buffer);
+    var slot = Math.round(usable / 2);
+    var entry = Math.round(slot * 0.5);
+    return {buffer: buffer, usable: usable, slotCap: slot, entry: entry, add: slot - entry};
+  }
+
+  function setMarket(m){
+    view.market = m;
+    document.querySelectorAll("#marketbar .mkt").forEach(function(b){
+      b.className = "mkt" + (b.getAttribute("data-market") === m ? " on" : "");
+    });
+    $("uspanel").hidden = (m === "kr");
+    $("krpanel").hidden = (m === "us");
+  }
+  function renderMarketbar(){
+    var box = $("marketbar");
+    if (box.childElementCount) return;
+    [["us","🇺🇸 미국장"],["kr","🇰🇷 코스피"],["all","🌐 통합"]].forEach(function(pair){
+      var b = el("button", "mkt", pair[1]);
+      b.setAttribute("data-market", pair[0]);
+      b.addEventListener("click", function(){ setMarket(pair[0]); });
+      box.appendChild(b);
+    });
+    setMarket(view.market);
+  }
+
+  function kpiKrw(label, value, sub, tone){
+    var box = el("div", "kpi");
+    box.appendChild(el("div", "label", label));
+    box.appendChild(el("div", "value" + (tone ? " " + tone : ""), value));
+    if (sub) box.appendChild(el("div", "sub", sub));
+    return box;
+  }
+
+  function renderKr(s){
+    var kr = s.kr || {};
+    var box = $("krsummary");
+    box.textContent = "";
+    if (!kr.enabled){
+      box.appendChild(kpiKrw("코스피", "미설정", "config/strategy_kr.yaml 이 없습니다"));
+      return;
+    }
+    var a = kr.account || {}, sl = kr.slots || {}, sz = sl.sizing || {};
+    var equity = Number(a.equity_usd || 0), cash = Number(a.cash_usd || 0);
+    box.appendChild(kpiKrw("원화 총자산", krwText(equity), equity > 0 ? "시드" : "시작 전 (입금 컨펌 전)"));
+    box.appendChild(kpiKrw("원화 예수금", krwText(cash), "주문 가능 " + krwText(Math.max(0, cash - Number(sz.buffer_krw || 0)))));
+    box.appendChild(kpiKrw("안전 버퍼", krwText(sz.buffer_krw), "max(총자산 15%, 100,000원)"));
+    box.appendChild(kpiKrw("자동 1회 매수금", krwText(sz.entry_krw), "슬롯 " + krwText(sz.slot_cap_krw) + " · 물타기 " + krwText(sz.add_krw), "up"));
+    box.appendChild(kpiKrw("슬롯", (sl.used || 0) + " / " + (sl.total || 2), (sl.free || 0) + "개 비어 있음 · 정수 1주"));
+    var sess = kr.session || {};
+    box.appendChild(kpiKrw("한국장", sess.label || "–", (sess.kst || "") + " · " + (sess.preemptive ? "선제 청산 구간" : "정수 1주 주문")));
+    $("krformula").textContent = "버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50% → "
+      + "주문 수량 = floor(배정금액 ÷ 현재가). 1주도 못 사면 그 종목은 건너뛰고 차순위 시그널을 삽니다.";
+    if (document.activeElement !== $("krCalc")) $("krCalc").value = String(Math.round(equity));
+    updateKrCalc();
+    $("krsession").textContent = "한국장 09:00~15:20 KST · 신규 매수 09:05~15:10 · 15:10~15:18 선제 청산 · "
+      + "청산: +5%/+8% 익절 · -5.0%/-3.5% 손절 · 10거래일 · 토스 앱 직접 매도는 다음 사이클에 슬롯 정리";
+
+    var pbox = $("krpositions");
+    pbox.textContent = "";
+    var plist = kr.positions || [];
+    if (!plist.length){
+      pbox.appendChild(el("div", "empty", "보유 종목 없음 (대기 중) — " + (sl.free || 0) + "슬롯 비어 있음"));
+    }
+    plist.forEach(function(p){
+      var card = el("div", "pos");
+      var head = el("div", "head");
+      var l = el("div");
+      l.appendChild(el("div", "tick", p.symbol + " " + (p.name || "")));
+      l.appendChild(el("div", "chg", "수량 " + p.qty + "주 · 평단 " + krwText(p.avg_price) + " → 현재 " + krwText(p.last_price)));
+      head.appendChild(l);
+      var pnl = Number(p.pnl_pct || 0);
+      head.appendChild(el("div", "pnl " + cls(pnl), pct(p.pnl_pct) + " (" + krwText(p.pnl_usd) + ")"));
+      card.appendChild(head);
+      var kv = el("div", "kv");
+      function row(k, v){ var d = el("div"); d.appendChild(el("span", null, k)); d.appendChild(el("b", null, v)); kv.appendChild(d); }
+      row("목표 익절", "+" + num(p.tp_target_pct) + "% · " + krwText(p.tp_price));
+      row("손절", "−" + num(p.stop_loss_pct) + "% · " + krwText(p.stop_price));
+      row("물타기", p.add_count ? "1회 완료" : "가능");
+      row("보유", (p.trading_days || 0) + "거래일 / " + (p.calendar_days || 0) + "일");
+      card.appendChild(kv);
+      pbox.appendChild(card);
+    });
+
+    var ubox = $("kruniverse");
+    ubox.textContent = "";
+    (kr.universe || []).forEach(function(u){
+      var card = el("div", "sym " + (u.status === "ready" ? "ready" : (u.held ? "held" : "")));
+      var head = el("div", "head");
+      var left = el("div");
+      left.appendChild(el("div", "tick", u.symbol));
+      left.appendChild(el("div", "chg " + cls(Number(u.change_pct)), (u.name || "") + " · " + pct(u.change_pct)));
+      head.appendChild(left);
+      var right = el("div", null);
+      right.appendChild(el("div", "px", u.last_price === null || u.last_price === undefined ? "–" : krwText(u.last_price)));
+      right.appendChild(el("div", "chg", "고점대비 " + pct(u.drawdown_pct)));
+      head.appendChild(right);
+      card.appendChild(head);
+      var kv = el("div", "kv");
+      function row2(k, v){ var d = el("div"); d.appendChild(el("span", null, k)); d.appendChild(el("b", null, v)); kv.appendChild(d); }
+      row2("RSI(2)", num(u.rsi2));
+      row2("진입 임계", mag(u.threshold_pct));
+      row2("SMA200", u.sma200 ? krwText(u.sma200) : "–");
+      row2("슬롯 점수", num(u.score));
+      card.appendChild(kv);
+      var st = el("div", "state", (u.status === "ready" ? "● " : (u.held ? "◆ " : "○ ")) + (u.status_label || "시작 전"));
+      st.className = "state " + (u.status === "ready" ? "up" : "flat");
+      card.appendChild(st);
+      ubox.appendChild(card);
+    });
+    $("kruniverseFoot").textContent = kr.universe_note || "봇 미연결 · 시세 대기";
+  }
+
+  function updateKrCalc(){
+    var v = Number($("krCalc").value || 0);
+    var sz = sizingKrw(v);
+    $("krCalcOut").textContent = v > 0
+      ? "→ 1차 " + krwText(sz.entry) + " · 물타기 " + krwText(sz.add) + " · 슬롯 " + krwText(sz.slotCap) + " · 버퍼 " + krwText(sz.buffer)
+      : "입금 컨펌 후 총자산이 잡히면 자동 계산됩니다.";
+  }
+
+  function openDeposit(currency){
+    view.dep = { currency: currency, amount: 0 };
+    var isUsd = currency === "USD";
+    $("depTitle").textContent = isUsd ? "💵 달러 입금 컨펌" : "₩ 원화 입금 컨펌";
+    $("depLabel").textContent = isUsd ? "금액 (USD)" : "금액 (원)";
+    $("depAmount").placeholder = isUsd ? "예: 380" : "예: 1000000";
+    $("depAmount").step = isUsd ? "10" : "100000";
+    $("depAmount").value = "";
+    $("depNote").value = "";
+    renderDepPreview();
+    $("depModal").className = "modal-bg on";
+    setTimeout(function(){ $("depAmount").focus(); }, 60);
+  }
+  function renderDepPreview(){
+    var currency = view.dep.currency;
+    var isUsd = currency === "USD";
+    var amount = Number($("depAmount").value || 0);
+    view.dep.amount = amount;
+    var kr = (state && state.kr) || {};
+    var us = (state && state.account) || {};
+    var base = isUsd ? Number(us.equity_usd || 0) : Number((kr.account || {}).equity_usd || 0);
+    var after = base + amount;
+    var box = $("depPreview");
+    box.textContent = "";
+    function line(k, v, big){
+      var d = el("div");
+      d.appendChild(el("span", null, k));
+      var b = el("b", null, v);
+      d.appendChild(b);
+      if (big) b.style.fontSize = "19px";
+      box.appendChild(d);
+    }
+    if (isUsd){
+      var sz = (function(eq){
+        var total = Math.max(0, Number(eq) || 0);
+        var buffer = Math.max(total * 0.15, 55);
+        var usable = Math.max(0, total - buffer);
+        var slot = Math.round(usable / 2 * 100) / 100;
+        return {buffer: buffer, slotCap: slot, entry: Math.round(slot * 0.5 * 100) / 100, add: Math.round(slot * 0.5 * 100) / 100};
+      })(after);
+      line("통화", "💵 달러 (USD)");
+      line("현재 시드", usd(base));
+      line("컨펌 후 시드", usd(after), true);
+      line("안전 버퍼 max(15%, $55)", usd(sz.buffer));
+      line("슬롯 한도", usd(sz.slotCap));
+      line("1차 매수금 / 물타기", usd(sz.entry) + " / " + usd(sz.add));
+    } else {
+      var ksz = sizingKrw(after);
+      line("통화", "₩ 원화 (KRW)");
+      line("현재 시드", krwText(base));
+      line("컨펌 후 시드", krwText(after), true);
+      line("안전 버퍼 max(15%, 100,000원)", krwText(ksz.buffer));
+      line("슬롯 한도", krwText(ksz.slotCap));
+      line("1차 매수금 / 물타기", krwText(ksz.entry) + " / " + krwText(ksz.add));
+      line("삼성전자 예시(71,000원)", Math.floor(ksz.entry / 71000) + "주");
+    }
+  }
+  function submitDeposit(){
+    var amount = Number(view.dep.amount || 0);
+    if (!(amount > 0)) { toast("금액을 입력하세요", "bad"); return; }
+    var payload = {
+      currency: view.dep.currency, kind: "DEPOSIT",
+      amount: String(amount), amount_usd: String(amount), note: $("depNote").value || ""
+    };
+    api("/api/cashflows", {method:"POST", body: JSON.stringify(payload)})
+      .then(function(res){
+        $("depModal").className = "modal-bg";
+        toast(res.message || "입금을 기록했습니다.", "good");
+        view.market = view.dep.currency === "KRW" ? "kr" : "us";
+        setMarket(view.market);
+        return load();
+      })
+      .catch(function(e){ toast("입금 실패: " + (e.message || e), "bad"); });
+  }
+
   function render(s){
     state = s;
     $("clock").textContent = (s.clock || {}).kst || "–";
     var conn = $("conn");
     conn.className = "chip ok";
     conn.lastChild.textContent = "실시간 연결";
+    renderMarketbar();
     renderMode(s); renderSummary(s); renderControls(s);
     renderGuards(s); renderUniverse(s); renderPositions(s);
+    renderKr(s);
     renderOrders(s); renderAlerts(s);
   }
 
@@ -596,6 +888,16 @@ PAGE = r"""<!doctype html>
     action({action: on ? "halt-on" : "halt-off"}, on ? "킬스위치를 켰습니다." : "킬스위치를 해제했습니다.");
   });
   $("refresh").addEventListener("click", function(){ load().then(function(){ toast("새로고침 완료", "good"); }).catch(function(){}); });
+  $("dep-usd").addEventListener("click", function(){ openDeposit("USD"); });
+  $("dep-krw").addEventListener("click", function(){ openDeposit("KRW"); });
+  $("depAmount").addEventListener("input", renderDepPreview);
+  $("depCancel").addEventListener("click", function(){ $("depModal").className = "modal-bg"; });
+  $("depModal").addEventListener("click", function(e){ if (e.target === $("depModal")) $("depModal").className = "modal-bg"; });
+  $("depOk").addEventListener("click", submitDeposit);
+  $("krCalc").addEventListener("input", updateKrCalc);
+  document.querySelectorAll("[data-krw]").forEach(function(b){
+    b.addEventListener("click", function(){ $("krCalc").value = b.getAttribute("data-krw"); updateKrCalc(); });
+  });
 
   load();
   setInterval(function(){ if (!document.hidden) load(); }, 10000);

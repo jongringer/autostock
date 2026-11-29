@@ -12,11 +12,14 @@ from pathlib import Path
 
 from . import __version__
 from .broker import DryRunBroker, PaperBroker, TossBroker
-from .broker.paper import RepoPaperStore
-from .calendar import StaticUsCalendar, TossUsCalendar, build_calendar
+from .broker.dryrun import DryRunKrBroker
+from .broker.toss import TossKrBroker
+from .broker.paper import PaperKrBroker, RepoPaperStore
+from .calendar import StaticKrCalendar, StaticUsCalendar, TossKrCalendar, TossUsCalendar, build_calendar
 from .clock import SystemClock
-from .config import ConfigError, Settings, load_all, load_settings
+from .config import ConfigError, Settings, load_all, load_settings, load_strategy_kr
 from .engine.alerts import Alerter, DecisionLog
+from .engine.kr import KrEngine
 from .engine.loop import Engine
 from .marketdata import (
     CompositeMarketData,
@@ -26,6 +29,7 @@ from .marketdata import (
     TossClient,
     TossMarketData,
     YahooHeadlineProvider,
+    YahooKrMarketData,
     YahooMarketData,
     load_macro_calendar,
 )
@@ -59,6 +63,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--host", default="127.0.0.1", help="웹 대시보드 바인딩 주소 (기본 127.0.0.1 — 로컬 전용)")
     parser.add_argument("--port", type=int, default=8080, help="웹 대시보드 포트 (기본 8080)")
     parser.add_argument("--web-refresh", type=int, default=60, help="웹 대시보드 시세 갱신 주기(초, 기본 60)")
+    parser.add_argument(
+        "--market",
+        choices=["us", "kr", "both"],
+        default="us",
+        help="실행 시장 (기본 us · kr 이면 코스피 엔진 · both 는 미국장 실행 + 웹에 두 시장 표시)",
+    )
     return parser
 
 
@@ -182,6 +192,87 @@ def build_engine(settings: Settings, strategy, guards, repo: Repo, root: Path) -
     )
 
 
+def kr_data_dir(settings: Settings) -> Path:
+    """코스피 원장 폴더 — 미국장과 DB·상태 파일을 섮지 않게 분리한다."""
+    return settings.data_dir / "kr"
+
+
+def build_kr_engine(settings: Settings, strategy, guards, repo: Repo, root: Path) -> KrEngine:
+    """코스피 엔진 — 같은 계좌의 원화 예수금·정수 1주 주문."""
+    transport = RetryingTransport(UrllibTransport())
+    yahoo = YahooKrMarketData(YahooMarketData(transport))
+    clock = SystemClock()
+    if settings.normalized_mode == "live":
+        if not settings.toss_client_id or not settings.toss_client_secret:
+            raise ConfigError("live 모드에는 TOSS_CLIENT_ID / TOSS_CLIENT_SECRET 이 필요합니다")
+        toss_client = TossClient(
+            settings.toss_client_id,
+            settings.toss_client_secret,
+            settings.token_path,
+            base_url=settings.toss_base_url,
+            account_seq=settings.toss_account_seq,
+            transport=transport,
+        )
+        static = StaticKrCalendar(root / "config" / "kr_market_calendar_2026.json")
+        calendar = TossKrCalendar(toss_client, fallback=static)
+        market_data = TossMarketData(toss_client)
+        safety = SafetyLock(settings.live_orders_env, settings.armed_file)
+        safety.assert_live()
+        broker = TossKrBroker(
+            toss_client,
+            safety,
+            min_order_krw=strategy.capital.min_order_krw,
+            session_provider=lambda now: calendar.session_on(now.astimezone(calendar_timezone()).date()),
+            clock=clock.now,
+        )
+    else:
+        calendar = StaticKrCalendar(root / "config" / "kr_market_calendar_2026.json")
+        market_data = yahoo
+        if settings.normalized_mode == "paper":
+            broker = PaperKrBroker(
+                strategy.paper.starting_cash_krw,
+                slippage_bps=strategy.paper.slippage_bps,
+                commission_bps=strategy.paper.commission_bps,
+                tax_bps=strategy.paper.tax_bps,
+                store=RepoPaperStore(repo, key="paper_state_kr"),
+                clock=clock.now,
+            )
+        else:
+            broker = DryRunKrBroker(strategy.paper.starting_cash_krw, clock=clock.now)
+    alerter = Alerter(
+        settings.log_dir / "alerts-kr.jsonl",
+        webhook_url=settings.alert_webhook_url,
+        transport=transport,
+        clock=clock.now,
+    )
+    decision_log = DecisionLog(settings.log_dir / f"decisions-kr-{clock.now().strftime('%Y-%m-%d')}.jsonl")
+    return KrEngine(
+        mode=settings.normalized_mode,
+        strategy=strategy,
+        guards_config=guards,
+        repo=repo,
+        broker=broker,
+        market_data=market_data,
+        calendar=calendar,
+        clock=clock,
+        halt_file=settings.halt_file,
+        alerter=alerter,
+        decision_log=decision_log,
+    )
+
+
+def calendar_timezone():
+    from .clock import KST
+
+    return KST
+
+
+def clock_today(engine):
+    from .clock import kst_date
+
+    return kst_date(engine.clock.now())
+
+
 def print_check(settings: Settings, strategy, guards) -> None:
     print("=== ALPHA SHIELD v3.4 점검 ===")
     print(json.dumps(settings.as_safe_dict(), ensure_ascii=False, indent=2))
@@ -245,9 +336,34 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     repo = Repo(Database(settings.db_path))
+    kr_strategy = None
+    if args.web or args.market in ("kr", "both"):
+        try:
+            kr_strategy = load_strategy_kr(
+                (root / "config" / "strategy_kr.yaml") if root is not None else None
+            )
+        except ConfigError as exc:
+            print(f"코스피 설정 오류: {exc}", file=sys.stderr)
+            return 2
+    kr_db = kr_data_dir(settings) / "alpha_shield.db"
+
+    def kr_repo_factory() -> Repo:
+        return Repo(Database(kr_db))
+
     try:
         if args.check:
             print_check(settings, strategy, guards)
+            if kr_strategy is not None:
+                print("--- 코스피 (ALPHA_SHIELD KR) ---")
+                print(f"유니버스: {', '.join(f'{kr_strategy.name(code)}({code})' for code in kr_strategy.universe.symbols)}")
+                print(f"자금: {kr_strategy.capital.slots}슬롯 · {kr_strategy.capital.describe_sizing()}")
+                print(f"세션: {kr_strategy.session.describe()}")
+                for equity in ("1000000", "3000000", "10000000"):
+                    plan = kr_strategy.capital.sizing(__import__("decimal").Decimal(equity))
+                    print(
+                        f"  {int(equity):,}원 -> 버퍼 {int(plan.buffer_krw):,} · 운용 {int(plan.usable_krw):,} "
+                        f"· 슬롯 {int(plan.slot_cap_krw):,} · 1차 {int(plan.entry_krw):,} · 물타기 {int(plan.add_krw):,}"
+                    )
             return 0
         if args.status:
             print_status(repo)
@@ -283,8 +399,41 @@ def main(argv: list[str] | None = None) -> int:
                 calendar=calendar,
                 interval=args.interval,
                 refresh_seconds=float(args.web_refresh),
+                kr_strategy=kr_strategy,
+                kr_repo_factory=kr_repo_factory if kr_strategy is not None else None,
+                kr_market_data=YahooKrMarketData(yahoo) if kr_strategy is not None else None,
             )
             serve(app, args.host, args.port)
+            return 0
+
+        if args.market == "kr":
+            kr_engine = build_kr_engine(settings, kr_strategy, guards, kr_repo_factory(), settings.root)
+            if args.reconcile:
+                account = kr_engine.broker.account()
+                kr_engine._reconcile(account, clock_today(kr_engine), kr_engine.clock.now(), force=True)
+                print(json.dumps(kr_engine.repo.kv_get_json("kr_reconcile_state"), ensure_ascii=False, indent=2))
+                return 0
+            if args.loop:
+                kr_engine.run_forever(interval_seconds=args.interval, max_cycles=args.cycles)
+                return 0
+            report = kr_engine.run_cycle()
+            print(
+                json.dumps(
+                    {
+                        "market": "KR",
+                        "at": report.at.isoformat(),
+                        "skipped": report.skipped,
+                        "equity_krw": str(report.equity_usd),
+                        "cash_krw": str(report.cash_usd),
+                        "sells": [result.status for result in report.sells],
+                        "buys": [result.status for result in report.buys],
+                        "blocked": list(report.blocked),
+                        "notes": list(report.notes),
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
             return 0
 
         engine = build_engine(settings, strategy, guards, repo, settings.root)

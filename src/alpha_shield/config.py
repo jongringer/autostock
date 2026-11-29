@@ -13,19 +13,26 @@ from typing import Any, Mapping
 
 import yaml
 
-from .numeric import ZERO, dec, round_to
+from .numeric import ZERO, dec, int_down, round_to, won
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 VALID_MODES = ("dry-run", "dry_run", "paper", "live")
 VALID_CAPITAL_PLANS = ("A", "B")
 VALID_SIZING_MODES = ("dynamic_proportional", "tiered")
 VALID_SETTLEMENTS = ("cash", "margin")
+VALID_MARKETS = ("US", "KR")
+CURRENCY_BY_MARKET = {"US": "USD", "KR": "KRW"}
 
 
 def _usd(value: dec) -> str:
     """$75.00 처럼 소수 2자리로 표시(정수면 소수점 생략)."""
     text = f"{value:.2f}"
     return text[:-3] if text.endswith(".00") else text
+
+
+def _krw(value: dec) -> str:
+    """1,000,000원 처럼 천 단위 쉼표로 표시."""
+    return f"{int(value.quantize(dec(1))):,}"
 
 
 class ConfigError(ValueError):
@@ -189,6 +196,159 @@ class CapitalConfig:
             parts.append(f"{label} → ${_usd(tier.entry_usd)} / ${_usd(tier.symbol_cap_usd)}")
             low = tier.max_equity_usd
         return " · ".join(parts)
+
+
+@dataclass(frozen=True)
+class KrSizingPlan:
+    """원화 동적 시드 — 정수 1주 단위 주문을 위한 배분(모두 원 단위 정수)."""
+
+    equity_krw: dec
+    buffer_krw: dec
+    usable_krw: dec
+    slot_cap_krw: dec
+    entry_krw: dec
+    add_krw: dec
+    symbol_cap_krw: dec
+    min_order_krw: dec
+    mode: str = "dynamic_proportional_krw"
+
+    def shares(self, price: dec) -> int:
+        """배정 금액으로 살 수 있는 정수 주수 = floor(1차 매수금 / 현재가)."""
+        if price is None or price <= ZERO:
+            return 0
+        return int_down(self.entry_krw / price)
+
+    def add_shares(self, price: dec) -> int:
+        if price is None or price <= ZERO:
+            return 0
+        return int_down(self.add_krw / price)
+
+    def as_dict(self) -> dict[str, str]:
+        return {
+            "mode": self.mode,
+            "equity_krw": str(self.equity_krw),
+            "buffer_krw": str(self.buffer_krw),
+            "usable_krw": str(self.usable_krw),
+            "slot_cap_krw": str(self.slot_cap_krw),
+            "entry_krw": str(self.entry_krw),
+            "add_krw": str(self.add_krw),
+            "symbol_cap_krw": str(self.symbol_cap_krw),
+            "min_order_krw": str(self.min_order_krw),
+            "formula": "버퍼 max(총자산 15%, 100,000원) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50% → floor(금액/현재가) 정수 주문",
+        }
+
+
+def kr_dynamic_plan(equity_krw: dec, capital: "KrCapitalConfig") -> KrSizingPlan:
+    """원화 동적 시드 — 계좌 원화 총자산에서 매 사이클 비례 계산한다.
+
+    안전 버퍼 = max(총자산 x 15%, 100,000원) · 운용 가능 = 총자산 - 버퍼 · 슬롯 한도 = 운용 가능 / 2
+    1차 매수 = 슬롯 한도 x 50% · 물타기 = 슬롯 한도 x 50% (모두 원 단위 반올림)
+
+    1,000,000원 -> 버퍼 150,000 · 운용 850,000 · 슬롯 425,000 · 1차 212,500 · 물타기 212,500
+    3,000,000원 -> 버퍼 450,000 · 운용 2,550,000 · 슬롯 1,275,000 · 1차 637,500 · 물타기 637,500
+    10,000,000원 -> 버퍼 1,500,000 · 운용 8,500,000 · 슬롯 4,250,000 · 1차 2,125,000 · 물타기 2,125,000
+    500,000원 -> 버퍼 100,000(최소) · 운용 400,000 · 슬롯 200,000 · 1차 100,000 · 물타기 100,000
+    """
+    total = equity_krw if equity_krw > ZERO else ZERO
+    buffer = max(won(total * capital.cash_buffer_pct), capital.cash_buffer_min_krw)
+    usable = total - buffer
+    if usable < ZERO:
+        usable = ZERO
+    slot_cap = won(usable / capital.slots)
+    entry = won(slot_cap * capital.dynamic_entry_ratio)
+    add = slot_cap - entry
+    return KrSizingPlan(
+        equity_krw=won(total),
+        buffer_krw=won(buffer),
+        usable_krw=won(usable),
+        slot_cap_krw=won(slot_cap),
+        entry_krw=won(entry),
+        add_krw=won(add),
+        symbol_cap_krw=won(slot_cap),
+        min_order_krw=capital.min_order_krw,
+    )
+
+
+@dataclass(frozen=True)
+class KrCapitalConfig:
+    """코스피(원화) 자금 규칙 — 2슬롯 고정, 원화 동적 시드, 정수 1주 주문."""
+
+    slots: int
+    cash_buffer_pct: dec
+    cash_buffer_min_krw: dec
+    min_order_krw: dec
+    dynamic_entry_ratio: dec = dec("0.5")
+
+    def sizing(self, equity_krw: dec) -> KrSizingPlan:
+        return kr_dynamic_plan(equity_krw, self)
+
+    def cash_buffer(self, equity_krw: dec) -> dec:
+        return max(won(equity_krw * self.cash_buffer_pct), self.cash_buffer_min_krw)
+
+    def describe_sizing(self) -> str:
+        return (
+            f"원화 동적 시드 — 총자산에서 버퍼 max(15%, {_krw(self.cash_buffer_min_krw)}원) 차감 후 "
+            f"{self.slots}슬롯 분할, 슬롯의 {int(self.dynamic_entry_ratio * 100)}% 1차 / "
+            f"{100 - int(self.dynamic_entry_ratio * 100)}% 물타기, 정수 1주 주문"
+        )
+
+
+@dataclass(frozen=True)
+class KrSessionConfig:
+    """한국장 세션 — 09:00~15:20 KST, 15:10~15:18 선제 청산·점검."""
+
+    open_time: str
+    close_time: str
+    entry_open_delay_min: int
+    entry_close_buffer_min: int
+    preemptive_start_min: int
+    preemptive_end_min: int
+
+    @staticmethod
+    def _shift(base: str, minutes: int) -> str:
+        hour, minute = (int(part) for part in base.split(":"))
+        total = hour * 60 + minute + minutes
+        return f"{total // 60:02d}:{total % 60:02d}"
+
+    def describe(self) -> str:
+        entry_from = self._shift(self.open_time, self.entry_open_delay_min)
+        entry_to = self._shift(self.close_time, -self.entry_close_buffer_min)
+        pre_from = self._shift(self.close_time, -self.preemptive_start_min)
+        pre_to = self._shift(self.close_time, -self.preemptive_end_min)
+        return (
+            f"한국장 {self.open_time}~{self.close_time} KST · 신규 매수 {entry_from}~{entry_to} · "
+            f"선제 청산/점검 {pre_from}~{pre_to} KST"
+        )
+
+
+@dataclass(frozen=True)
+class KrPaperConfig:
+    starting_cash_krw: dec
+    slippage_bps: dec
+    commission_bps: dec
+    tax_bps: dec
+
+
+@dataclass(frozen=True)
+class KrStrategyConfig:
+    """코스피 대형주 10종목 전략(ALPHA_SHIELD KR)."""
+
+    universe: Universe
+    capital: KrCapitalConfig
+    entry: EntryConfig
+    add: AddConfig
+    exit: ExitConfig
+    session: KrSessionConfig
+    paper: KrPaperConfig
+    names: Mapping[str, str]
+    market: str = "KR"
+
+    @property
+    def currency(self) -> str:
+        return "KRW"
+
+    def name(self, symbol: str) -> str:
+        return self.names.get(symbol, symbol)
 
 
 @dataclass(frozen=True)
@@ -431,6 +591,87 @@ def _load_yaml(path: Path) -> Mapping[str, Any]:
     return raw
 
 
+def _parse_entry(raw: Mapping[str, Any], where: str) -> EntryConfig:
+    entry_raw = _require(raw, "entry", where)
+    fallback_raw = _require(entry_raw, "atr_fallback_pct", f"{where}:entry")
+    if not isinstance(fallback_raw, Mapping):
+        raise ConfigError(f"{where}: entry.atr_fallback_pct 는 매핑이어야 합니다")
+    fallback = {
+        str(symbol).upper(): dec(value)
+        for symbol, value in fallback_raw.items()
+        if str(symbol) != "__default__"
+    }
+    fallback_default = dec(fallback_raw.get("__default__", 1.5))
+    if fallback_default <= 0:
+        raise ConfigError(f"{where}: entry.atr_fallback_pct.__default__ 는 양수여야 합니다")
+    entry = EntryConfig(
+        atr_period=int(_require(entry_raw, "atr_period", f"{where}:entry")),
+        atr_drawdown_multiple=_num(entry_raw, "atr_drawdown_multiple", f"{where}:entry"),
+        rsi_period=int(_require(entry_raw, "rsi_period", f"{where}:entry")),
+        rsi_max=_num(entry_raw, "rsi_max", f"{where}:entry"),
+        chase_rsi_block=_num(entry_raw, "chase_rsi_block", f"{where}:entry"),
+        sma_period=int(_require(entry_raw, "sma_period", f"{where}:entry")),
+        sma_floor_ratio=_num(entry_raw, "sma_floor_ratio", f"{where}:entry"),
+        score_cap_multiple=_num(entry_raw, "score_cap_multiple", f"{where}:entry"),
+        crash_atr_multiple=_num(entry_raw, "crash_atr_multiple", f"{where}:entry"),
+        atr_fallback_pct=fallback,
+        fallback_default_pct=fallback_default,
+        signal_ttl_seconds=int(_require(entry_raw, "signal_ttl_seconds", f"{where}:entry")),
+        signal_redelivery_rsi_max=_num(entry_raw, "signal_redelivery_rsi_max", f"{where}:entry"),
+        hod_outlier_filter=_bool(entry_raw, "hod_outlier_filter", True),
+    )
+    if entry.rsi_max >= entry.chase_rsi_block:
+        raise ConfigError(f"{where}: rsi_max 는 chase_rsi_block 보다 작아야 합니다")
+    if entry.signal_ttl_seconds != 900:
+        raise ConfigError(f"{where}: v3.3 BUY 신호 만료는 900초입니다")
+    if entry.score_cap_multiple <= 0:
+        raise ConfigError(f"{where}: entry.score_cap_multiple 는 양수여야 합니다")
+    if entry.crash_atr_multiple <= 0:
+        raise ConfigError(f"{where}: entry.crash_atr_multiple 는 양수여야 합니다")
+    return entry
+
+
+def _parse_add(raw: Mapping[str, Any], where: str) -> AddConfig:
+    add_raw = _require(raw, "add", where)
+    add = AddConfig(
+        trigger_pct=_num(add_raw, "trigger_pct", f"{where}:add"),
+        atr_multiple=_num(add_raw, "atr_multiple", f"{where}:add"),
+        rsi_max=_num(add_raw, "rsi_max", f"{where}:add"),
+        max_adds=int(_require(add_raw, "max_adds", f"{where}:add")),
+        min_interval_hours=int(_require(add_raw, "min_interval_hours", f"{where}:add")),
+    )
+    if add.max_adds != 1:
+        raise ConfigError(f"{where}: v3.3 물타기는 종목당 1회입니다")
+    if add.min_interval_hours < 0:
+        raise ConfigError(f"{where}: add.min_interval_hours 는 0 이상이어야 합니다")
+    return add
+
+
+def _parse_exit(raw: Mapping[str, Any], where: str) -> ExitConfig:
+    exit_raw = _require(raw, "exit", where)
+    exit_cfg = ExitConfig(
+        stop_loss_pct=_num(exit_raw, "stop_loss_pct", f"{where}:exit"),
+        stop_loss_added_pct=_num(exit_raw, "stop_loss_added_pct", f"{where}:exit"),
+        preemptive_near_stop_pct=_num(exit_raw, "preemptive_near_stop_pct", f"{where}:exit"),
+        take_profit_vix_low=_num(exit_raw, "take_profit_vix_low", f"{where}:exit"),
+        take_profit_low_vix_pct=_num(exit_raw, "take_profit_low_vix_pct", f"{where}:exit"),
+        take_profit_high_vix_pct=_num(exit_raw, "take_profit_high_vix_pct", f"{where}:exit"),
+        time_exit_trading_days=int(_require(exit_raw, "time_exit_trading_days", f"{where}:exit")),
+        time_exit_calendar_days=int(_require(exit_raw, "time_exit_calendar_days", f"{where}:exit")),
+        trailing_on_time_exit=_bool(exit_raw, "trailing_on_time_exit", True),
+        trailing_trigger_pct=_num(exit_raw, "trailing_trigger_pct", f"{where}:exit"),
+        trailing_drawdown_pct=_num(exit_raw, "trailing_drawdown_pct", f"{where}:exit"),
+        cooldown_seconds=int(_require(exit_raw, "cooldown_seconds", f"{where}:exit")),
+        stop_loss_eod_cooldown=_bool(exit_raw, "stop_loss_eod_cooldown", True),
+        force_exit_buffer_min=int(_require(exit_raw, "force_exit_buffer_min", f"{where}:exit")),
+    )
+    if exit_cfg.stop_loss_added_pct >= exit_cfg.stop_loss_pct:
+        raise ConfigError(f"{where}: 물타기 손절은 단일 손절보다 타이트해야 합니다")
+    if exit_cfg.preemptive_near_stop_pct >= exit_cfg.stop_loss_added_pct:
+        raise ConfigError(f"{where}: 선제 청산 근접 폭이 물타기 손절보다 작아야 합니다")
+    return exit_cfg
+
+
 def load_strategy(path: Path | None = None) -> StrategyConfig:
     path = path or DEFAULT_ROOT / "config" / "strategy.yaml"
     raw = _load_yaml(path)
@@ -495,77 +736,9 @@ def load_strategy(path: Path | None = None) -> StrategyConfig:
             raise ConfigError(f"{where}: 1회 진입 금액이 최소 주문 금액보다 작습니다")
 
 
-    entry_raw = _require(raw, "entry", where)
-    fallback_raw = _require(entry_raw, "atr_fallback_pct", f"{where}:entry")
-    if not isinstance(fallback_raw, Mapping):
-        raise ConfigError(f"{where}: entry.atr_fallback_pct 는 매핑이어야 합니다")
-    fallback = {
-        str(symbol).upper(): dec(value)
-        for symbol, value in fallback_raw.items()
-        if str(symbol) != "__default__"
-    }
-    fallback_default = dec(fallback_raw.get("__default__", 1.5))
-    if fallback_default <= 0:
-        raise ConfigError(f"{where}: entry.atr_fallback_pct.__default__ 는 양수여야 합니다")
-    entry = EntryConfig(
-        atr_period=int(_require(entry_raw, "atr_period", f"{where}:entry")),
-        atr_drawdown_multiple=_num(entry_raw, "atr_drawdown_multiple", f"{where}:entry"),
-        rsi_period=int(_require(entry_raw, "rsi_period", f"{where}:entry")),
-        rsi_max=_num(entry_raw, "rsi_max", f"{where}:entry"),
-        chase_rsi_block=_num(entry_raw, "chase_rsi_block", f"{where}:entry"),
-        sma_period=int(_require(entry_raw, "sma_period", f"{where}:entry")),
-        sma_floor_ratio=_num(entry_raw, "sma_floor_ratio", f"{where}:entry"),
-        score_cap_multiple=_num(entry_raw, "score_cap_multiple", f"{where}:entry"),
-        crash_atr_multiple=_num(entry_raw, "crash_atr_multiple", f"{where}:entry"),
-        atr_fallback_pct=fallback,
-        fallback_default_pct=fallback_default,
-        signal_ttl_seconds=int(_require(entry_raw, "signal_ttl_seconds", f"{where}:entry")),
-        signal_redelivery_rsi_max=_num(entry_raw, "signal_redelivery_rsi_max", f"{where}:entry"),
-        hod_outlier_filter=_bool(entry_raw, "hod_outlier_filter", True),
-    )
-    if entry.rsi_max >= entry.chase_rsi_block:
-        raise ConfigError(f"{where}: rsi_max 는 chase_rsi_block 보다 작아야 합니다")
-    if entry.signal_ttl_seconds != 900:
-        raise ConfigError(f"{where}: v3.3 BUY 신호 만료는 900초입니다")
-    if entry.score_cap_multiple <= 0:
-        raise ConfigError(f"{where}: entry.score_cap_multiple 는 양수여야 합니다")
-    if entry.crash_atr_multiple <= 0:
-        raise ConfigError(f"{where}: entry.crash_atr_multiple 는 양수여야 합니다")
-
-    add_raw = _require(raw, "add", where)
-    add = AddConfig(
-        trigger_pct=_num(add_raw, "trigger_pct", f"{where}:add"),
-        atr_multiple=_num(add_raw, "atr_multiple", f"{where}:add"),
-        rsi_max=_num(add_raw, "rsi_max", f"{where}:add"),
-        max_adds=int(_require(add_raw, "max_adds", f"{where}:add")),
-        min_interval_hours=int(_require(add_raw, "min_interval_hours", f"{where}:add")),
-    )
-    if add.max_adds != 1:
-        raise ConfigError(f"{where}: v3.3 물타기는 종목당 1회입니다")
-    if add.min_interval_hours < 0:
-        raise ConfigError(f"{where}: add.min_interval_hours 는 0 이상이어야 합니다")
-
-    exit_raw = _require(raw, "exit", where)
-    exit_cfg = ExitConfig(
-        stop_loss_pct=_num(exit_raw, "stop_loss_pct", f"{where}:exit"),
-        stop_loss_added_pct=_num(exit_raw, "stop_loss_added_pct", f"{where}:exit"),
-        preemptive_near_stop_pct=_num(exit_raw, "preemptive_near_stop_pct", f"{where}:exit"),
-        take_profit_vix_low=_num(exit_raw, "take_profit_vix_low", f"{where}:exit"),
-        take_profit_low_vix_pct=_num(exit_raw, "take_profit_low_vix_pct", f"{where}:exit"),
-        take_profit_high_vix_pct=_num(exit_raw, "take_profit_high_vix_pct", f"{where}:exit"),
-        time_exit_trading_days=int(_require(exit_raw, "time_exit_trading_days", f"{where}:exit")),
-        time_exit_calendar_days=int(_require(exit_raw, "time_exit_calendar_days", f"{where}:exit")),
-        trailing_on_time_exit=_bool(exit_raw, "trailing_on_time_exit", True),
-        trailing_trigger_pct=_num(exit_raw, "trailing_trigger_pct", f"{where}:exit"),
-        trailing_drawdown_pct=_num(exit_raw, "trailing_drawdown_pct", f"{where}:exit"),
-        cooldown_seconds=int(_require(exit_raw, "cooldown_seconds", f"{where}:exit")),
-        stop_loss_eod_cooldown=_bool(exit_raw, "stop_loss_eod_cooldown", True),
-        force_exit_buffer_min=int(_require(exit_raw, "force_exit_buffer_min", f"{where}:exit")),
-    )
-    if exit_cfg.stop_loss_added_pct >= exit_cfg.stop_loss_pct:
-        raise ConfigError(f"{where}: 물타기 손절은 단일 손절보다 타이트해야 합니다")
-    if exit_cfg.preemptive_near_stop_pct >= exit_cfg.stop_loss_added_pct:
-        raise ConfigError(f"{where}: 선제 청산 근접 폭이 물타기 손절보다 작아야 합니다")
+    entry = _parse_entry(raw, where)
+    add = _parse_add(raw, where)
+    exit_cfg = _parse_exit(raw, where)
 
     paper_raw = _require(raw, "paper", where)
     paper = PaperConfig(
@@ -748,6 +921,90 @@ def load_settings(
         alert_webhook_url=env.get("ALERT_WEBHOOK_URL", "").strip(),
         paper_starting_cash=paper_cash,
         allow_fractional_premarket_sell=_env_bool(env, "ALLOW_FRACTIONAL_PREMARKET_SELL", False),
+    )
+
+
+def load_strategy_kr(path: Path | None = None) -> KrStrategyConfig:
+    """코스피 대형주 10종목 전략(`config/strategy_kr.yaml`) 로딩.
+
+    미국장과 같은 진입·물타기·청산 파라미터를 쓰고, 자금만 원화 동적 시드(정수 1주)로 바꿉니다.
+    """
+    path = path or DEFAULT_ROOT / "config" / "strategy_kr.yaml"
+    raw = _load_yaml(path)
+    where = str(path)
+
+    universe_raw = _require(raw, "universe", where)
+    if not isinstance(universe_raw, Mapping) or not universe_raw:
+        raise ConfigError(f"{where}: universe 는 비어있지 않은 매핑이어야 합니다")
+    weights: dict[str, dec] = {}
+    for symbol, weight in universe_raw.items():
+        code = str(symbol).strip()
+        if len(code) != 6 or not code.isdigit():
+            raise ConfigError(f"{where}: universe.{symbol} 는 6자리 국내 종목코드여야 합니다")
+        value = dec(weight)
+        if value <= 0:
+            raise ConfigError(f"{where}: universe.{symbol} 가중치는 양수여야 합니다")
+        weights[code] = value
+    if len(weights) != 10:
+        raise ConfigError(f"{where}: ALPHA_SHIELD KR 유니버스는 10종목입니다 (현재 {len(weights)})")
+
+    names_raw = raw.get("names") or {}
+    if not isinstance(names_raw, Mapping):
+        raise ConfigError(f"{where}: names 는 매핑이어야 합니다")
+    names = {str(code): str(name) for code, name in names_raw.items()}
+    missing = [code for code in weights if code not in names]
+    if missing:
+        raise ConfigError(f"{where}: names 에 종목명이 없습니다: {', '.join(missing)}")
+
+    cap = _require(raw, "capital", where)
+    slots = int(_require(cap, "slots", f"{where}:capital"))
+    if slots != 2:
+        raise ConfigError(f"{where}: ALPHA_SHIELD KR 도 2슬롯 고정입니다 (slots={slots})")
+    entry_ratio = dec(cap.get("dynamic_entry_ratio", 0.5))
+    if not (ZERO < entry_ratio < dec("1")):
+        raise ConfigError(f"{where}: capital.dynamic_entry_ratio 는 0 과 1 사이여야 합니다")
+    capital = KrCapitalConfig(
+        slots=slots,
+        cash_buffer_pct=_num(cap, "cash_buffer_pct", f"{where}:capital"),
+        cash_buffer_min_krw=_num(cap, "cash_buffer_min_krw", f"{where}:capital"),
+        min_order_krw=_num(cap, "min_order_krw", f"{where}:capital"),
+        dynamic_entry_ratio=entry_ratio,
+    )
+    if capital.cash_buffer_min_krw <= ZERO:
+        raise ConfigError(f"{where}: capital.cash_buffer_min_krw 는 양수여야 합니다")
+
+    session_raw = _require(raw, "session", where)
+    session = KrSessionConfig(
+        open_time=str(_require(session_raw, "open_time", f"{where}:session")),
+        close_time=str(_require(session_raw, "close_time", f"{where}:session")),
+        entry_open_delay_min=int(_require(session_raw, "entry_open_delay_min", f"{where}:session")),
+        entry_close_buffer_min=int(_require(session_raw, "entry_close_buffer_min", f"{where}:session")),
+        preemptive_start_min=int(_require(session_raw, "preemptive_start_min", f"{where}:session")),
+        preemptive_end_min=int(_require(session_raw, "preemptive_end_min", f"{where}:session")),
+    )
+    if session.close_time != "15:20":
+        raise ConfigError(f"{where}: ALPHA_SHIELD KR 정규장 마감은 15:20 KST 입니다")
+    if session.preemptive_end_min >= session.preemptive_start_min:
+        raise ConfigError(f"{where}: session.preemptive_end_min 은 start_min 보다 작아야 합니다")
+    if session.entry_close_buffer_min < session.preemptive_start_min:
+        raise ConfigError(f"{where}: 신규 매수 금지가 선제 청산창보다 먼저 시작되어야 합니다")
+
+    paper_raw = _require(raw, "paper", where)
+    paper = KrPaperConfig(
+        starting_cash_krw=_num(paper_raw, "starting_cash_krw", f"{where}:paper"),
+        slippage_bps=_num(paper_raw, "slippage_bps", f"{where}:paper"),
+        commission_bps=_num(paper_raw, "commission_bps", f"{where}:paper"),
+        tax_bps=_num(paper_raw, "tax_bps", f"{where}:paper"),
+    )
+    return KrStrategyConfig(
+        universe=Universe(weights),
+        capital=capital,
+        entry=_parse_entry(raw, where),
+        add=_parse_add(raw, where),
+        exit=_parse_exit(raw, where),
+        session=session,
+        paper=paper,
+        names=names,
     )
 
 

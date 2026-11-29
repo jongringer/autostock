@@ -42,8 +42,12 @@ def record_cashflow(
     amount_usd: Decimal,
     note: str = "",
     source: str = "manual",
+    currency: str = "USD",
 ) -> Cashflow:
-    """입금/출금 한 건을 원장에 남긴다. 금액은 양수, kind 로 방향을 정한다."""
+    """입금/출금 한 건을 원장에 남긴다. 금액은 양수, kind 로 방향을 정한다.
+
+    `currency` 로 미국장(USD)과 코스피(KRW) 원장을 분리 기록한다.
+    """
     amount = money(dec(amount_usd))
     if kind not in ("DEPOSIT", "WITHDRAWAL"):
         raise ValueError(f"알 수 없는 입출금 종류: {kind}")
@@ -56,6 +60,7 @@ def record_cashflow(
         amount_usd=amount,
         note=note,
         source=source,
+        currency=currency,
     )
     for flow in repo.cashflows():
         if flow.id == flow_id:
@@ -63,21 +68,35 @@ def record_cashflow(
     raise RuntimeError("입출금 기록 직후 조회 실패")  # pragma: no cover
 
 
-def ensure_initial_deposit(repo: Repo, *, at: datetime, equity_usd: Decimal, tolerance: Decimal = Decimal("1")) -> Cashflow | None:
+def ensure_initial_deposit(
+    repo: Repo,
+    *,
+    at: datetime,
+    equity_usd: Decimal,
+    tolerance: Decimal = Decimal("1"),
+    currency: str = "USD",
+) -> Cashflow | None:
     """봇을 처음 켠 시점의 계좌 자산을 최초 1회 '기존 잔고' 입금으로 기록한다.
 
     순입금(수익률 분모)의 기준점이다. 이미 사용자가 입출금을 적어 두었다면
     그 합계와의 차이만 기록해 이중 계산을 막는다.
     """
-    if repo.kv_get(KV_INITIAL_DEPOSIT):
+    key = KV_INITIAL_DEPOSIT if currency == "USD" else f"{KV_INITIAL_DEPOSIT}:{currency}"
+    if repo.kv_get(key):
         return None
-    gap = dec(equity_usd) - repo.net_cashflow()
+    gap = dec(equity_usd) - repo.net_cashflow(currency=currency)
     deposit = None
     if gap > tolerance:
         deposit = record_cashflow(
-            repo, at=at, kind="DEPOSIT", amount_usd=gap, note="기존 잔고 반영(최초 기록)", source="initial"
+            repo,
+            at=at,
+            kind="DEPOSIT",
+            amount_usd=gap,
+            note="기존 잔고 반영(최초 기록)",
+            source="initial",
+            currency=currency,
         )
-    repo.kv_set(KV_INITIAL_DEPOSIT, at.isoformat())
+    repo.kv_set(key, at.isoformat())
     return deposit
 
 
@@ -145,6 +164,7 @@ def sync_equity(
     now: datetime,
     mode: str,
     detect_flow: bool = False,
+    currency: str = "USD",
 ) -> Cashflow | None:
     """자산 곡선 한 점을 남기고(선택) 입출금을 자동 감지한다."""
     flow = None
@@ -155,7 +175,7 @@ def sync_equity(
         trade_date=now.astimezone(KST).date() if now.tzinfo else now.date(),
         equity_usd=equity_usd,
         cash_usd=cash_usd,
-        net_flow_usd=repo.net_cashflow(),
+        net_flow_usd=repo.net_cashflow(currency=currency),
         mode=mode,
     )
     return flow
@@ -354,8 +374,12 @@ def summarize(
     cash_usd: Decimal,
     now: datetime,
     period: str = "all",
+    currency: str = "USD",
 ) -> dict[str, object]:
-    """성과판 한 장에 필요한 모든 수치(입출금 분리 · 수익률 · MDD · 랭킹 · 곡선)."""
+    """성과판 한 장에 필요한 모든 수치(입출금 분리 · 수익률 · MDD · 랭킹 · 곡선).
+
+    `currency` 는 화면 표기·원장 통화다(USD=미국장, KRW=코스피).
+    """
     start = _period_bounds(period, now)
     flows = repo.cashflows()
     net_contributed = sum((flow.signed_usd for flow in flows), ZERO)
@@ -405,6 +429,8 @@ def summarize(
 
     return {
         "period": period,
+        "currency": currency,
+        "market": "KR" if currency == "KRW" else "US",
         "generated_at": now.isoformat(),
         "equity_usd": str(money(equity_usd)),
         "cash_usd": str(money(cash_usd)),
@@ -448,6 +474,7 @@ def summarize(
                 "at_kst": flow.at.astimezone(KST).strftime("%Y-%m-%d %H:%M"),
                 "kind": flow.kind,
                 "amount_usd": str(money(flow.amount_usd)),
+                "currency": flow.currency,
                 "note": flow.note,
                 "source": flow.source,
             }
