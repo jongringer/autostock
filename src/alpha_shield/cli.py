@@ -183,10 +183,10 @@ def build_engine(settings: Settings, strategy, guards, repo: Repo, root: Path) -
 
 
 def print_check(settings: Settings, strategy, guards) -> None:
-    print("=== ALPHA SHIELD v3.3 점검 ===")
+    print("=== ALPHA SHIELD v3.4 점검 ===")
     print(json.dumps(settings.as_safe_dict(), ensure_ascii=False, indent=2))
     print(f"유니버스: {', '.join(f'{symbol}({weight})' for symbol, weight in strategy.universe.weights.items())}")
-    print(f"자금: 2슬롯 · 권장안 {strategy.capital.plan} · {strategy.capital.describe_tiers()}")
+    print(f"자금: {strategy.capital.slots}슬롯 · {strategy.capital.describe_sizing()}")
     print(
         f"버퍼: max(자산x{strategy.capital.cash_buffer_pct:.0%}, ${strategy.capital.cash_buffer_min_usd})"
         f" / 최소주문 ${strategy.capital.min_order_usd}"
