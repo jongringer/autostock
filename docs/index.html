@@ -946,16 +946,20 @@ function renderPerf(){
   const seedMarket = state.market === "all" ? "kr" : state.market;
   const seedCur = seedMarket === "kr" ? "KRW" : "USD";
   const seedVal = seedMarket === "kr" ? Number(state.boards.kr.performance.equity_usd) : Number(state.boards.us.performance.equity_usd);
+  // 시드 카드는 그 시장의 실제 통화로 보여 준다 (미국장 $, 코스피 원) — 헷갈리지 않게
+  const nativeCur = state.market === "all" ? "KRW" : seedCur;
+  const nativeAmt = (v, c) => (c === "USD" ? usd(Math.abs(Number(v)||0)) : krw(Math.abs(Number(v)||0)));
+  const seedNative = state.market === "all" ? a.equity : seedVal;
   $("seedCurrency").textContent = state.market === "all" ? "통합" : seedCur;
-  $("seedVal").textContent = state.market === "all"
-    ? moneyText(a.equity, "KRW", state.unit)
-    : moneyText(seedVal, seedCur, state.unit);
+  $("seedVal").textContent = nativeAmt(seedNative, nativeCur);
+  const conv = nativeCur === "USD" && seedNative > 0 ? ` · 약 ${krw(seedNative * FX)}`
+             : nativeCur === "KRW" && state.market !== "all" && seedNative > 0 ? ` · 약 ${usd(seedNative / FX)}` : "";
   $("seedAsOf").textContent = a.net > 0
-    ? `원금 ${moneyText(a.net, cur, state.unit)} · 입금 컨펌 반영`
+    ? `원금 ${nativeAmt(a.net, nativeCur)}${conv} · 입금 컨펌 반영`
     : "아직 입금 없음 · 원금 0";
-  $("withdrawVal").textContent = moneyText(a.withdrawals, cur, state.unit);
+  $("withdrawVal").textContent = nativeAmt(a.withdrawals, nativeCur);
   $("withdrawNote").textContent = a.withdrawals > 0
-    ? `입금 누계 ${moneyText(a.deposits, cur, state.unit)}` : "아직 없음";
+    ? `입금 누계 ${nativeAmt(a.deposits, nativeCur)}` : "아직 없음";
   $("sizingBadge").textContent = seedCur === "KRW" ? "원화 동적 시드 · 정수 1주" : "달러 동적 시드";
   if (seedVal > 0){
     const sz = seedCur === "KRW" ? sizingKrw(seedVal) : sizingUsd(seedVal);
