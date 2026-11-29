@@ -363,7 +363,7 @@ def _bucket(period: str, now: datetime, trades: Sequence[ClosedTrade], points: S
         "wins": wins,
         "losses": losses,
         "trades": len(period_trades),
-        "win_rate_pct": round_to(Decimal(wins) / Decimal(closed) * HUNDRED, 1) if closed else None,
+        "win_rate_pct": str(round_to(Decimal(wins) / Decimal(closed) * HUNDRED, 1)) if closed else None,
     }
 
 

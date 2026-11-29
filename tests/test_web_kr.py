@@ -296,3 +296,55 @@ def test_page_has_market_switch_and_deposit_confirm_buttons(harness):
     assert "005930" in html
     # 기본 상태는 0 — 가짜 데모 숫자를 쓰지 않는다
     assert "0원" in html or "$0.00" in html
+
+
+def test_kr_performance_includes_kr_trades_in_rankings_and_curve(harness):
+    """코스피 성과판이 코스피 체결·자산곡선으로 TOP3·MDD·그래프를 채우는지."""
+    from datetime import timedelta
+
+    from alpha_shield.models import OrderRequest, OrderResult
+
+    repo = harness.kr_repo()
+    try:
+        entry_at = now_kst() - timedelta(days=3)
+        exit_at = now_kst() - timedelta(days=1)
+        buy = OrderRequest(symbol="005930", side="BUY", client_order_id="kr-buy-1", qty=d("10"), currency="KRW")
+        repo.record_order(
+            buy,
+            OrderResult(
+                client_order_id="kr-buy-1", status="FILLED", filled_qty=d("10"),
+                avg_price=d("70000"), filled_amount=d("700000"), filled_at=entry_at,
+            ),
+            mode="paper",
+            created_at=entry_at,
+        )
+        sell = OrderRequest(symbol="005930", side="SELL", client_order_id="kr-sell-1", qty=d("10"), currency="KRW")
+        repo.record_order(
+            sell,
+            OrderResult(
+                client_order_id="kr-sell-1", status="FILLED", filled_qty=d("10"),
+                avg_price=d("75000"), filled_amount=d("750000"), filled_at=exit_at,
+            ),
+            mode="paper",
+            created_at=exit_at,
+        )
+        for at, equity in ((entry_at, d("1000000")), (exit_at, d("1050000"))):
+            repo.record_equity_point(
+                at=at, trade_date=at.date(), equity_usd=equity, cash_usd=d("900000"),
+                net_flow_usd=d("1000000"), mode="paper",
+            )
+    finally:
+        repo.close()
+
+    status, body = harness.request("GET", "/api/performance?period=all&market=kr")
+    assert status == 200
+    perf = body["performance"]
+    assert perf["currency"] == "KRW"
+    winners = perf["top_winners"]
+    assert winners and winners[0]["symbol"] == "005930"
+    assert winners[0]["pnl_usd"] == "50000.00"
+    assert len(perf["curve"]) == 2
+    assert perf["trades"]["total"] == 1
+    assert perf["trades"]["wins"] == 1
+    assert perf["mdd"]["current_pct"] is not None
+    assert perf["buckets"]["month"]["trades"] >= 0
