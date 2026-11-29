@@ -120,7 +120,7 @@ PAGE = r"""<!doctype html>
   .pos .tick{font-size:22px;font-weight:800}
   .pos .pnl{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
   .pos .kv{grid-template-columns:1fr 1fr 1fr;margin-top:10px}
-  .toast{
+  .toast{pointer-events:none;
     position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
     background:#0f1b2f;border:1px solid var(--line);color:var(--fg);
     padding:13px 22px;border-radius:14px;font-weight:700;box-shadow:0 12px 34px rgba(0,0,0,.5);
