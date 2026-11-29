@@ -404,7 +404,21 @@ class Repo:
             " VALUES (?, ?, NULL, '0', ?)",
             (trade_date.isoformat(), str(equity_open), now.isoformat()),
         )
+        self.kv_set_json(
+            "day_open_flow",
+            {"date": trade_date.isoformat(), "net_flow": str(self.external_net_cashflow())},
+        )
         return DayState(trade_date, equity_open, None, ZERO, now)
+
+    def effective_day_open(self, trade_date: date, equity_open: Decimal | None) -> Decimal | None:
+        """장중 추가 입금·출금을 보정한 당일 기준 자산."""
+        if equity_open is None:
+            return None
+        anchor = self.kv_get_json("day_open_flow")
+        if isinstance(anchor, dict) and anchor.get("date") == trade_date.isoformat() and "net_flow" in anchor:
+            delta = self.external_net_cashflow() - dec(anchor["net_flow"])
+            return equity_open + delta
+        return equity_open
 
     def halt_buys(self, trade_date: date, reason: str, now: datetime) -> None:
         self.conn.execute(
@@ -494,6 +508,10 @@ class Repo:
     ) -> Decimal:
         """순입금 = 입금 합계 - 출금 합계 (`currency` 로 통화 선택)."""
         return sum((flow.signed_usd for flow in self.cashflows(start, end, currency)), ZERO)
+
+    def external_net_cashflow(self, currency: str | None = None) -> Decimal:
+        """최초 기동 기준점(initial)을 제외한 실제 추가 입금 - 출금 합계."""
+        return sum((flow.signed_usd for flow in self.cashflows(currency=currency) if flow.source != "initial"), ZERO)
 
     def cashflow_totals(self, currency: str | None = None) -> dict[str, Decimal]:
         """통화별 입금·출금 합계."""

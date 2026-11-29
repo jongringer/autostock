@@ -168,19 +168,37 @@ class _BaseCalendar:
 
 
 class StaticUsCalendar(_BaseCalendar):
-    """`config/market_calendar_2026.json` 기반 폴백 캘린더."""
+    """`config/market_calendar_*.json` 기반 폴백 캘린더 (단일 파일·디렉터리·글롭 모두 지원)."""
 
     def __init__(self, config_path: Path | None = None) -> None:
         super().__init__()
-        path = config_path or Path(__file__).resolve().parents[2] / "config" / "market_calendar_2026.json"
-        raw = json.loads(Path(path).read_text(encoding="utf-8"))
-        self.open_time = str(raw.get("regular", {}).get("open", "09:30"))
-        self.close_time = str(raw.get("regular", {}).get("close", "16:00"))
-        self.holidays = frozenset(date.fromisoformat(item) for item in raw.get("holidays", []))
-        self.early_closes = {
-            date.fromisoformat(day): str(close) for day, close in raw.get("early_closes", {}).items()
-        }
-        self.source = f"static:{Path(path).name}"
+        default_dir = Path(__file__).resolve().parents[2] / "config"
+        target = Path(config_path) if config_path is not None else default_dir
+        if "*" in target.name:
+            files = sorted(target.parent.glob(target.name))
+        elif target.is_dir():
+            files = sorted(target.glob("market_calendar_*.json"))
+        else:
+            files = [target]
+        if not files:
+            raise FileNotFoundError(f"시장 캘린더 파일 없음: {target}")
+        holidays: set[date] = set()
+        early_closes: dict[date, str] = {}
+        open_time = "09:30"
+        close_time = "16:00"
+        for file_path in files:
+            raw = json.loads(Path(file_path).read_text(encoding="utf-8"))
+            open_time = str(raw.get("regular", {}).get("open", open_time))
+            close_time = str(raw.get("regular", {}).get("close", close_time))
+            holidays.update(date.fromisoformat(item) for item in raw.get("holidays", []))
+            early_closes.update(
+                {date.fromisoformat(day): str(close) for day, close in raw.get("early_closes", {}).items()}
+            )
+        self.open_time = open_time
+        self.close_time = close_time
+        self.holidays = frozenset(holidays)
+        self.early_closes = early_closes
+        self.source = f"static:{files[0].name}" if len(files) == 1 else f"static:{files[0].name}..{files[-1].name}"
 
     def session_on(self, day: date) -> SessionWindow | None:
         if day in self._session_cache:
@@ -241,9 +259,7 @@ class TossUsCalendar(_BaseCalendar):
 
 
 def build_calendar(mode: str, toss_client=None, root: Path | None = None) -> MarketCalendar:
-    static = StaticUsCalendar(
-        None if root is None else root / "config" / "market_calendar_2026.json"
-    )
+    static = StaticUsCalendar(None if root is None else root / "config")
     if mode == "live" and toss_client is not None:
         return TossUsCalendar(toss_client, fallback=static)
     return static

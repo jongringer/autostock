@@ -5,6 +5,13 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-/opt/autostock}"
 cd "$APP_DIR"
 
+if [[ -f .env ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .env
+  set +a
+fi
+
 PY="${PY:-$APP_DIR/.venv/bin/python}"
 [[ -x "$PY" ]] || PY="python3"
 

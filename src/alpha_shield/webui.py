@@ -197,10 +197,10 @@ PAGE = r"""<!doctype html>
   <section class="marketbar" id="marketbar"></section>
 
   <section class="panel deposit">
-    <h2>입금 컨펌 · 시드 자동 계산</h2>
+    <h2>입금 확인 · 시드 자동 계산</h2>
     <div class="depositrow">
-      <button class="pay usd" id="dep-usd">💵 달러 입금 컨펌<small>미국장 · USD · 정수/소수 주문</small></button>
-      <button class="pay krw" id="dep-krw">₩ 원화 입금 컨펌<small>코스피 · KRW · 정수 1주 주문</small></button>
+      <button class="pay usd" id="dep-usd">💵 달러 입금 확인<small>미국장 · USD · 정수/소수 주문</small></button>
+      <button class="pay krw" id="dep-krw">₩ 원화 입금 확인<small>코스피 · KRW · 정수 1주 주문</small></button>
     </div>
     <p class="hint" id="depHint">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다. 출금·현금화는 언제나 직접 하시면 됩니다.</p>
   </section>
@@ -285,7 +285,7 @@ PAGE = r"""<!doctype html>
 
 <div class="modal-bg" id="depModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
-    <h3 id="depTitle">💵 달러 입금 컨펌</h3>
+    <h3 id="depTitle">💵 달러 입금 확인</h3>
     <p class="hint" id="depSub">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.</p>
     <label for="depAmount" id="depLabel">금액 (USD)</label>
     <input id="depAmount" type="number" min="0" step="10" placeholder="0" inputmode="decimal">
@@ -294,7 +294,7 @@ PAGE = r"""<!doctype html>
     <div class="preview" id="depPreview"></div>
     <div class="controls" style="margin-top:14px">
       <button class="ghost" id="depCancel">취소</button>
-      <button class="primary" id="depOk">✓ 입금 컨펌</button>
+      <button class="primary" id="depOk">✓ 입금 확인</button>
     </div>
   </div>
 </div>
@@ -615,7 +615,7 @@ PAGE = r"""<!doctype html>
   }
 
 
-  /* ================= 시장 전환 · 입금 컨펌 · 코스피 ================= */
+  /* ================= 시장 전환 · 입금 확인 · 코스피 ================= */
   var view = { market: "us", dep: { currency: "USD", amount: 0 } };
 
   function krwText(v, digits){
@@ -671,7 +671,7 @@ PAGE = r"""<!doctype html>
     }
     var a = kr.account || {}, sl = kr.slots || {}, sz = sl.sizing || {};
     var equity = Number(a.equity_usd || 0), cash = Number(a.cash_usd || 0);
-    box.appendChild(kpiKrw("원화 총자산", krwText(equity), equity > 0 ? "시드" : "시작 전 (입금 컨펌 전)"));
+    box.appendChild(kpiKrw("원화 총자산", krwText(equity), equity > 0 ? "시드" : "시작 전 (입금 확인 전)"));
     box.appendChild(kpiKrw("원화 예수금", krwText(cash), "주문 가능 " + krwText(Math.max(0, cash - Number(sz.buffer_krw || 0)))));
     box.appendChild(kpiKrw("안전 버퍼", krwText(sz.buffer_krw), "max(총자산 15%, 100,000원)"));
     box.appendChild(kpiKrw("자동 1회 매수금", krwText(sz.entry_krw), "슬롯 " + krwText(sz.slot_cap_krw) + " · 물타기 " + krwText(sz.add_krw), "up"));
@@ -745,13 +745,13 @@ PAGE = r"""<!doctype html>
     var sz = sizingKrw(v);
     $("krCalcOut").textContent = v > 0
       ? "→ 1차 " + krwText(sz.entry) + " · 물타기 " + krwText(sz.add) + " · 슬롯 " + krwText(sz.slotCap) + " · 버퍼 " + krwText(sz.buffer)
-      : "입금 컨펌 후 총자산이 잡히면 자동 계산됩니다.";
+      : "입금 확인 후 총자산이 잡히면 자동 계산됩니다.";
   }
 
   function openDeposit(currency){
     view.dep = { currency: currency, amount: 0 };
     var isUsd = currency === "USD";
-    $("depTitle").textContent = isUsd ? "💵 달러 입금 컨펌" : "₩ 원화 입금 컨펌";
+    $("depTitle").textContent = isUsd ? "💵 달러 입금 확인" : "₩ 원화 입금 확인";
     $("depLabel").textContent = isUsd ? "금액 (USD)" : "금액 (원)";
     $("depAmount").placeholder = isUsd ? "예: 380" : "예: 1000000";
     $("depAmount").step = isUsd ? "10" : "100000";
@@ -790,7 +790,7 @@ PAGE = r"""<!doctype html>
       })(after);
       line("통화", "💵 달러 (USD)");
       line("현재 시드", usd(base));
-      line("컨펌 후 시드", usd(after), true);
+      line("확인 후 시드", usd(after), true);
       line("안전 버퍼 max(15%, $55)", usd(sz.buffer));
       line("슬롯 한도", usd(sz.slotCap));
       line("1차 매수금 / 물타기", usd(sz.entry) + " / " + usd(sz.add));
@@ -798,7 +798,7 @@ PAGE = r"""<!doctype html>
       var ksz = sizingKrw(after);
       line("통화", "₩ 원화 (KRW)");
       line("현재 시드", krwText(base));
-      line("컨펌 후 시드", krwText(after), true);
+      line("확인 후 시드", krwText(after), true);
       line("안전 버퍼 max(15%, 100,000원)", krwText(ksz.buffer));
       line("슬롯 한도", krwText(ksz.slotCap));
       line("1차 매수금 / 물타기", krwText(ksz.entry) + " / " + krwText(ksz.add));

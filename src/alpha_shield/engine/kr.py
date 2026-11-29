@@ -148,8 +148,8 @@ class KrEngine:
             return CycleReport(at=now, skipped="account-error", currency="KRW")
 
         equity, cash = account.equity_usd, account.cash_usd
-        self.repo.ensure_day_state(today, equity, now)
         self._track_performance(equity, cash, today, now)
+        self.repo.ensure_day_state(today, equity, now)
 
         manual_notes = self._sync_manual_positions(account, now, today, quotes)
         self._reconcile(account, today, now)
@@ -216,7 +216,7 @@ class KrEngine:
             return True
         day = self.repo.day_state(today)
         equity_open = day.equity_open if day is not None else None
-        if self.kill_switch.check_daily_loss(equity, equity_open, now):
+        if self.kill_switch.check_daily_loss(equity, equity_open, now, trade_date=today):
             blocked.append("kill-switch:daily-loss")
             self.alerter.notify("error", "국내 일손실 -4% 도달 — Safe Halt", equity=str(equity))
             return True

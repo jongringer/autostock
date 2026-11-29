@@ -228,8 +228,8 @@ class Engine:
             return self._finish(CycleReport(at=now, skipped="account-error"), session, {})
 
         equity, cash = account.equity_usd, account.cash_usd
+        self._track_performance(account, today, now)
         self.repo.ensure_day_state(today, equity, now)
-        self._track_performance(equity, cash, today, now)
 
         # 미체결 주문 동기화 (REST 폴링) — WS 미구현 보완
         self._sync_pending_orders(now, today)
@@ -335,23 +335,28 @@ class Engine:
         return self._finish(report, session, {})
 
     # ================================================================== 계좌 Kill Switch
-    def _track_performance(self, equity: Decimal, cash: Decimal, today: date, now: datetime) -> None:
+    def _track_performance(self, account: AccountState, today: date, now: datetime) -> None:
         """자산 곡선·입출금 원장 기록 — 성과판의 수익률·MDD 근거.
 
-        입출금 자동 감지($1 이상 설명 안 되는 예수금 변화)는 실계좌(live)에서만 한다.
+        입출금 자동 감지($1 이상 설명 안 되는 예수금 변화)는 실계좌(live)이면서
+        로컬 포지션과 브로커 보유 수량이 일치할 때만 수행한다(체결 직후 정산 지연 오탐 방지).
         기록 실패가 매매 판단을 막지 않는다(성과 기록은 부가 기능).
         """
         if self.mode == "dry-run":
             return
+        equity, cash = account.equity_usd, account.cash_usd
         try:
             ensure_initial_deposit(self.repo, at=now, equity_usd=equity)
+            can_detect = self.mode == "live" and reconcile(
+                self.repo.positions(), account.positions, self.guards_config.risk.reconcile_qty_tolerance
+            ).ok
             sync_equity(
                 self.repo,
                 equity_usd=equity,
                 cash_usd=cash,
                 now=now,
                 mode=self.mode,
-                detect_flow=self.mode == "live",
+                detect_flow=can_detect,
             )
         except Exception as exc:  # noqa: BLE001
             LOG.warning("성과 기록(자산 곡선·입출금) 실패: %s", exc)
@@ -363,7 +368,9 @@ class Engine:
             return True
 
         day = self.repo.day_state(today)
-        tripped = self.kill_switch.check_daily_loss(equity, day.equity_open if day is not None else None, now)
+        tripped = self.kill_switch.check_daily_loss(
+            equity, day.equity_open if day is not None else None, now, trade_date=today
+        )
         if tripped:
             blocked.append("risk:daily-loss-limit")
         if self.kill_switch.observe_equity(equity, now):

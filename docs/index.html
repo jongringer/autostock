@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>toss자동매매 · 성과판</title>
-<meta name="description" content="toss자동매매 성과판 & 투자상황 — 미국장 8종목·코스피 10종목 2슬롯 자동매매. 달러/원화 입금 컨펌과 동적 시드 자동 계산.">
+<meta name="description" content="toss자동매매 성과판 & 투자상황 — 미국장 8종목·코스피 10종목 2슬롯 자동매매. 달러/원화 입금 확인과 동적 시드 자동 계산.">
 <meta name="theme-color" content="#0b0e14">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -123,7 +123,7 @@
   .btn.primary{background:linear-gradient(180deg,#ff5d73,#e83b52);border-color:#ff6b7f;color:#fff}
   .btn.blue{background:linear-gradient(180deg,#5b8cff,#3e6be0);border-color:#6f9bff;color:#fff}
 
-  /* ---------- 입금 컨펌 버튼 ---------- */
+  /* ---------- 입금 확인 버튼 ---------- */
   .confirmrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
   .cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:13px;
     font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;border:1px solid;line-height:1.15;text-align:center}
@@ -352,7 +352,7 @@
         <div class="meta-line" id="tradeMeta">0거래일 · 0건 · 승률 —</div>
         <div class="chips">
           <span class="kchip" id="sizingBadge">동적 시드 엔진</span>
-          <span class="kline" id="seedLine">입금 컨펌을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다</span>
+          <span class="kline" id="seedLine">입금 확인을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다</span>
         </div>
       </div>
       <div class="side">
@@ -361,8 +361,8 @@
           <div class="seedval" id="seedVal">$0.00</div>
           <div class="asof" id="seedAsOf">아직 입금 없음 · 원금 $0.00</div>
           <div class="confirmrow">
-            <button class="cbtn usd" data-deposit="USD"><b>💵</b><span>달러 입금<br>컨펌</span></button>
-            <button class="cbtn krw" data-deposit="KRW"><b>₩</b><span>원화 입금<br>컨펌</span></button>
+            <button class="cbtn usd" data-deposit="USD"><b>💵</b><span>달러 입금<br>확인</span></button>
+            <button class="cbtn krw" data-deposit="KRW"><b>₩</b><span>원화 입금<br>확인</span></button>
           </div>
         </div>
         <div class="card withdraw">
@@ -422,7 +422,7 @@
     </div>
 
     <div class="foot">
-      <span id="footNote">시작 전 상태 · 모든 수치 0 · 입금 컨펌을 누르면 시드만 반영됩니다</span>
+      <span id="footNote">시작 전 상태 · 모든 수치 0 · 입금 확인을 누르면 시드만 반영됩니다</span>
       <span>환율 <span id="fxNote">1,450</span>원 기준 · <a href="./simulator.html">기존 모의매매 시뮬레이터</a></span>
     </div>
   </section>
@@ -451,7 +451,7 @@
 
       <div class="card" style="margin-bottom:12px">
         <div class="h2"><span>동적 시드 — 매 사이클 자동 계산</span><span class="badge" id="sizingMode">dynamic_proportional</span></div>
-        <div class="formula" id="sizingFormula">입금 컨펌 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.</div>
+        <div class="formula" id="sizingFormula">입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.</div>
         <div class="calc">
           <span class="label">총자산 넣어보기 ($)</span>
           <input id="calcInput" type="number" min="0" step="10" value="0" inputmode="decimal">
@@ -531,7 +531,7 @@
         <div class="card kpi"><div class="label">미국장 시드</div><div class="v" id="allUsd">$0.00</div><div class="s">8종목 · 2슬롯</div></div>
         <div class="card kpi"><div class="label">코스피 시드</div><div class="v" id="allKrw">0원</div><div class="s">10종목 · 2슬롯</div></div>
       </div>
-      <div class="formula" id="allFormula">두 시장의 시드·슬롯·수익을 한 화면에서 봅니다. 입금은 통화별로 따로 컨펌합니다.</div>
+      <div class="formula" id="allFormula">두 시장의 시드·슬롯·수익을 한 화면에서 봅니다. 입금은 통화별로 따로 확인합니다.</div>
       <div class="def">
         <div class="card">
           <div class="h2">🇺🇸 미국장 슬롯</div>
@@ -555,10 +555,10 @@
   </section>
 </div>
 
-<!-- ---------- 입금/출금 컨펌 모달 ---------- -->
+<!-- ---------- 입금/출금 확인 모달 ---------- -->
 <div class="backdrop" id="depositModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
-    <h3 id="depTitle">💵 달러 입금 컨펌</h3>
+    <h3 id="depTitle">💵 달러 입금 확인</h3>
     <p class="sub" id="depSub">입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.</p>
 
     <div id="depStep1">
@@ -566,7 +566,7 @@
       <div class="field"><label>메모 (선택)</label><input id="depNote" type="text" placeholder="예: 11월 추가 입금" style="font-size:16px;font-weight:700"></div>
       <div class="actions">
         <button class="btn" data-close>취소</button>
-        <button class="btn primary" id="depNext">컨펌 화면으로</button>
+        <button class="btn primary" id="depNext">확인 화면으로</button>
       </div>
     </div>
 
@@ -574,7 +574,7 @@
       <div class="preview" id="depPreview"></div>
       <div class="actions">
         <button class="btn" id="depBack">← 금액 수정</button>
-        <button class="cbtn usd" id="depConfirm" style="min-height:48px;font-size:16px">✓ 입금 컨펌</button>
+        <button class="cbtn usd" id="depConfirm" style="min-height:48px;font-size:16px">✓ 입금 확인</button>
       </div>
     </div>
   </div>
@@ -597,7 +597,7 @@
 /* ============================================================================
    toss자동매매 성과판 · 투자상황 (미국장 / 코스피 / 통합)
    - 기본 상태는 '시작 전' = 모든 수치 0. 가짜 데모 숫자를 쓰지 않는다.
-   - 💵 달러 입금 컨펌 / ₩ 원화 입금 컨펌 → 금액 입력 → 컨펌 → 해당 통화 시드와
+   - 💵 달러 입금 확인 / ₩ 원화 입금 확인 → 금액 입력 → 확인 → 해당 통화 시드와
      자동 계산(버퍼·슬롯 한도·1차 매수금·물타기)이 즉시 갱신된다.
    - 봇 연결 시 /api/performance · /api/status · /api/cashflows 를 쓰고,
      미연결이면 화면 안( localStorage )에서만 시드 계산을 시뮬레이션한다.
@@ -677,7 +677,7 @@ const state = {
   token: "",
   lastFetchOk: null,
   boards: { us: null, kr: null },
-  local: { USD: [], KRW: [] },   // 미연결 시 화면 안에서 컨펌한 입출금
+  local: { USD: [], KRW: [] },   // 미연결 시 화면 안에서 확인한 입출금
   dep: { currency: "USD", kind: "DEPOSIT", amount: 0 },
   flowKind: "DEPOSIT"
 };
@@ -955,7 +955,7 @@ function renderPerf(){
   const conv = nativeCur === "USD" && seedNative > 0 ? ` · 약 ${krw(seedNative * FX)}`
              : nativeCur === "KRW" && state.market !== "all" && seedNative > 0 ? ` · 약 ${usd(seedNative / FX)}` : "";
   $("seedAsOf").textContent = a.net > 0
-    ? `원금 ${nativeAmt(a.net, nativeCur)}${conv} · 입금 컨펌 반영`
+    ? `원금 ${nativeAmt(a.net, nativeCur)}${conv} · 입금 확인 반영`
     : "아직 입금 없음 · 원금 0";
   $("withdrawVal").textContent = nativeAmt(a.withdrawals, nativeCur);
   $("withdrawNote").textContent = a.withdrawals > 0
@@ -967,7 +967,7 @@ function renderPerf(){
       ? `1차 ${krw(sz.entry)} · 물타기 ${krw(sz.add)} · 슬롯 ${krw(sz.slotCap)} · 버퍼 ${krw(sz.buffer)}`
       : `1차 ${usd(sz.entry)} · 물타기 ${usd(sz.add)} · 슬롯 ${usd(sz.slotCap)} · 버퍼 ${usd(sz.buffer)}`;
   } else {
-    $("seedLine").textContent = "입금 컨펌을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다";
+    $("seedLine").textContent = "입금 확인을 누르면 1차 매수금·물타기·버퍼가 자동 계산됩니다";
   }
 
   renderBuckets(a);
@@ -978,8 +978,8 @@ function renderPerf(){
   $("footNote").textContent = state.mode === "live"
     ? `봇 연결 · ${state.market === "kr" ? "코스피" : state.market === "us" ? "미국장" : "통합"} · 입출금 분리 집계`
     : (a.net > 0
-        ? "화면 시뮬레이션 · 입금 컨펌한 금액만 시드로 반영했습니다 (실제 돈은 움직이지 않습니다)"
-        : "시작 전 상태 · 모든 수치 0 · 입금 컨펌을 누르면 시드만 반영됩니다");
+        ? "화면 시뮬레이션 · 입금 확인한 금액만 시드로 반영했습니다 (실제 돈은 움직이지 않습니다)"
+        : "시작 전 상태 · 모든 수치 0 · 입금 확인을 누르면 시드만 반영됩니다");
 }
 function rangeLabel(a){
   if (state.period === "month") return "이번 달";
@@ -1089,7 +1089,7 @@ function drawChart(){
     ctx.fillStyle = "#5d667a"; ctx.font = "700 15px Pretendard, sans-serif"; ctx.textAlign = "center";
     ctx.fillText("0 기준선 · 거래 시작 전", w/2, y0 - 16);
     ctx.font = "600 13px Pretendard, sans-serif"; ctx.fillStyle = "#4d5464";
-    ctx.fillText("입금 컨펌 후 거래가 시작되면 자산 곡선이 그려집니다", w/2, y0 + 28);
+    ctx.fillText("입금 확인 후 거래가 시작되면 자산 곡선이 그려집니다", w/2, y0 + 28);
     ctx.font = "700 12px Pretendard, sans-serif"; ctx.fillStyle = "#6d7688"; ctx.textAlign = "right";
     ctx.fillText("0", w - padR + 4, y0 + 4);
     chartGeo = null;
@@ -1164,11 +1164,12 @@ function drawSpark(curve){
     ctx.beginPath(); ctx.moveTo(2, h/2); ctx.lineTo(w-2, h/2); ctx.stroke(); ctx.setLineDash([]);
     return;
   }
-  let peak = -Infinity;
+  const inv = Math.max(Number(aggregate().net) || 0, 1);
+  let peak = 0;
   const dd = curve.map(p=>{
-    const v = Number(p.pnl_usd);
-    peak = Math.max(peak, v);
-    return peak <= 0 ? 0 : (v/peak - 1) * 100;
+    const v = inv + Number(p.pnl_usd);
+    if (v > peak) peak = v;
+    return peak > 0 ? (v / peak - 1) * 100 : 0;
   });
   const lo = Math.min(...dd, -1), hi = 0;
   const xOf = i => (i/(dd.length-1))*(w-4)+2;
@@ -1227,7 +1228,7 @@ function renderUs(board){
     ? `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(S.buffer)}</b> = 운용 가능 <b>${usd(S.usable)}</b><br>` +
       `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${usd(S.slotCap)}</b> → 1차 매수 <b>${usd(S.entry)}</b> + 물타기 <b>${usd(S.add)}</b><br>` +
       `입금이 들어오면 다음 사이클부터 이 값이 자동으로 커집니다(설정 수정 불필요).`
-    : `입금 컨펌 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.`;
+    : `입금 확인 후 총자산이 잡히면 버퍼 · 슬롯 한도 · 1차 매수금이 자동으로 계산됩니다.`;
   if (document.activeElement !== $("calcInput")) $("calcInput").value = String(r2(equity));
   updateCalcUs();
   renderSlots("slots-us", st, "us");
@@ -1374,7 +1375,7 @@ function renderAll(){
     + line("코스피", todayKr===0 ? "0원" : (todayKr>0?"+":"−")+krw(Math.abs(todayKr)), todayKr>0?'up':todayKr<0?'down':'muted')
     + line("합계(원)", todayUs+todayKr===0 ? "0원" : (todayUs+todayKr>0?"+":"−")+krw(Math.abs(todayUs+todayKr)), "muted");
   $("allFormula").innerHTML = `통합은 코스피는 원화 그대로, 미국장은 환율 <b>${fmt(FX,0)}원</b>으로 환산해 더합니다.<br>` +
-    `입금은 통화별로 따로 컨펌합니다 — 💵 달러 입금 컨펌 / ₩ 원화 입금 컨펌.`;
+    `입금은 통화별로 따로 확인합니다 — 💵 달러 입금 확인 / ₩ 원화 입금 확인.`;
 }
 
 function renderSafety(){
@@ -1439,11 +1440,11 @@ async function load(showToast){
   renderPerf(); renderLive();
 }
 
-/* ---------- 입금/출금 컨펌 ---------- */
+/* ---------- 입금/출금 확인 ---------- */
 function openDeposit(currency, kind){
   state.dep = {currency, kind: kind || "DEPOSIT", amount: 0};
   const isUsd = currency === "USD";
-  $("depTitle").textContent = isUsd ? "💵 달러 입금 컨펌" : "₩ 원화 입금 컨펌";
+  $("depTitle").textContent = isUsd ? "💵 달러 입금 확인" : "₩ 원화 입금 확인";
   $("depSub").textContent = "입금은 수익이 아닙니다 — 원금(시드)에 더해 1차 매수금·슬롯 한도를 다시 계산합니다.";
   $("depAmountLabel").textContent = isUsd ? "금액 (USD)" : "금액 (원)";
   $("depAmount").placeholder = isUsd ? "예: 380" : "예: 1000000";
@@ -1471,7 +1472,7 @@ function depositPreview(currency, amount){
   return `<div class="line"><span>입금 통화</span><b>${isUsd ? "💵 달러 (USD)" : "₩ 원화 (KRW)"}</b></div>
     <div class="line"><span>${state.dep.kind === "DEPOSIT" ? "입금액" : "출금액"}</span><b>${m(amount)}</b></div>
     <div class="line"><span>현재 시드</span><b>${m(base)}</b></div>
-    <div class="line big"><span>컨펌 후 시드</span><b>${m(after)}</b></div>
+    <div class="line big"><span>확인 후 시드</span><b>${m(after)}</b></div>
     <div class="line"><span>안전 버퍼</span><b>${m(sz.buffer)}</b></div>
     <div class="line"><span>슬롯 한도 (2슬롯)</span><b>${m(sz.slotCap)}</b></div>
     <div class="line"><span>1차 매수금</span><b>${m(sz.entry)}</b></div>
@@ -1484,7 +1485,7 @@ function depNext(){
   state.dep.amount = amount;
   $("depPreview").innerHTML = depositPreview(state.dep.currency, amount);
   $("depConfirm").className = "cbtn " + (state.dep.currency === "USD" ? "usd" : "krw");
-  $("depConfirm").textContent = state.dep.kind === "DEPOSIT" ? "✓ 입금 컨펌" : "✓ 출금 컨펌";
+  $("depConfirm").textContent = state.dep.kind === "DEPOSIT" ? "✓ 입금 확인" : "✓ 출금 확인";
   $("depStep1").hidden = true;
   $("depStep2").hidden = false;
 }
@@ -1514,7 +1515,7 @@ async function depConfirm(){
   saveLocal();
   applyLocalToBoard(currency === "USD" ? "us" : "kr");
   $("depositModal").classList.remove("on");
-  toast(`${currency === "USD" ? "달러" : "원화"} ${kind === "DEPOSIT" ? "입금" : "출금"} 컨펌 · 시드에 반영했습니다 (화면 시뮬레이션)`);
+  toast(`${currency === "USD" ? "달러" : "원화"} ${kind === "DEPOSIT" ? "입금" : "출금"} 확인 · 시드에 반영했습니다 (화면 시뮬레이션)`);
   // 해당 시장 탭으로 이동해 결과를 바로 보여준다
   state.market = currency === "USD" ? "us" : "kr";
   syncMarketButtons(); renderPerf(); renderLive();
@@ -1638,9 +1639,11 @@ $("chart").addEventListener("pointermove", (ev)=>{
   const d = data[best];
   const tip = $("chartTip");
   const [yy,mm,dd] = d.date.split("-");
-  const val = state.currency === "pct" ? fmt(d.v,2)+"%"
-    : state.currency === "usd" ? usd(d.v) : krw(d.v);
-  tip.innerHTML = `<small>${yy}.${mm}.${dd}</small>${Number(d.pnl)>=0?"+":"−"}${val}`;
+  const absV = Math.abs(Number(d.v));
+  const val = state.currency === "pct" ? fmt(absV, 2) + "%"
+    : state.currency === "usd" ? usd(absV) : krw(absV);
+  const sign = Number(d.pnl) > 0 ? "+" : Number(d.pnl) < 0 ? "−" : "";
+  tip.innerHTML = `<small>${yy}.${mm}.${dd}</small>${sign}${val}`;
   tip.style.left = xOf(best) + "px";
   tip.style.top = chartGeo.yOf(d.v) + "px";
   tip.style.opacity = 1;

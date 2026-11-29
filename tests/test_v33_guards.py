@@ -542,6 +542,29 @@ class TC813AccountKillSwitch(unittest.TestCase):
         self.h.engine.kill_switch.reset(self.h.clock.now())
         self.assertFalse(self.h.engine.kill_switch.active)
 
+    def test_withdrawal_does_not_trip_daily_loss_or_mdd(self):
+        from alpha_shield.reporting.performance import record_cashflow
+
+        self.h.broker.cash = dec("1000")
+        self.h.cycle()
+        self.assertFalse(self.h.engine.kill_switch.active)
+
+        # 장중 $200 출금(원시 자산 -20%) -> 손실이 아니므로 일손실·MDD Kill Switch 미발동
+        self.h.clock.advance(300)
+        record_cashflow(self.h.repo, at=self.h.clock.now(), kind="WITHDRAWAL", amount_usd=dec("200"))
+        self.h.broker.cash -= dec("200")
+        report = self.h.cycle()
+        self.assertFalse(self.h.engine.kill_switch.active)
+        self.assertNotIn("kill-switch:daily-loss", report.blocked)
+        self.assertNotIn("kill-switch:max-drawdown", report.blocked)
+
+        # 남은 $800 자본에서 실제 -$35(-4.375%) 손실이 나면 정상 발동
+        self.h.clock.advance(300)
+        self.h.broker.cash -= dec("35")
+        report = self.h.cycle()
+        self.assertTrue(self.h.engine.kill_switch.active)
+        self.assertIn("kill-switch:daily-loss", report.blocked)
+
 
 # ====================================================================== 기타 v3.3 규칙
 class OvernightGapStopTests(unittest.TestCase):

@@ -58,6 +58,7 @@ class TossClientTests(unittest.TestCase):
         self.assertEqual(form["client_id"], "cid")
         self.assertEqual(form["client_secret"], "secret")
 
+    @unittest.skipIf(os.name == "nt", "POSIX 0600 file mode is not enforced by Windows NTFS")
     def test_token_file_mode_0600(self):
         self.client.access_token()
         mode = stat.S_IMODE(os.stat(self.token_path).st_mode)

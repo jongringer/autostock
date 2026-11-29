@@ -886,14 +886,45 @@ def _env_bool(env: Mapping[str, str], key: str, default: bool = False) -> bool:
     return value.strip().lower() in ("1", "true", "yes", "y", "on")
 
 
+def load_dotenv_file(path: Path) -> dict[str, str]:
+    """표준 `.env`(KEY=VALUE) 파서. 파일이 없으면 빈 사전을 돌려준다."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    out: dict[str, str] = {}
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        key, sep, value = line.partition("=")
+        if not sep:
+            continue
+        key = key.strip()
+        if not key:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        out[key] = value
+    return out
+
+
 def load_settings(
     env: Mapping[str, str] | None = None,
     root: Path | None = None,
     mode: str | None = None,
     data_dir: str | None = None,
 ) -> Settings:
-    env = dict(os.environ if env is None else env)
     root = (root or DEFAULT_ROOT).resolve()
+    if env is None:
+        merged = load_dotenv_file(root / ".env")
+        merged.update(os.environ)
+        env = merged
+    else:
+        env = dict(env)
     resolved_mode = (mode or env.get("ALPHA_MODE", "dry-run")).strip()
     if resolved_mode not in VALID_MODES:
         raise ConfigError(f"알 수 없는 모드: {resolved_mode!r} (dry-run|paper|live)")

@@ -107,14 +107,15 @@ class DailyRiskGuard:
         state = self.repo.ensure_day_state(trade_date, equity, now)
         if state.buys_halted_reason:
             return GuardDecision.block(state.buys_halted_reason)
-        if state.equity_open <= ZERO:
+        base_open = self.repo.effective_day_open(trade_date, state.equity_open)
+        if base_open is None or base_open <= ZERO:
             return GuardDecision.ok()
-        drawdown = (equity - state.equity_open) / state.equity_open * HUNDRED
+        drawdown = (equity - base_open) / base_open * HUNDRED
         if drawdown <= -self.config.daily_loss_limit_pct:
             self.repo.halt_buys(trade_date, "daily-loss-limit", now)
             return GuardDecision.block(
                 "daily-loss-limit",
-                equity_open=str(state.equity_open),
+                equity_open=str(base_open),
                 equity_now=str(equity),
                 drawdown_pct=str(drawdown),
             )
@@ -123,6 +124,7 @@ class DailyRiskGuard:
 
 KV_KILL_SWITCH = "kill_switch"
 KV_EQUITY_PEAK = "equity_peak"
+KV_EQUITY_PEAK_FLOW = "equity_peak_flow"
 KV_MDD = "mdd_state"
 KV_API_ERRORS = "api_error_streak"
 
@@ -175,31 +177,49 @@ class AccountKillSwitch:
         )
 
     # ------------------------------------------------------------------ 점검
-    def check_daily_loss(self, equity, equity_open, now: datetime) -> bool:
-        if equity_open is None or equity_open <= ZERO:
+    def check_daily_loss(self, equity, equity_open, now: datetime, *, trade_date=None) -> bool:
+        base_open = self.repo.effective_day_open(trade_date, equity_open) if trade_date is not None else equity_open
+        if base_open is None or base_open <= ZERO:
             return False
-        pct = (equity - equity_open) / equity_open * HUNDRED
+        pct = (equity - base_open) / base_open * HUNDRED
         if pct <= -self.config.daily_loss_pct:
             return self.trip(
                 "daily-loss",
                 now,
-                {"equity_open": str(equity_open), "equity": str(equity), "pct": str(pct)},
+                {"equity_open": str(base_open), "equity": str(equity), "pct": str(pct)},
             )
         return False
 
     def observe_equity(self, equity, now: datetime) -> bool:
-        """최고 자산을 갱신하고 누적 MDD 를 점검한다."""
+        """입출금 변동을 보정한 최고 자산을 갱신하고 누적 MDD 를 점검한다."""
+        ext_flow = self.repo.external_net_cashflow()
         raw_peak = self.repo.kv_get(KV_EQUITY_PEAK)
-        peak = dec(raw_peak) if raw_peak else equity
-        if equity > peak:
+        raw_peak_flow = self.repo.kv_get(KV_EQUITY_PEAK_FLOW)
+        if raw_peak is None:
             peak = equity
+            peak_flow = ext_flow
             self.repo.kv_set(KV_EQUITY_PEAK, str(peak))
-        mdd = ((equity - peak) / peak * HUNDRED) if peak > ZERO else ZERO
+            self.repo.kv_set(KV_EQUITY_PEAK_FLOW, str(peak_flow))
+        else:
+            peak = dec(raw_peak)
+            if raw_peak_flow is None:
+                peak_flow = ext_flow
+                self.repo.kv_set(KV_EQUITY_PEAK_FLOW, str(peak_flow))
+            else:
+                peak_flow = dec(raw_peak_flow)
+        effective_peak = peak + (ext_flow - peak_flow)
+        if equity > effective_peak:
+            effective_peak = equity
+            self.repo.kv_set(KV_EQUITY_PEAK, str(equity))
+            self.repo.kv_set(KV_EQUITY_PEAK_FLOW, str(ext_flow))
+        mdd = ((equity - effective_peak) / effective_peak * HUNDRED) if effective_peak > ZERO else ZERO
         self.repo.kv_set_json(
-            KV_MDD, {"peak": str(peak), "equity": str(equity), "mdd_pct": str(mdd), "at": now.isoformat()}
+            KV_MDD, {"peak": str(effective_peak), "equity": str(equity), "mdd_pct": str(mdd), "at": now.isoformat()}
         )
-        if mdd <= -self.config.mdd_pct:
-            return self.trip("max-drawdown", now, {"peak": str(peak), "equity": str(equity), "mdd_pct": str(mdd)})
+        if effective_peak > ZERO and mdd <= -self.config.mdd_pct:
+            return self.trip(
+                "max-drawdown", now, {"peak": str(effective_peak), "equity": str(equity), "mdd_pct": str(mdd)}
+            )
         return False
 
     def mdd_pct(self) -> str | None:

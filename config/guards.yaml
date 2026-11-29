@@ -92,7 +92,7 @@ news:
     - "class action"
 
 macro:
-  calendar_file: "config/macro_calendar_2026.json"
+  calendar_file: "config/macro_calendar_*.json"
   drawdown_boost_pct: 0.5        # FOMC/CPI/NFP 당일 요구 낙폭 -0.5%p 강화
   fail_closed: true              # 캘린더 파일을 못 읽으면 매수 차단
 

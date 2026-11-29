@@ -287,7 +287,7 @@ def test_page_has_market_switch_and_deposit_confirm_buttons(harness):
     assert "🇺🇸 미국장" in html
     assert "🇰🇷 코스피" in html
     assert "🌐 통합" in html
-    assert "달러" in html and "입금" in html and "컨펌" in html
+    assert "달러" in html and "입금" in html and "확인" in html
     assert "원화" in html
     assert "data-deposit=\"USD\"" in html
     assert "data-deposit=\"KRW\"" in html

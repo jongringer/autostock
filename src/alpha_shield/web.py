@@ -477,7 +477,7 @@ class WebApp:
         self.market_data = market_data
         self.clock = clock
         self.token = token or secrets.token_urlsafe(24)
-        self.calendar = calendar or StaticUsCalendar(settings.root / "config" / "market_calendar_2026.json")
+        self.calendar = calendar or StaticUsCalendar(settings.root / "config")
         self.session_guard = SessionGuard(self.calendar, guards)
         self.lock = SafetyLock(settings.live_orders_env, settings.armed_file)
         self.halt = HaltSwitch(settings.halt_file)
@@ -561,7 +561,7 @@ class WebApp:
             positions = repo.positions()
             sizing = capital.sizing(equity)
             day = repo.day_state(today)
-            equity_open = day.equity_open if day is not None else None
+            equity_open = repo.effective_day_open(today, day.equity_open) if day is not None else None
             pnl_usd = (equity - equity_open) if equity_open is not None else ZERO
             pnl_pct = (pnl_usd / equity_open * Decimal(100)) if equity_open and equity_open > ZERO else ZERO
             unrealized = sum(
@@ -652,6 +652,28 @@ class WebApp:
         if mode == "live":
             broker = self.runner.broker("live")
             if broker is None:
+                last = repo.last_equity_point()
+                if last is not None:
+                    positions = repo.positions()
+                    positions_value = sum(
+                        (pos.qty * (prices.get(pos.symbol) or pos.avg_price) for pos in positions),
+                        ZERO,
+                    )
+                    cash = last.cash_usd
+                    equity = (cash + positions_value) if positions else last.equity_usd
+                    buffer = self.strategy.capital.cash_buffer(equity)
+                    spendable = max(cash - buffer, ZERO)
+                    return {
+                        "equity_usd": _money(equity),
+                        "cash_usd": _money(cash),
+                        "positions_value": _money(positions_value),
+                        "buffer_usd": _money(buffer),
+                        "spendable_usd": _money(spendable),
+                        "source": "live-readonly",
+                        "readonly": True,
+                        "as_of": _kst(last.at),
+                        "note": "외부 live 루프 원장(읽기 전용) 기준",
+                    }
                 return {"equity_usd": None, "cash_usd": None, "positions_value": None, "buffer_usd": None,
                         "spendable_usd": None, "source": "live",
                         "note": "실계좌 잔고는 봇이 live 로 실행 중일 때만 표시됩니다"}
@@ -1546,17 +1568,20 @@ def performance_view(app: "WebApp", period: str = "all", market: str = "us") -> 
         return _kr_performance_view(app, period)
     status = app.status()
     account = status.get("account") or {}
-    equity = dec(account["equity_usd"]) if account.get("equity_usd") else app.settings.paper_starting_cash
-    cash = dec(account["cash_usd"]) if account.get("cash_usd") else app.settings.paper_starting_cash
+    has_real_account = account.get("equity_usd") is not None
+    readonly_live = account.get("source") == "live-readonly"
+    equity = dec(account["equity_usd"]) if has_real_account else app.settings.paper_starting_cash
+    cash = dec(account["cash_usd"]) if account.get("cash_usd") is not None else app.settings.paper_starting_cash
     mode = status.get("mode") or app.active_mode()
     now = app.clock()
     repo = app.repo_factory()
     try:
         # 첫 기록: 지금 계좌 자산을 '기존 잔고'로 잡아야 이후 수익률·MDD 의 분모가 선다
-        ensure_initial_deposit(repo, at=now, equity_usd=equity)
+        if has_real_account or mode != "live":
+            ensure_initial_deposit(repo, at=now, equity_usd=equity)
         last = repo.last_equity_point()
         stale = last is None or (now - last.at).total_seconds() >= 120
-        if mode != "dry-run" and stale:
+        if mode != "dry-run" and has_real_account and not readonly_live and stale:
             sync_equity(repo, equity_usd=equity, cash_usd=cash, now=now, mode=mode, detect_flow=mode == "live")
         board = performance_summary(repo, equity_usd=equity, cash_usd=cash, now=now, period=period)
     finally:
@@ -1726,11 +1751,16 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - stdlib 시그니처
         parsed = urlparse(self.path)
         path = parsed.path
+        if path.startswith("/performance/") and path != "/performance/":
+            path = "/" + path[len("/performance/"):]
         if path in ("/", "/index.html"):
             self._html(PAGE.replace("__TOKEN__", self.app.token))
             return
         if path in ("/performance", "/performance/", "/board"):
             self._static(self._docs_dir / "index.html", "text/html; charset=utf-8")
+            return
+        if path in ("/simulator.html", "/preview-9x16.html"):
+            self._static(self._docs_dir / path.lstrip("/"), "text/html; charset=utf-8")
             return
         if path == "/manifest.webmanifest":
             self._static(self._docs_dir / "manifest.webmanifest", "application/manifest+json; charset=utf-8")

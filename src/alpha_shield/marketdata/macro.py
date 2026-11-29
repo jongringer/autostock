@@ -18,21 +18,30 @@ class MacroCalendar:
     def __init__(self, path: Path, boost_pct: Decimal) -> None:
         self.path = Path(path)
         self.boost_pct = boost_pct
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise MacroCalendarError(f"거시 캘린더를 읽을 수 없습니다: {self.path} ({exc})") from exc
-        events = raw.get("events") or {}
-        if not isinstance(events, dict):
-            raise MacroCalendarError("macro calendar events 형식 오류")
+        if "*" in self.path.name:
+            files = sorted(self.path.parent.glob(self.path.name))
+        elif self.path.is_dir():
+            files = sorted(self.path.glob("macro_calendar_*.json"))
+        else:
+            files = [self.path]
+        if not files:
+            raise MacroCalendarError(f"거시 캘린더를 읽을 수 없습니다: {self.path} (일치 파일 없음)")
         self._dates: dict[date, set[str]] = {}
-        for name, items in events.items():
-            for item in items or []:
-                try:
-                    day = date.fromisoformat(str(item))
-                except ValueError:
-                    continue
-                self._dates.setdefault(day, set()).add(str(name))
+        for file_path in files:
+            try:
+                raw = json.loads(file_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise MacroCalendarError(f"거시 캘린더를 읽을 수 없습니다: {file_path} ({exc})") from exc
+            events = raw.get("events") or {}
+            if not isinstance(events, dict):
+                raise MacroCalendarError("macro calendar events 형식 오류")
+            for name, items in events.items():
+                for item in items or []:
+                    try:
+                        day = date.fromisoformat(str(item))
+                    except ValueError:
+                        continue
+                    self._dates.setdefault(day, set()).add(str(name))
 
     def events_on(self, day: date) -> tuple[str, ...]:
         return tuple(sorted(self._dates.get(day, set())))

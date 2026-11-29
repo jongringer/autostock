@@ -110,7 +110,7 @@ def build_engine(settings: Settings, strategy, guards, repo: Repo, root: Path) -
             account_seq=settings.toss_account_seq,
             transport=transport,
         )
-        calendar = TossUsCalendar(toss_client, StaticUsCalendar(root / "config" / "market_calendar_2026.json"))
+        calendar = TossUsCalendar(toss_client, StaticUsCalendar(root / "config"))
         market_data = CompositeMarketData(TossMarketData(toss_client), yahoo)
 
         def _yahoo_crosscheck(symbol: str):
@@ -135,7 +135,7 @@ def build_engine(settings: Settings, strategy, guards, repo: Repo, root: Path) -
             clock=clock.now,
         )
     else:
-        calendar = StaticUsCalendar(root / "config" / "market_calendar_2026.json")
+        calendar = StaticUsCalendar(root / "config")
         market_data = yahoo
         if settings.normalized_mode == "paper":
             broker = PaperBroker(

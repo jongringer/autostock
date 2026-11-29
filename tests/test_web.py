@@ -549,7 +549,10 @@ def test_performance_page_and_pwa_assets_served(harness):
     parsed = urlparse(harness.base_url)
     for path, needle in (
         ("/performance", "toss자동매매"),
+        ("/performance", "달러 입금"),
+        ("/simulator.html", "ALPHA SHIELD"),
         ("/manifest.webmanifest", "\"display\": \"standalone\""),
+        ("/performance/manifest.webmanifest", "\"display\": \"standalone\""),
         ("/sw.js", "toss-board"),
         ("/icon.svg", "<svg"),
     ):
@@ -567,3 +570,51 @@ def test_performance_endpoint_allows_same_origin(harness):
     status, body = harness.request("GET", "/api/performance", token=None)
     assert status == 200
     assert body["ok"] is True
+
+
+def test_live_readonly_web_reads_external_loop_db(tmp_path):
+    from datetime import timedelta
+    from alpha_shield.reporting.performance import record_cashflow, sync_equity
+    from alpha_shield.web import performance_view
+
+    state_dir = tmp_path / "state"
+    settings = load_settings(env={"ALPHA_MODE": "live"}, root=ROOT, mode="live", data_dir=str(state_dir))
+    _s, strategy, guards = load_all(root=ROOT, mode="live", data_dir=str(state_dir))
+    now = datetime.now(tz=ET)
+    t0 = now - timedelta(minutes=10)
+    repo = Repo(Database(settings.db_path))
+    try:
+        record_cashflow(repo, at=t0, kind="DEPOSIT", amount_usd=dec("1000"), source="initial")
+        sync_equity(repo, equity_usd=dec("1000"), cash_usd=dec("1000"), now=t0, mode="live")
+        repo.save_position(
+            Position(
+                symbol="NVDA",
+                qty=dec("2"),
+                avg_price=dec("95"),
+                entry_at=now,
+                first_entry_date=now.date(),
+                tp_target_pct=dec("8"),
+            )
+        )
+        sync_equity(repo, equity_usd=dec("1004"), cash_usd=dec("810"), now=now, mode="live")
+    finally:
+        repo.close()
+
+    app = WebApp(
+        settings=settings,
+        strategy=strategy,
+        guards=guards,
+        repo_factory=lambda: Repo(Database(settings.db_path)),
+        market_data=build_market(),
+        engine_factory=lambda m: StubEngine(m),
+        token=TOKEN,
+    )
+    app.prime()
+    status = app.status()
+    assert status["account"]["source"] == "live-readonly"
+    assert status["account"]["cash_usd"] == "810.00"
+    assert status["account"]["equity_usd"] == "1004.00"
+
+    perf = performance_view(app)["performance"]
+    assert perf["equity_usd"] == "1004.00"
+    assert perf["pnl_usd"] == "4.00"
