@@ -904,14 +904,21 @@ function renderLive(){
   $("kEquity").textContent = usd(equity);
   $("kEquityS").textContent = `${won(equity)} · ${acc.source === "live" ? "실계좌" : acc.source === "paper" ? "모의매매" : "dry-run"}`;
   $("kCash").textContent = usd(cash);
-  $("kCashS").textContent = `주문 가능 ${usd(Number(s.usable ?? Math.max(0,cash-Number(s.buffer||0))))} (버퍼 차감)`;
-  $("kBuffer").textContent = usd(Number(s.buffer||0));
-  $("kEntry").textContent = usd(Number(s.entry||0));
-  $("kEntryS").textContent = `슬롯 한도 ${usd(Number(s.slot_cap_usd||s.slotCap||0))} · 물타기 ${usd(Number(s.add_usd||0))}`;
+  const S = {
+    buffer: Number(s.buffer_usd ?? s.buffer ?? 0),
+    usable: Number(s.usable_usd ?? s.usable ?? 0),
+    slotCap: Number(s.slot_cap_usd ?? s.slotCap ?? 0),
+    entry: Number(s.entry_usd ?? s.entry ?? 0),
+    add: Number(s.add_usd ?? s.add ?? 0)
+  };
+  $("kCashS").textContent = `주문 가능 ${usd(S.usable)} (버퍼 차감)`;
+  $("kBuffer").textContent = usd(S.buffer);
+  $("kEntry").textContent = usd(S.entry);
+  $("kEntryS").textContent = `슬롯 한도 ${usd(S.slotCap)} · 물타기 ${usd(S.add)}`;
   $("sizingMode").textContent = s.mode || "dynamic_proportional";
 
-  const buffer = Number(s.buffer||0), usable = Number(s.usable_usd|| Math.max(0,equity-buffer));
-  const slotCap = Number(s.slot_cap_usd||0), entry = Number(s.entry_usd||0), add = Number(s.add_usd||0);
+  const buffer = S.buffer, usable = S.usable;
+  const slotCap = S.slotCap, entry = S.entry, add = S.add;
   $("sizingFormula").innerHTML =
     `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(buffer)}</b> = 운용 가능 <b>${usd(usable)}</b><br>` +
     `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${usd(slotCap)}</b> → 1차 매수 <b>${usd(entry)}</b> + 물타기 <b>${usd(add)}</b><br>` +
@@ -966,9 +973,9 @@ function renderSlots(st){
         <span class="tag dim">${p.hold_days ?? "—"}일 보유</span></div>
       <div class="row"><span>수량 · 평단</span><b>${fmt(p.qty,4)}주 · ${usd(p.avg_price)}</b></div>
       <div class="row"><span>현재가 · 평가</span><b>${usd(p.last_price)} · ${usd(p.market_value ?? 0)}</b></div>
-      <div class="row"><span>평가손익</span><b class="${pnl>=0?'up':'down'}">${signed(p.pnl_usd,2)}$ (${pct(pnl)})</b></div>
-      <div class="row"><span>물타기</span><b>${addOn ? "완료" : `평단 ${fmt(addPct,1)}% · ${usd(Number(s.add_usd||0))}`}</b></div>
-      <div class="row"><span>익절 / 손절</span><b>${usd(Number(p.last_price)*(1+tp/100))} / ${usd(Number(p.last_price)*(1+stop/100))}</b></div>
+      <div class="row"><span>평가손익</span><b class="${pnl>=0?'up':'down'}">${pnl>=0?"+":"−"}${usd(Math.abs(Number(p.pnl_usd)))} (${pct(pnl)})</b></div>
+      <div class="row"><span>물타기</span><b>${addOn ? "완료" : `평단 ${fmt(addPct,1)}% · ${usd(Number(s.add_usd ?? s.add ?? 0))}`}</b></div>
+      <div class="row"><span>익절 / 손절</span><b>${usd(Number(p.avg_price)*(1+tp/100))} / ${usd(Number(p.avg_price)*(1+stop/100))}</b></div>
       <div class="track"><i class="${cls}" style="width:${width}%"></i></div>
       <div class="targets"><span>손절 ${pct(stop,1)}</span><span>평단</span><span>익절 ${pct(tp,1)}</span></div>
     </div>`;
