@@ -130,6 +130,9 @@ class MarketSnapshot:
     daily: dict[str, list[Bar]] = field(default_factory=dict)
     intraday: dict[str, list[Bar]] = field(default_factory=dict)
     nq_change_pct: Decimal | None = None
+    nq_price: Decimal | None = None
+    kospi_change_pct: Decimal | None = None
+    kospi_price: Decimal | None = None
     vix: Decimal | None = None
     errors: list[str] = field(default_factory=list)
     complete: bool = False
@@ -144,6 +147,9 @@ class MarketSnapshot:
             daily={key: list(value) for key, value in self.daily.items()},
             intraday={key: list(value) for key, value in self.intraday.items()},
             nq_change_pct=self.nq_change_pct,
+            nq_price=self.nq_price,
+            kospi_change_pct=self.kospi_change_pct,
+            kospi_price=self.kospi_price,
             vix=self.vix,
             errors=list(self.errors),
             complete=self.complete,
@@ -280,12 +286,40 @@ class SnapshotFeed:
             nq = self.market_data.futures_change_pct("NQ=F")
         except Exception as exc:  # noqa: BLE001
             self._note_error(f"NQ: {exc}")
+        nq_px = None
+        try:
+            nq_px = self.market_data.last_price("NQ=F")
+        except Exception:  # noqa: BLE001
+            pass
+        ks_chg = None
+        try:
+            ks_chg = self.market_data.futures_change_pct("^KS11")
+        except Exception:  # noqa: BLE001
+            pass
+        ks_px = None
+        try:
+            ks_px = self.market_data.last_price("^KS11")
+        except Exception:  # noqa: BLE001
+            pass
+        if ks_chg is None:
+            with self._lock:
+                vals = [v for v in self._snapshot.changes.values() if v is not None]
+            if vals:
+                ks_chg = pct4(sum(vals, ZERO) / Decimal(len(vals)))
         vix = None
         try:
             vix = self.market_data.last_price("^VIX")
         except Exception as exc:  # noqa: BLE001
             self._note_error(f"VIX: {exc}")
-        self._publish(lambda snap: (setattr(snap, "nq_change_pct", nq), setattr(snap, "vix", vix)))
+
+        def apply_idx(snap: MarketSnapshot) -> None:
+            snap.nq_change_pct = nq
+            snap.nq_price = nq_px
+            snap.kospi_change_pct = ks_chg
+            snap.kospi_price = ks_px
+            snap.vix = vix
+
+        self._publish(apply_idx)
 
     # -- 생명주기 ------------------------------------------------------
     def start(self) -> None:
@@ -826,8 +860,11 @@ class WebApp:
             "market": {
                 "status": market_status,
                 "nq_symbol": market_cfg.nq_symbol,
+                "nq_price": _num(snapshot.nq_price, 2),
                 "nq_change_pct": _s(nq),
                 "nq_block_pct": _s(market_cfg.nq_block_pct),
+                "kospi_price": _num(snapshot.kospi_price, 2),
+                "kospi_change_pct": _s(snapshot.kospi_change_pct),
                 "vix": _s(vix),
                 "vix_block": _s(market_cfg.vix_block),
                 "detail": "확인 불가 → 매수 차단(fail-closed)" if market_status == "unknown" else "NQ 선물·VIX 실시간 확인",
@@ -1179,6 +1216,12 @@ class WebApp:
                 "positions": [self._kr_position_view(position, snapshot, repo) for position in positions],
                 "universe": universe,
                 "universe_note": self._kr_universe_note(snapshot, strategy),
+                "index": {
+                    "symbol": "^KS11",
+                    "name": "KOSPI",
+                    "price": _num(snapshot.kospi_price, 2),
+                    "change_pct": _num(snapshot.kospi_change_pct, 2),
+                },
                 "session": self._kr_session_view(session, now) if session else {"label": "—", "is_open": False},
                 "sizing_examples": examples,
                 "session_rules": {

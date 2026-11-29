@@ -23,7 +23,9 @@ class YahooKrMarketData:
         self.suffix = suffix
 
     def _external(self, symbol: str) -> str:
-        return symbol if symbol.endswith(self.suffix) else f"{symbol}{self.suffix}"
+        if symbol.startswith("^") or "=" in symbol or symbol.endswith(self.suffix):
+            return symbol
+        return f"{symbol}{self.suffix}"
 
     def quotes(self, symbols: Sequence[str]) -> Mapping[str, Quote]:
         mapped = {self._external(symbol): symbol for symbol in symbols}
@@ -59,4 +61,4 @@ class YahooKrMarketData:
         return None if quote is None else quote.last_price
 
     def futures_change_pct(self, symbol: str) -> Decimal | None:
-        return None
+        return self.yahoo.futures_change_pct(self._external(symbol))

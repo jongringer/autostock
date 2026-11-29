@@ -2,27 +2,34 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>toss자동매매 · 9:16 미리보기</title>
+<title>toss자동매매 · 9:16 스마트폰 미리보기</title>
 <style>
-  html,body{margin:0;padding:0;background:#05070c}
-  /* 9:16 모바일 프레임 (390 x 693 = 9:16) — 실제 폰 화면 비율로 PWA 를 미리 본다 */
-  .frame-wrap{display:flex;justify-content:flex-start;align-items:flex-start;gap:0}
-  iframe{width:390px;height:844px;border:0;display:block;background:#070910}
+  html,body{margin:0;padding:0;background:#03050a;color:#c9d5ea;font-family:Pretendard,sans-serif}
+  .toolbar{
+    display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;
+    background:#080c17;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;font-weight:700;
+  }
+  .frame-wrap{display:flex;justify-content:center;align-items:flex-start;padding:18px}
+  iframe{
+    width:390px;height:844px;border:1px solid rgba(255,255,255,.16);border-radius:32px;
+    display:block;background:#04060c;box-shadow:0 24px 70px rgba(0,0,0,.75);
+  }
 </style>
 </head>
 <body>
+<div class="toolbar">📱 스마트폰 9:16 (390 × 844) 실시간 화면 테스트</div>
 <div class="frame-wrap">
-  <iframe id="frame" src="./index.html?tab=perf" title="모바일 미리보기"></iframe>
+  <iframe id="frame" src="./index.html" title="모바일 미리보기"></iframe>
 </div>
 <script>
   (function(){
     var params = new URLSearchParams(location.search);
     var pass = new URLSearchParams();
-    pass.set("tab", params.get("tab") || "perf");
     ["market", "reset"].forEach(function(key){
       if (params.get(key)) pass.set(key, params.get(key));
     });
-    document.getElementById("frame").src = "./index.html?" + pass.toString();
+    var qs = pass.toString();
+    document.getElementById("frame").src = "./index.html" + (qs ? "?" + qs : "");
   })();
 </script>
 </body>
