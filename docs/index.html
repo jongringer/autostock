@@ -464,7 +464,7 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 /* 동적 시드 — 봇(strategy/sizing.py)과 같은 공식 */
 function sizing(equity){
   const total = Math.max(0, Number(equity) || 0);
-  const buffer = Math.max(total * 0.15, 55);
+  const buffer = Math.max(r2(total * 0.15), 55);   // 버퍼도 소수 2자리로 맞춘 뒤 계산
   const usable = Math.max(0, total - buffer);
   const slot = Math.round((usable / 2) * 100 + 1e-6) / 100;   // 소수 2자리 반올림(파이썬과 동일)
   const entry = Math.round(slot * 0.5 * 100 + 1e-6) / 100;
@@ -660,7 +660,7 @@ function renderPerf(){
   const asof = (b.status && b.status.account && b.status.account.as_of)
     ? b.status.account.as_of
     : `${lastDate} 종가 기준`;
-  $("seedAsOf").textContent = `${asof} 기준 · 원금 ${won(Number(b.net_contributed_usd))}`;
+  $("seedAsOf").textContent = `${asof} · 원금 ${won(Number(b.net_contributed_usd))}`;
   $("withdrawVal").textContent = won(Number(b.withdrawals_usd || 0));
   $("withdrawNote").textContent = Number(b.withdrawals_usd||0) > 0 ? `입금 누계 ${won(Number(b.deposits_usd||0))}` : "아직 없음";
   const sc = sizing(equity);
