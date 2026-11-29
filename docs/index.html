@@ -911,10 +911,10 @@ function renderLive(){
     entry: Number(s.entry_usd ?? s.entry ?? 0),
     add: Number(s.add_usd ?? s.add ?? 0)
   };
-  $("kCashS").textContent = `주문 가능 ${usd(S.usable)} (버퍼 차감)`;
+  $("kCashS").textContent = `주문 가능 ${usd(Math.max(0, cash - S.buffer))} · 버퍼 차감`;
   $("kBuffer").textContent = usd(S.buffer);
   $("kEntry").textContent = usd(S.entry);
-  $("kEntryS").textContent = `슬롯 한도 ${usd(S.slotCap)} · 물타기 ${usd(S.add)}`;
+  $("kEntryS").textContent = `슬롯 ${usd(S.slotCap)} · 물타기 ${usd(S.add)}`;
   $("sizingMode").textContent = s.mode || "dynamic_proportional";
 
   const buffer = S.buffer, usable = S.usable;
@@ -923,7 +923,7 @@ function renderLive(){
     `총자산 <b>${usd(equity)}</b> − 안전 버퍼 <b>${usd(buffer)}</b> = 운용 가능 <b>${usd(usable)}</b><br>` +
     `운용 가능 ÷ 2슬롯 = 슬롯 한도 <b>${usd(slotCap)}</b> → 1차 매수 <b>${usd(entry)}</b> + 물타기 <b>${usd(add)}</b><br>` +
     `입금이 들어오면 다음 사이클부터 이 값이 자동으로 커집니다(설정 수정 불필요).`;
-  $("calcInput").value = document.activeElement === $("calcInput") ? $("calcInput").value : String(Math.round(equity));
+  $("calcInput").value = document.activeElement === $("calcInput") ? $("calcInput").value : (Math.round(equity*100)/100).toString();
   updateCalc();
 
   renderSlots(st);
