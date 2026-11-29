@@ -128,6 +128,7 @@ PAGE = r"""<!doctype html>
     display:inline-flex;gap:4px;padding:4px;
     border:1px solid var(--line2);background:rgba(11,16,28,.92);border-radius:16px;
   }
+  [hidden]{display:none !important}
   .mkt{
     font:inherit;font-weight:800;font-size:14px;padding:8px 16px;border-radius:12px;
     border:0;background:transparent;color:var(--muted);cursor:pointer;min-height:38px;
@@ -328,7 +329,8 @@ PAGE = r"""<!doctype html>
     .modal-grid{grid-template-columns:1fr;gap:10px}
     .cockpit-dock{flex-direction:column;align-items:stretch}
     .marketbar{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
-    .mkt{text-align:center;padding:8px 4px;font-size:13px}
+    [hidden]{display:none !important}
+  .mkt{text-align:center;padding:8px 4px;font-size:13px}
     .depositrow{width:100%;display:grid;grid-template-columns:1fr 1fr}
     .pay{justify-content:center;font-size:13px;padding:9px 8px;white-space:nowrap}
     .symgrid{grid-template-columns:1fr}
