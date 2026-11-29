@@ -466,9 +466,9 @@ function sizing(equity){
   const total = Math.max(0, Number(equity) || 0);
   const buffer = Math.max(total * 0.15, 55);
   const usable = Math.max(0, total - buffer);
-  const slot = Math.round((usable / 2) * 100) / 100;
-  const entry = Math.round(slot * 0.5 * 100) / 100;
-  const add = Math.round(slot * 0.5 * 100) / 100;
+  const slot = Math.round((usable / 2) * 100 + 1e-6) / 100;   // 소수 2자리 반올림(파이썬과 동일)
+  const entry = Math.round(slot * 0.5 * 100 + 1e-6) / 100;
+  const add = Math.round(slot * 0.5 * 100 + 1e-6) / 100;
   return {buffer: r2(buffer), usable: r2(usable), slotCap: slot, entry, add};
 }
 const r2 = (v) => Math.round(v*100)/100;
@@ -655,8 +655,11 @@ function renderPerf(){
   const equity = Number(b.equity_usd);
   const s = b.sizing || sizing(equity);
   $("seedVal").textContent = won(equity);
-  const asof = (b.status && b.status.account && b.status.account.as_of) ? b.status.account.as_of :
-               (b.generated_at ? new Date(b.generated_at).toLocaleString("ko-KR",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}) : "—");
+  const cur = b.curve || [];
+  const lastDate = cur.length ? cur[cur.length-1].date.slice(5).replace("-", "/") : "—";
+  const asof = (b.status && b.status.account && b.status.account.as_of)
+    ? b.status.account.as_of
+    : `${lastDate} 종가 기준`;
   $("seedAsOf").textContent = `${asof} 기준 · 원금 ${won(Number(b.net_contributed_usd))}`;
   $("withdrawVal").textContent = won(Number(b.withdrawals_usd || 0));
   $("withdrawNote").textContent = Number(b.withdrawals_usd||0) > 0 ? `입금 누계 ${won(Number(b.deposits_usd||0))}` : "아직 없음";
@@ -679,8 +682,8 @@ function rangeLabel(){
   if (state.period.startsWith("from:")) return state.period.slice(5) + " ~";
   const cur = b.curve || [];
   if (!cur.length) return "—";
-  const a = cur[0].date.slice(2).replace("-", "."), z = cur[cur.length-1].date.slice(2).replace("-",".");
-  return `${a} ~ ${z}`;
+  const fmtD = (iso) => iso.slice(2).replace(/-/g, ".");
+  return `${fmtD(cur[0].date)} ~ ${fmtD(cur[cur.length-1].date)}`;
 }
 function renderBuckets(b){
   const defs = [
