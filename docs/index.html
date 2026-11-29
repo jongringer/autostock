@@ -831,14 +831,22 @@ function drawChart(){
   ctx.strokeStyle = "#ff5d73"; ctx.lineWidth = 2.4; ctx.lineJoin="round"; ctx.lineCap="round";
   ctx.shadowColor = "rgba(255,59,85,.35)"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
 
-  // x축 라벨 (6개)
+  // x축 라벨 — 서로 겹치면 건너뛰고 마지막 날짜를 우선한다
   ctx.fillStyle="#6d7688"; ctx.font="600 11.5px Pretendard, sans-serif"; ctx.textAlign="center";
   const step = Math.max(1, Math.ceil(data.length/6));
+  const keep = [];
   data.forEach((d,i)=>{
-    if (i % step === 0 || i === data.length-1){
-      const [y,m,dd] = d.date.split("-");
-      ctx.fillText(`${Number(m)}/${Number(dd)}`, xOf(i), h-padB+20);
+    if (!(i % step === 0 || i === data.length-1)) return;
+    const x = clamp(xOf(i), 20, w-padR-10);
+    if (keep.length && x - keep[keep.length-1].x < 36){
+      if (i === data.length-1) keep[keep.length-1] = {i, x};
+      return;
     }
+    keep.push({i, x});
+  });
+  keep.forEach(({i,x})=>{
+    const [,m,dd] = data[i].date.split("-");
+    ctx.fillText(`${Number(m)}/${Number(dd)}`, x, h-padB+20);
   });
 
   // 일별 손익 미니 바
