@@ -14,9 +14,11 @@
 <body>
 <div class="frame"><iframe id="f" src="./index.html" title="toss자동매매 9:16"></iframe></div>
 <script>
-  const tab = new URLSearchParams(location.search).get("tab");
-  const target = tab ? "./index.html?v=2&tab=" + encodeURIComponent(tab) : "./index.html?v=2";
-  document.getElementById("f").src = target;
+  const q = new URLSearchParams(location.search);
+  const tab = q.get("tab"), scroll = Number(q.get("scroll") || 0);
+  const f = document.getElementById("f");
+  f.src = "./index.html?v=3" + (tab ? "&tab=" + encodeURIComponent(tab) : "");
+  f.addEventListener("load", () => { try { f.contentWindow.scrollTo(0, scroll); } catch (e) {} });
 </script>
 </body>
 </html>
