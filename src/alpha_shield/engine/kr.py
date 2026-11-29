@@ -49,6 +49,7 @@ from ..strategy.signals import SignalBook
 from ..strategy.slots import free_slots
 from ..reporting.performance import ensure_initial_deposit, sync_equity
 from .alerts import Alerter, DecisionLog
+from .loop import DEFAULT_FAST_INTERVAL_SECONDS, resolve_loop_interval
 from .manual_sync import (
     apply_manual_adjustments,
     describe_mismatches,
@@ -184,18 +185,39 @@ class KrEngine:
         report = replace(report, blocked=tuple(dict.fromkeys(blocked)))
         return report
 
-    def run_forever(self, interval_seconds: int = 300, max_cycles: int | None = None) -> None:
+    def run_forever(
+        self,
+        interval_seconds: int = 300,
+        max_cycles: int | None = None,
+        fast_interval_seconds: int = DEFAULT_FAST_INTERVAL_SECONDS,
+    ) -> None:
         completed = 0
+        fast_active = False
         while max_cycles is None or completed < max_cycles:
+            report: CycleReport | None = None
             try:
-                self.run_cycle()
+                report = self.run_cycle()
             except Exception as exc:  # noqa: BLE001 - 한 사이클 실패가 봇을 죽이지 않게
                 LOG.exception("국내 사이클 실패: %s", exc)
                 self.alerter.notify("error", "국내 사이클 예외", error=str(exc))
             completed += 1
             if max_cycles is not None and completed >= max_cycles:
                 break
-            self._sleep(interval_seconds)
+            sleep_seconds = resolve_loop_interval(
+                self,
+                interval_seconds,
+                fast_interval_seconds,
+                skipped=report.skipped if report is not None else None,
+            )
+            now_fast = sleep_seconds < interval_seconds
+            if now_fast != fast_active:
+                fast_active = now_fast
+                LOG.info(
+                    "국내 감시 주기 전환: %s (%ss)",
+                    "초고속 방어(보유 중)" if fast_active else "일반 스캔",
+                    sleep_seconds,
+                )
+            self._sleep(sleep_seconds)
 
     # ------------------------------------------------------------- 성과·안전
     def _track_performance(self, equity: Decimal, cash: Decimal, today: date, now: datetime) -> None:

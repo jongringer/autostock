@@ -83,6 +83,40 @@ PURPOSE_BY_REASON = {
 STOP_FAMILY = ("stop_loss", "eod_preemptive_stop")
 MIN_QTY = Decimal("0.000001")
 KV_PREMARKET_QUEUE = "premarket_sell_queue"
+DEFAULT_FAST_INTERVAL_SECONDS = 15
+
+
+def resolve_loop_interval(
+    engine: object,
+    interval_seconds: int,
+    fast_interval_seconds: int = DEFAULT_FAST_INTERVAL_SECONDS,
+    *,
+    skipped: str | None = None,
+) -> int:
+    """보유 포지션이 있고 장이 열려 있으면 초고속 방어 주기(15초)를 반환한다."""
+    if fast_interval_seconds <= 0 or fast_interval_seconds >= interval_seconds:
+        return interval_seconds
+    if skipped:
+        return interval_seconds
+    repo = getattr(engine, "repo", None)
+    if repo is None or not hasattr(repo, "positions"):
+        return interval_seconds
+    try:
+        has_positions = bool(repo.positions())
+    except Exception:  # noqa: BLE001
+        return interval_seconds
+    if not has_positions:
+        return interval_seconds
+    if skipped is None:
+        session_guard = getattr(engine, "session_guard", None)
+        clock = getattr(engine, "clock", None)
+        if session_guard is not None and clock is not None:
+            try:
+                if not session_guard.evaluate(clock.now()).is_open:
+                    return interval_seconds
+            except Exception:  # noqa: BLE001
+                pass
+    return min(interval_seconds, fast_interval_seconds)
 KV_CRASH_GUARD = "crash_guard"
 
 
@@ -175,12 +209,24 @@ class Engine:
         # 기동 시에는 같은 날짜에 이미 대조했더라도 다시 본다 (재시작 후 잔고가 달라졌을 수 있음)
         self._reconcile(account, today, now, force=True)
 
-    def run_forever(self, interval_seconds: int = 300, max_cycles: int | None = None) -> None:
+    def run_forever(
+        self,
+        interval_seconds: int = 300,
+        max_cycles: int | None = None,
+        fast_interval_seconds: int = DEFAULT_FAST_INTERVAL_SECONDS,
+    ) -> None:
         completed = 0
-        LOG.info("엔진 시작 (mode=%s, interval=%ss)", self.mode, interval_seconds)
+        LOG.info(
+            "엔진 시작 (mode=%s, interval=%ss, fast_interval=%ss)",
+            self.mode,
+            interval_seconds,
+            fast_interval_seconds,
+        )
+        fast_active = False
         while max_cycles is None or completed < max_cycles:
+            report: CycleReport | None = None
             try:
-                self.run_cycle()
+                report = self.run_cycle()
             except LiveOrdersDisabled:
                 raise
             except Exception as exc:  # noqa: BLE001 - 한 사이클 실패가 봇을 죽이지 않게
@@ -189,7 +235,21 @@ class Engine:
             completed += 1
             if max_cycles is not None and completed >= max_cycles:
                 break
-            self._sleep(interval_seconds)
+            sleep_seconds = resolve_loop_interval(
+                self,
+                interval_seconds,
+                fast_interval_seconds,
+                skipped=report.skipped if report is not None else None,
+            )
+            now_fast = sleep_seconds < interval_seconds
+            if now_fast != fast_active:
+                fast_active = now_fast
+                LOG.info(
+                    "감시 주기 전환: %s (%ss)",
+                    "초고속 방어(보유 중)" if fast_active else "일반 스캔",
+                    sleep_seconds,
+                )
+            self._sleep(sleep_seconds)
 
     # ================================================================== 사이클
     def run_cycle(self) -> CycleReport:

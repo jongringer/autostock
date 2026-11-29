@@ -415,5 +415,52 @@ class EngineMarketClosedTests(unittest.TestCase):
         self.assertEqual(report.buys, ())
 
 
+class EngineFastLoopTests(unittest.TestCase):
+    def test_empty_positions_sleeps_normal_interval(self):
+        h = Harness()
+        try:
+            sleeps = []
+            h.engine._sleep = sleeps.append
+            # 매수 후보가 없도록 모든 종목 시세를 높게 설정
+            for sym in h.engine.strategy.universe.symbols:
+                h.md.set_quote(sym, 200, at=h.clock.now() - timedelta(seconds=10))
+            h.engine.run_forever(interval_seconds=300, max_cycles=2, fast_interval_seconds=15)
+            self.assertEqual(sleeps, [300])
+        finally:
+            h.close()
+
+    def test_open_position_sleeps_fast_interval_when_market_open(self):
+        h = Harness()
+        try:
+            sleeps = []
+            h.engine._sleep = sleeps.append
+            h.engine.run_forever(interval_seconds=300, max_cycles=2, fast_interval_seconds=15)
+            # 1사이클에서 NVDA 매수가 체결되어 2사이클 대기 시 15초 초고속 방어 모드로 전환
+            self.assertTrue(h.repo.positions())
+            self.assertEqual(sleeps, [15])
+        finally:
+            h.close()
+
+    def test_open_position_sleeps_normal_interval_when_market_closed(self):
+        h = Harness(now=et(2026, 11, 26, 11, 0))  # 휴장일
+        try:
+            sleeps = []
+            h.engine._sleep = sleeps.append
+            h.repo.save_position(
+                Position(
+                    symbol="NVDA",
+                    qty=d("1"),
+                    avg_price=d("100"),
+                    entry_at=h.clock.now() - timedelta(days=1),
+                    first_entry_date=date(2026, 11, 25),
+                    tp_target_pct=d("8"),
+                )
+            )
+            h.engine.run_forever(interval_seconds=300, max_cycles=2, fast_interval_seconds=15)
+            self.assertEqual(sleeps, [300])
+        finally:
+            h.close()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -32,6 +32,7 @@ from .broker.paper import PaperBroker, PaperKrBroker, RepoPaperStore
 from .calendar import KrSessionGuard, SessionGuard, StaticKrCalendar, StaticUsCalendar
 from .clock import ET, et_date, now_et, to_kst
 from .config import ConfigError, GuardsConfig, KrStrategyConfig, Settings, StrategyConfig
+from .engine.loop import DEFAULT_FAST_INTERVAL_SECONDS, resolve_loop_interval
 from .indicators import atr_pct, live_closes, robust_intraday_high, sma, volume_metrics, wilder_rsi
 from .guards.account import AccountRegulationGuard
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
@@ -353,12 +354,15 @@ class RunnerState:
     last_cycle_at: datetime | None = None
     last_error: str | None = None
     last_summary: Mapping[str, Any] = field(default_factory=dict)
+    active_interval_seconds: int | None = None
 
-    def as_dict(self, interval: int) -> dict[str, Any]:
+    def as_dict(self, interval: int, fast_interval: int = DEFAULT_FAST_INTERVAL_SECONDS) -> dict[str, Any]:
         return {
             "state": self.state,
             "mode": self.mode,
             "interval_seconds": interval,
+            "fast_interval_seconds": fast_interval,
+            "active_interval_seconds": self.active_interval_seconds or interval,
             "cycles": self.cycles,
             "started_at": _kst(self.started_at),
             "stopped_at": _kst(self.stopped_at),
@@ -376,10 +380,12 @@ class Runner:
         engine_factory: Callable[[str], Any],
         *,
         interval: int = 300,
+        fast_interval: int = DEFAULT_FAST_INTERVAL_SECONDS,
         clock=now_et,
     ) -> None:
         self.engine_factory = engine_factory
         self.interval = max(5, int(interval))
+        self.fast_interval = max(5, int(fast_interval))
         self.clock = clock
         self.state = RunnerState()
         self._engines: dict[str, Any] = {}
@@ -429,9 +435,11 @@ class Runner:
             self._thread.start()
 
     def _loop(self, engine, mode: str) -> None:
+        fast_active = False
         while not self._stop.is_set():
+            summary: Mapping[str, Any] | None = None
             try:
-                self.run_cycle(mode)
+                summary = self.run_cycle(mode)
             except LiveOrdersDisabled as exc:
                 self.state.last_error = f"실주문 잠금: {exc}"
                 break
@@ -440,7 +448,23 @@ class Runner:
                 self.state.last_error = str(exc)
                 self.state.cycles += 1
                 self.state.last_cycle_at = self.clock()
-            if self._stop.wait(self.interval):
+            skipped = summary.get("skipped") if isinstance(summary, Mapping) else None
+            wait_seconds = resolve_loop_interval(
+                engine,
+                self.interval,
+                self.fast_interval,
+                skipped=skipped,
+            )
+            self.state.active_interval_seconds = wait_seconds
+            now_fast = wait_seconds < self.interval
+            if now_fast != fast_active:
+                fast_active = now_fast
+                LOG.info(
+                    "웹 루프 감시 주기 전환: %s (%ss)",
+                    "초고속 방어(보유 중)" if fast_active else "일반 스캔",
+                    wait_seconds,
+                )
+            if self._stop.wait(wait_seconds):
                 break
         with self._lock:
             self.state.state = "stopped"

@@ -309,3 +309,25 @@ def test_kr_daily_risk_and_kospi_market_crash_guard(tmp_path):
         assert "market:kospi-crash" in report2.blocked
     finally:
         h2.close()
+
+
+def test_kr_fast_defense_interval(tmp_path):
+    h = KrHarness(tmp_path / "empty")
+    try:
+        sleeps = []
+        h.engine._sleep = sleeps.append
+        h.engine.run_forever(interval_seconds=300, max_cycles=2, fast_interval_seconds=15)
+        assert sleeps == [300]
+    finally:
+        h.close()
+
+    h2 = KrHarness(tmp_path / "holding")
+    try:
+        sleeps2 = []
+        h2.engine._sleep = sleeps2.append
+        h2.dip(SAMSUNG, "71000")
+        h2.engine.run_forever(interval_seconds=300, max_cycles=2, fast_interval_seconds=15)
+        assert h2.repo.positions()
+        assert sleeps2 == [15]
+    finally:
+        h2.close()

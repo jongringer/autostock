@@ -622,3 +622,29 @@ def test_live_readonly_web_reads_external_loop_db(tmp_path):
     perf = performance_view(app)["performance"]
     assert perf["equity_usd"] == "1004.00"
     assert perf["pnl_usd"] == "4.00"
+
+
+def test_runner_fast_defense_interval(tmp_path):
+    from alpha_shield.engine.loop import resolve_loop_interval
+    from alpha_shield.web import Runner
+
+    class DummyRepo:
+        def __init__(self, positions):
+            self._positions = positions
+
+        def positions(self):
+            return list(self._positions)
+
+    class DummyEngine:
+        def __init__(self, positions):
+            self.repo = DummyRepo(positions)
+
+    empty_engine = DummyEngine([])
+    holding_engine = DummyEngine([object()])
+    assert resolve_loop_interval(empty_engine, 300, 15, skipped=None) == 300
+    assert resolve_loop_interval(holding_engine, 300, 15, skipped=None) == 15
+    assert resolve_loop_interval(holding_engine, 300, 15, skipped="after-hours") == 300
+
+    runner = Runner(lambda m: StubEngine(m), interval=300, fast_interval=15)
+    assert runner.state.as_dict(runner.interval, runner.fast_interval)["fast_interval_seconds"] == 15
+    assert runner.state.as_dict(runner.interval, runner.fast_interval)["active_interval_seconds"] == 300
