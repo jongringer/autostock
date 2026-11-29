@@ -26,7 +26,7 @@ from ..calendar import KrSessionEvaluation, KrSessionGuard, MarketCalendar, Stat
 from ..clock import Clock, KST, kst_date, now_kst, to_kst
 from ..config import GuardsConfig, KrStrategyConfig
 from ..guards.data import DataGuard
-from ..indicators import atr_pct, robust_intraday_high, sma, wilder_rsi
+from ..indicators import atr_pct, robust_intraday_high, sma, volume_metrics, wilder_rsi
 from ..models import (
     ORDER_STATUS_PENDING,
     AccountState,
@@ -508,10 +508,12 @@ class KrEngine:
             self.signals.publish(symbol, now, self.strategy.entry.signal_ttl_seconds, evaluation.score, evaluation.threshold_pct)
             candidates.append((symbol, quote.last_price, evaluation))
 
-        self.signals.housekeeping(now, rsi_map)
+        breakout_syms = {symbol for symbol, _price, ev in candidates if ev.entry_mode == "breakout"}
+        self.signals.housekeeping(now, rsi_map, breakout_symbols=breakout_syms)
         valid = {record.symbol for record in self.signals.valid(now)}
         candidates = [item for item in candidates if item[0] in valid]
         candidates.sort(key=lambda item: (item[2].score, item[0]), reverse=True)
+        mode_by_symbol = {symbol: ev.entry_mode for symbol, _price, ev in candidates}
 
         ranked = [(symbol, price) for symbol, price, _evaluation in candidates]
         entry_plan = allocate_entries(
@@ -530,7 +532,7 @@ class KrEngine:
                 side="BUY",
                 client_order_id=self._order_id(allocation.symbol, "b", today, now),
                 qty=Decimal(allocation.qty),
-                reason="entry",
+                reason="breakout" if mode_by_symbol.get(allocation.symbol) == "breakout" else "entry",
                 ref_price=allocation.price,
                 currency="KRW",
             )
@@ -568,6 +570,7 @@ class KrEngine:
         hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter) if intraday else None
         if hod is None or hod < quote.last_price:
             hod = quote.last_price
+        rvol, surge_pct = volume_metrics(bars, intraday, quote.last_price)
         return SymbolInputs(
             symbol=symbol,
             last_price=quote.last_price,
@@ -576,6 +579,8 @@ class KrEngine:
             atr_pct=atr_pct(bars, self.strategy.entry.atr_period) if bars else None,
             sma200=sma(closes, self.strategy.entry.sma_period) if closes else None,
             quote_time=quote.timestamp,
+            rvol=rvol,
+            surge_pct=surge_pct,
         )
 
     # ------------------------------------------------------------------ 원장

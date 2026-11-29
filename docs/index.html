@@ -1339,13 +1339,14 @@ function renderUniverse(id, st, market){
     const ready = u.status === "ready";
     const price = u.last_price == null ? "—" : (isKr ? krw(u.last_price) : usd(u.last_price));
     const dd = u.drawdown_pct == null ? "—" : pct(Number(u.drawdown_pct));
+    const rvolTxt = u.rvol != null ? ` · 거래량 <b>${u.rvol}x</b>` : "";
     const name = u.name || symbolName(u.symbol, isKr ? "KR" : "US");
     return `<div class="ucard ${ready?'ready':''}">
       <div class="top"><span class="s">${u.symbol}</span>
         <span class="ch ${ch==null?'':(ch>=0?'up':'down')}">${ch==null?"":pct(ch)}</span></div>
       <div class="nm">${name}</div>
       <div class="px">${price}</div>
-      <div class="st">낙폭 ${dd} · RSI <b>${u.rsi2 ?? "—"}</b></div>
+      <div class="st">낙폭 ${dd} · RSI <b>${u.rsi2 ?? "—"}</b>${rvolTxt}</div>
       <div class="st" style="color:${ready?'#8fe9c9':u.status==='dip-ok'?'#ffd27a':'var(--muted)'}">${u.status_label || "시작 전"}</div>
     </div>`;
   }).join("");

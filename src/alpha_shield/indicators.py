@@ -146,3 +146,53 @@ def bollinger_band_width(closes: Sequence[Decimal], period: int = 20) -> Decimal
 
 def decimal_series(values: Sequence[object]) -> list[Decimal]:
     return [dec(value) for value in values]
+
+
+def volume_metrics(
+    daily: Sequence[Bar],
+    intraday: Sequence[Bar],
+    last_price: Decimal,
+    *,
+    period: int = 20,
+    bucket_bars: int = 5,
+    lookback_bars: int = 60,
+) -> tuple[Decimal | None, Decimal | None]:
+    """(상대거래량 배수 RVOL, 최근 구간 등락률 %) 산출.
+
+    - 장중 1분봉 거래량이 충분하면 최근 `bucket_bars`(5분) 평균 거래량을 직전 `lookback_bars`(60분,
+      상위 10% 개장 스파이크 제외) 평균 거래량과 비교한다.
+    - 분봉 거래량이 없거나 부족하면 최근 일봉 거래량을 직전 `period`(20일) 평균 거래량과 비교한다.
+    - 거래량이 0(미제공)이면 `(None, surge_pct)` 를 돌려주어 기존 가격·RSI 규칙만 동작하게 한다.
+    """
+    intraday_rvol: Decimal | None = None
+    intraday_surge: Decimal | None = None
+
+    if intraday and bucket_bars > 0:
+        recent = intraday[-bucket_bars:]
+        if recent[0].open > ZERO and last_price > ZERO:
+            intraday_surge = pct4((last_price - recent[0].open) / recent[0].open * Decimal(100))
+        prior = intraday[-(bucket_bars + lookback_bars) : -bucket_bars]
+        prior_vols = sorted(bar.volume for bar in prior if bar.volume > ZERO)
+        recent_vol = sum((bar.volume for bar in recent), ZERO) / Decimal(len(recent))
+        if len(prior_vols) >= 10 and recent_vol > ZERO:
+            trim_count = max(1, int(len(prior_vols) * 0.9))
+            trimmed = prior_vols[:trim_count]
+            base_vol = sum(trimmed, ZERO) / Decimal(len(trimmed))
+            if base_vol > ZERO:
+                intraday_rvol = pct4(recent_vol / base_vol)
+
+    daily_rvol: Decimal | None = None
+    daily_surge: Decimal | None = None
+    if len(daily) >= 2 and daily[-2].close > ZERO and last_price > ZERO:
+        daily_surge = pct4((last_price - daily[-2].close) / daily[-2].close * Decimal(100))
+    if intraday_rvol is None and len(daily) >= 6:
+        prior_daily = [bar.volume for bar in daily[-(period + 1) : -1] if bar.volume > ZERO]
+        latest_vol = daily[-1].volume
+        if len(prior_daily) >= 5 and latest_vol > ZERO:
+            avg_daily = sum(prior_daily, ZERO) / Decimal(len(prior_daily))
+            if avg_daily > ZERO:
+                daily_rvol = pct4(latest_vol / avg_daily)
+
+    rvol = intraday_rvol if intraday_rvol is not None else daily_rvol
+    surge = intraday_surge if intraday_surge is not None else daily_surge
+    return rvol, surge

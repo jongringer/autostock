@@ -30,6 +30,8 @@ class SymbolInputs:
     atr_pct: Decimal | None
     sma200: Decimal | None
     quote_time: datetime | None = None
+    rvol: Decimal | None = None
+    surge_pct: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,9 @@ class EntryEvaluation:
     score: Decimal
     used_fallback: bool = False
     crash_pct: Decimal | None = None
+    entry_mode: str = "pullback"
+    rvol: Decimal | None = None
+    surge_pct: Decimal | None = None
 
     @property
     def abnormal_crash(self) -> bool:
@@ -59,6 +64,9 @@ class EntryEvaluation:
             "score": str(self.score),
             "used_fallback": self.used_fallback,
             "crash_pct": None if self.crash_pct is None else str(self.crash_pct),
+            "entry_mode": self.entry_mode,
+            "rvol": None if self.rvol is None else str(self.rvol),
+            "surge_pct": None if self.surge_pct is None else str(self.surge_pct),
         }
 
 
@@ -122,17 +130,18 @@ def evaluate_entry(
     *,
     extra_drawdown_pct: Decimal = ZERO,
 ) -> EntryEvaluation:
-    """신규 진입(Hark 1) 판정.
+    """신규 진입(Hark 1 눌림목 + 거래량 보강 / 거래량 상승 돌파) 판정.
 
-    조건: 장중 고점 대비 -0.52xATR(20)% 이상 눌림 + RSI(2) <= 15 + 주가 >= SMA200 x 0.95
-    차단: RSI(2) >= 70 추격, -3.0xATR(20)% 초과 급락, 데이터 결측(fail-closed)
-    점수: 알파 가중치 x min(|낙폭| / |진입 임계|, 2.5)
+    1) 공통 안전: 가격/지표 유효, 주가 >= SMA200 x 0.95, -3.0xATR 비정상 급락 차단
+    2) 상승 거래량 돌파(`breakout`): RVOL >= 2.5x + 최근 양봉 급등(>= +0.8%) + 장중 고점 밀착(<= 0.35%) + RSI(2) <= 88
+    3) 눌림목(`pullback`): 장중 고점 대비 -0.52xATR% 이상 눌림 + RSI(2) <= 15
+       - 대량음봉 투매(RVOL >= 4.5x & 음봉) 차단(`volume-dump-block`)
+       - 거래량 실린 양봉 지지(RVOL >= 1.8x & 양봉) 시 슬롯 점수 가산(`x 1.25`)
     """
     threshold, used_fallback = entry_threshold_pct(inputs, entry, extra_drawdown_pct)
     drawdown = drawdown_from_high(inputs.last_price, inputs.hod)
-    score = slot_score(
-        universe.alpha(inputs.symbol), drawdown, threshold, entry.score_cap_multiple
-    )
+    alpha = universe.alpha(inputs.symbol)
+    score = slot_score(alpha, drawdown, threshold, entry.score_cap_multiple)
     crash_limit = crash_threshold_pct(inputs, entry)
 
     failures: list[str] = []
@@ -149,12 +158,58 @@ def evaluate_entry(
         failures.append("abnormal-crash")
     if inputs.sma200 is not None and inputs.last_price < inputs.sma200 * entry.sma_floor_ratio:
         failures.append("below-sma-floor")
+
+    # (A) 상승 거래량 돌파 트랙 — 공통 안전 통과 + 거래량 폭증 양봉 신고가권 돌파
+    if (
+        not failures
+        and entry.breakout_enabled
+        and inputs.rvol is not None
+        and inputs.rvol >= entry.breakout_volume_multiple
+        and inputs.surge_pct is not None
+        and inputs.surge_pct >= entry.breakout_min_surge_pct + extra_drawdown_pct
+        and abs(drawdown) <= entry.breakout_near_hod_pct
+        and inputs.rsi2 is not None
+        and inputs.rsi2 <= entry.breakout_rsi_max
+    ):
+        b_score = slot_score(alpha, inputs.rvol, entry.breakout_volume_multiple, entry.score_cap_multiple)
+        return EntryEvaluation(
+            symbol=inputs.symbol,
+            allowed=True,
+            reason="breakout",
+            reasons=(),
+            drawdown_pct=drawdown,
+            threshold_pct=threshold,
+            score=b_score,
+            used_fallback=used_fallback,
+            crash_pct=crash_limit,
+            entry_mode="breakout",
+            rvol=inputs.rvol,
+            surge_pct=inputs.surge_pct,
+        )
+
+    # (B) 과매도 눌림목 트랙 + 거래량 지지 가점 / 대량음봉 투매 차단
     if inputs.rsi2 is not None and inputs.rsi2 >= entry.chase_rsi_block:
         failures.append("chase-block")
     if inputs.hod is not None and abs(drawdown) < threshold:
         failures.append("no-dip")
     if inputs.rsi2 is not None and inputs.rsi2 > entry.rsi_max:
         failures.append("rsi-too-high")
+    if (
+        inputs.rvol is not None
+        and inputs.rvol >= entry.volume_dump_block_multiple
+        and (inputs.surge_pct is None or inputs.surge_pct < ZERO)
+    ):
+        failures.append("volume-dump-block")
+
+    if (
+        not failures
+        and inputs.rvol is not None
+        and inputs.rvol >= entry.volume_spike_multiple
+        and inputs.surge_pct is not None
+        and inputs.surge_pct >= ZERO
+    ):
+        score = pct4(score * entry.volume_score_boost)
+
     return EntryEvaluation(
         symbol=inputs.symbol,
         allowed=not failures,
@@ -165,6 +220,9 @@ def evaluate_entry(
         score=score,
         used_fallback=used_fallback,
         crash_pct=crash_limit,
+        entry_mode="pullback",
+        rvol=inputs.rvol,
+        surge_pct=inputs.surge_pct,
     )
 
 

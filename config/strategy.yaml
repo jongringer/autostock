@@ -60,6 +60,15 @@ entry:
   signal_ttl_seconds: 900        # BUY 신호 15분 만료
   signal_redelivery_rsi_max: 25  # 재전달 전 최신 RSI(2) > 25 이면 폐기 (미확인 시 fail-closed)
   hod_outlier_filter: true       # 1분봉 이상 체결 필터로 장중 고점 산출
+  # 거래량 타점 보강 (눌림목 지지 가점 · 악재성 대량음봉 차단 · 상승 거래량 돌파)
+  volume_spike_multiple: 1.8     # 눌림목에서 RVOL >= 1.8x & 양봉 지지 시 슬롯 점수 가산
+  volume_score_boost: 1.25       # 양봉 지지 가산 배율 (+25%)
+  volume_dump_block_multiple: 4.5 # RVOL >= 4.5x 대량음봉 급락은 돌발 악재로 매수 차단
+  breakout_enabled: true         # 상승 거래량 폭등 돌파 타점 허용
+  breakout_volume_multiple: 2.5  # 평소 대비 거래량 2.5배 이상 폭증 시 돌파 후보
+  breakout_min_surge_pct: 0.8    # 최근 5분(또는 전일 대비) 최소 +0.8% 이상 양봉 상승
+  breakout_near_hod_pct: 0.35    # 장중 고점(HOD) 대비 0.35% 이내 밀착 돌파 (위꼬리 차단)
+  breakout_rsi_max: 88           # 극단적 단기 과열(RSI2 > 88) 추격 차단
 
 add:
   trigger_pct: 1.5               # 평단 대비 최소 -1.5% 추가 하락

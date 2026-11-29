@@ -367,6 +367,14 @@ class EntryConfig:
     signal_ttl_seconds: int
     signal_redelivery_rsi_max: dec
     hod_outlier_filter: bool
+    volume_spike_multiple: dec = dec("1.8")
+    volume_score_boost: dec = dec("1.25")
+    volume_dump_block_multiple: dec = dec("4.5")
+    breakout_enabled: bool = True
+    breakout_volume_multiple: dec = dec("2.5")
+    breakout_min_surge_pct: dec = dec("0.8")
+    breakout_near_hod_pct: dec = dec("0.35")
+    breakout_rsi_max: dec = dec("88")
 
     def fallback_threshold_pct(self, symbol: str) -> dec:
         return self.atr_fallback_pct.get(symbol, self.fallback_default_pct)
@@ -619,6 +627,14 @@ def _parse_entry(raw: Mapping[str, Any], where: str) -> EntryConfig:
         signal_ttl_seconds=int(_require(entry_raw, "signal_ttl_seconds", f"{where}:entry")),
         signal_redelivery_rsi_max=_num(entry_raw, "signal_redelivery_rsi_max", f"{where}:entry"),
         hod_outlier_filter=_bool(entry_raw, "hod_outlier_filter", True),
+        volume_spike_multiple=dec(entry_raw.get("volume_spike_multiple", "1.8")),
+        volume_score_boost=dec(entry_raw.get("volume_score_boost", "1.25")),
+        volume_dump_block_multiple=dec(entry_raw.get("volume_dump_block_multiple", "4.5")),
+        breakout_enabled=_bool(entry_raw, "breakout_enabled", True),
+        breakout_volume_multiple=dec(entry_raw.get("breakout_volume_multiple", "2.5")),
+        breakout_min_surge_pct=dec(entry_raw.get("breakout_min_surge_pct", "0.8")),
+        breakout_near_hod_pct=dec(entry_raw.get("breakout_near_hod_pct", "0.35")),
+        breakout_rsi_max=dec(entry_raw.get("breakout_rsi_max", "88")),
     )
     if entry.rsi_max >= entry.chase_rsi_block:
         raise ConfigError(f"{where}: rsi_max 는 chase_rsi_block 보다 작아야 합니다")
@@ -628,6 +644,14 @@ def _parse_entry(raw: Mapping[str, Any], where: str) -> EntryConfig:
         raise ConfigError(f"{where}: entry.score_cap_multiple 는 양수여야 합니다")
     if entry.crash_atr_multiple <= 0:
         raise ConfigError(f"{where}: entry.crash_atr_multiple 는 양수여야 합니다")
+    if entry.volume_spike_multiple <= 0:
+        raise ConfigError(f"{where}: entry.volume_spike_multiple 는 양수여야 합니다")
+    if entry.volume_dump_block_multiple <= entry.volume_spike_multiple:
+        raise ConfigError(f"{where}: entry.volume_dump_block_multiple 는 volume_spike_multiple 보다 커야 합니다")
+    if entry.breakout_volume_multiple <= 0:
+        raise ConfigError(f"{where}: entry.breakout_volume_multiple 는 양수여야 합니다")
+    if entry.breakout_near_hod_pct < 0:
+        raise ConfigError(f"{where}: entry.breakout_near_hod_pct 는 0 이상이어야 합니다")
     return entry
 
 

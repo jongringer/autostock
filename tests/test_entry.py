@@ -5,7 +5,8 @@ from decimal import Decimal
 from helpers import ROOT, d, et
 
 from alpha_shield.config import load_strategy
-from alpha_shield.models import Position
+from alpha_shield.indicators import volume_metrics
+from alpha_shield.models import Bar, Position
 from alpha_shield.strategy.entry import (
     SymbolInputs,
     drawdown_from_high,
@@ -187,6 +188,112 @@ class EntryTests(unittest.TestCase):
 
     def test_drawdown_helper(self):
         self.assertEqual(drawdown_from_high(d("95"), d("100")), d("-5.0000"))
+
+    # ------------------------------------------------------------------ 거래량 보강 & 돌파
+    def test_pullback_bullish_volume_spike_boosts_score(self):
+        base = evaluate_entry(self.inputs(), self.entry, self.universe)
+        boosted = evaluate_entry(
+            self.inputs(rvol=d("2.20"), surge_pct=d("0.45")),
+            self.entry,
+            self.universe,
+        )
+        self.assertTrue(boosted.allowed)
+        self.assertEqual(boosted.entry_mode, "pullback")
+        self.assertEqual(base.score, d("3.75"))
+        # 3.75 x 1.25 = 4.6875
+        self.assertEqual(boosted.score, d("4.6875"))
+
+    def test_pullback_climax_bearish_dump_blocks(self):
+        dumped = evaluate_entry(
+            self.inputs(rvol=d("5.00"), surge_pct=d("-1.20")),
+            self.entry,
+            self.universe,
+        )
+        self.assertFalse(dumped.allowed)
+        self.assertEqual(dumped.reason, "volume-dump-block")
+        self.assertIn("volume-dump-block", dumped.reasons)
+
+    def test_volume_breakout_passes_and_rejects_wick_or_overbought(self):
+        brk = evaluate_entry(
+            self.inputs(
+                last_price=d("101.80"),
+                hod=d("102.00"),
+                rsi2=d("65.00"),
+                rvol=d("3.20"),
+                surge_pct=d("1.25"),
+            ),
+            self.entry,
+            self.universe,
+        )
+        self.assertTrue(brk.allowed)
+        self.assertEqual(brk.entry_mode, "breakout")
+        self.assertEqual(brk.reason, "breakout")
+        # score = 1.5 x (3.20 / 2.50) = 1.92
+        self.assertEqual(brk.score, d("1.92"))
+
+        # 윗꼬리 밀림(장중 고점 대비 -1.64% > 0.35%)은 돌파 거절
+        wick = evaluate_entry(
+            self.inputs(
+                last_price=d("101.80"),
+                hod=d("103.50"),
+                rsi2=d("65.00"),
+                rvol=d("3.20"),
+                surge_pct=d("1.25"),
+            ),
+            self.entry,
+            self.universe,
+        )
+        self.assertFalse(wick.allowed)
+
+        # 극단 과열(RSI 92 > 88)은 돌파 거절
+        overbought = evaluate_entry(
+            self.inputs(
+                last_price=d("101.80"),
+                hod=d("102.00"),
+                rsi2=d("92.00"),
+                rvol=d("3.20"),
+                surge_pct=d("1.25"),
+            ),
+            self.entry,
+            self.universe,
+        )
+        self.assertFalse(overbought.allowed)
+
+    def test_volume_metrics_intraday_surge_and_zero_fallback(self):
+        t0 = et(2026, 12, 1, 9, 40)
+        zero_bars = [
+            Bar(timestamp=t0, open=d("100"), high=d("100"), low=d("100"), close=d("100"))
+            for _ in range(20)
+        ]
+        rvol_zero, _ = volume_metrics([], zero_bars, d("100"))
+        self.assertIsNone(rvol_zero)
+
+        intraday = []
+        for idx in range(20):
+            intraday.append(
+                Bar(
+                    timestamp=et(2026, 12, 1, 9, 40 + idx),
+                    open=d("100"),
+                    high=d("100.1"),
+                    low=d("99.9"),
+                    close=d("100"),
+                    volume=d("1000"),
+                )
+            )
+        for idx in range(5):
+            intraday.append(
+                Bar(
+                    timestamp=et(2026, 12, 1, 10, idx),
+                    open=d("100") if idx == 0 else d("100.8"),
+                    high=d("101.2"),
+                    low=d("100"),
+                    close=d("101.2"),
+                    volume=d("3500"),
+                )
+            )
+        rvol, surge = volume_metrics([], intraday, d("101.2"))
+        self.assertEqual(rvol, d("3.5"))
+        self.assertEqual(surge, d("1.2"))
 
 
 if __name__ == "__main__":

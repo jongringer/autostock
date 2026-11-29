@@ -50,11 +50,18 @@ class SignalBook:
                 return record
         return None
 
-    def housekeeping(self, now: datetime, rsi_by_symbol: Mapping[str, Decimal | None]) -> list[tuple[str, str]]:
+    def housekeeping(
+        self,
+        now: datetime,
+        rsi_by_symbol: Mapping[str, Decimal | None],
+        *,
+        breakout_symbols: set[str] | frozenset[str] = frozenset(),
+    ) -> list[tuple[str, str]]:
         """만료·폐기 처리. (symbol, status) 목록을 돌려준다.
 
         `rsi_by_symbol` 에 들어 있는데 값이 None 이면 최신 RSI(2) 를 확인하지 못한 것이므로
         재전달하지 않는다(fail-closed). 이번 사이클에 평가하지 않은 종목은 만료 시각까지만 유지한다.
+        `breakout_symbols` 에 포함된 상승 거래량 돌파 후보 종목은 RSI(2) > 25 폐기에서 제외한다.
         """
         changes: list[tuple[str, str]] = []
         for record in self.repo.signals(STATUS_PENDING):
@@ -69,6 +76,8 @@ class SignalBook:
                 # 눌림 여부를 다시 확인할 수 없다 → 이 신호로는 매수하지 않는다.
                 self.repo.set_signal_status(record.id, STATUS_DISCARDED)
                 changes.append((record.symbol, STATUS_DISCARDED))
+                continue
+            if record.symbol in breakout_symbols:
                 continue
             if rsi > self.redelivery_rsi_max:
                 # 눌림이 회복됐다 → 이 신호로는 매수하지 않는다.

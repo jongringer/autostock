@@ -64,6 +64,15 @@ entry:
   signal_ttl_seconds: 900        # BUY 신호 15분 만료
   signal_redelivery_rsi_max: 25
   hod_outlier_filter: true
+  # 거래량 타점 보강 (눌림목 지지 가점 · 악재성 대량음봉 차단 · 상승 거래량 돌파)
+  volume_spike_multiple: 1.8
+  volume_score_boost: 1.25
+  volume_dump_block_multiple: 4.5
+  breakout_enabled: true
+  breakout_volume_multiple: 2.5
+  breakout_min_surge_pct: 0.8
+  breakout_near_hod_pct: 0.35
+  breakout_rsi_max: 88
 
 add:
   trigger_pct: 1.5               # 평단 대비 최소 -1.5% 추가 하락

@@ -32,7 +32,7 @@ from .broker.paper import PaperBroker, PaperKrBroker, RepoPaperStore
 from .calendar import KrSessionGuard, SessionGuard, StaticKrCalendar, StaticUsCalendar
 from .clock import ET, et_date, now_et, to_kst
 from .config import ConfigError, GuardsConfig, KrStrategyConfig, Settings, StrategyConfig
-from .indicators import atr_pct, robust_intraday_high, sma, wilder_rsi
+from .indicators import atr_pct, robust_intraday_high, sma, volume_metrics, wilder_rsi
 from .guards.account import AccountRegulationGuard
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
 from .models import Bar, CycleReport, Position, Quote
@@ -49,6 +49,8 @@ LOG = logging.getLogger(__name__)
 
 STATUS_REASONS = {
     "ok": "진입 조건 충족",
+    "breakout": "거래량 돌파 충족",
+    "volume-dump-block": "대량음봉 급락 차단",
     "no-dip": "눌림 부족",
     "rsi-too-high": "RSI(2) 높음",
     "chase-block": "추격 차단(RSI≥70)",
@@ -963,10 +965,12 @@ class WebApp:
                     "last_price": None, "change_pct": None, "quote_age_seconds": None,
                     "hod": None, "drawdown_pct": None, "atr_pct": None, "threshold_pct": None,
                     "rsi2": None, "sma200": None, "sma200_gap_pct": None, "score": None,
+                    "rvol": None, "surge_pct": None, "entry_mode": "pullback",
                     "status": "nodata", "status_label": STATUS_REASONS["no-data"], "reason": "no-data",
                     "held": symbol in held,
                 })
                 continue
+            rvol, surge_pct = volume_metrics(daily, intraday, price)
             inputs = SymbolInputs(
                 symbol=symbol,
                 last_price=price,
@@ -975,6 +979,8 @@ class WebApp:
                 atr_pct=atr,
                 sma200=sma200,
                 quote_time=None if quote is None else quote.timestamp,
+                rvol=rvol,
+                surge_pct=surge_pct,
             )
             evaluation = evaluate_entry(inputs, entry_cfg, self.strategy.universe)
             threshold, _fallback = entry_threshold_pct(inputs, entry_cfg)
@@ -983,6 +989,8 @@ class WebApp:
                 gap = pct4((price - sma200) / sma200 * Decimal(100))
             if symbol in held:
                 status, label, reason = "held", "보유 중", "held"
+            elif evaluation.allowed and evaluation.entry_mode == "breakout":
+                status, label, reason = "ready", STATUS_REASONS["breakout"], "breakout"
             elif evaluation.allowed:
                 status, label, reason = "ready", STATUS_REASONS["ok"], "ok"
             elif rsi2 is None or sma200 is None:
@@ -1005,6 +1013,9 @@ class WebApp:
                 "sma200": _money(sma200),
                 "sma200_gap_pct": _num(gap, 1),
                 "score": _num(evaluation.score, 3),
+                "rvol": _num(rvol, 2),
+                "surge_pct": _num(surge_pct, 2),
+                "entry_mode": evaluation.entry_mode,
                 "status": status,
                 "status_label": label,
                 "reason": reason,
@@ -1231,7 +1242,7 @@ class WebApp:
             "currency": "KRW",
             "source": "kr-start",
             "as_of": _kst(snapshot.updated_at) if snapshot.updated_at else None,
-            "note": "원화 입금 컨펌 금액을 시드로 표시합니다(시작 전)",
+            "note": "원화 입금 확인 금액을 시드로 표시합니다(시작 전)",
         }
 
     def _kr_account_payload(self, account, source: str) -> dict[str, Any]:
@@ -1273,6 +1284,7 @@ class WebApp:
                 out.append({
                     "symbol": symbol, "name": name, "last_price": None, "change_pct": None,
                     "drawdown_pct": None, "rsi2": None, "threshold_pct": None, "score": None,
+                    "rvol": None, "surge_pct": None, "entry_mode": "pullback",
                     "status": "nodata", "status_label": "시세 없음", "reason": "no-data", "held": symbol in held,
                 })
                 continue
@@ -1282,14 +1294,18 @@ class WebApp:
             hod = robust_intraday_high(intraday, enabled=entry_cfg.hod_outlier_filter) if intraday else None
             if hod is None or hod < price:
                 hod = price
+            rvol, surge_pct = volume_metrics(daily, intraday, price)
             inputs = SymbolInputs(
                 symbol=symbol, last_price=price, hod=hod, rsi2=rsi2, atr_pct=atr, sma200=sma200,
                 quote_time=quote.timestamp if quote else None,
+                rvol=rvol, surge_pct=surge_pct,
             )
             evaluation = evaluate_entry(inputs, entry_cfg, strategy.universe)
             threshold, _fallback = entry_threshold_pct(inputs, entry_cfg)
             if symbol in held:
                 status, label = "held", "보유 중"
+            elif evaluation.allowed and evaluation.entry_mode == "breakout":
+                status, label = "ready", STATUS_REASONS["breakout"]
             elif evaluation.allowed:
                 status, label = "ready", STATUS_REASONS["ok"]
             elif rsi2 is None or sma200 is None:
@@ -1307,6 +1323,9 @@ class WebApp:
                 "sma200": _money(sma200),
                 "atr_pct": _num(atr, 2),
                 "score": _num(evaluation.score, 3),
+                "rvol": _num(rvol, 2),
+                "surge_pct": _num(surge_pct, 2),
+                "entry_mode": evaluation.entry_mode,
                 "status": status,
                 "status_label": label,
                 "reason": evaluation.reason,

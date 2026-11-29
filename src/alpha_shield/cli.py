@@ -288,6 +288,13 @@ def print_check(settings: Settings, strategy, guards) -> None:
         f"{strategy.entry.sma_floor_ratio}"
     )
     print(
+        f"거래량: 지지 {strategy.entry.volume_spike_multiple}x(점수 x{strategy.entry.volume_score_boost}) / "
+        f"음봉차단 {strategy.entry.volume_dump_block_multiple}x / "
+        f"돌파 {'ON' if strategy.entry.breakout_enabled else 'OFF'}({strategy.entry.breakout_volume_multiple}x, "
+        f"+{strategy.entry.breakout_min_surge_pct}%, HOD±{strategy.entry.breakout_near_hod_pct}%, "
+        f"RSI<={strategy.entry.breakout_rsi_max})"
+    )
+    print(
         f"청산: 손절 -{strategy.exit.stop_loss_pct}% / 물타기 -{strategy.exit.stop_loss_added_pct}% / "
         f"익절 VIX<{strategy.exit.take_profit_vix_low} +{strategy.exit.take_profit_low_vix_pct}% "
         f"아니면 +{strategy.exit.take_profit_high_vix_pct}% / {strategy.exit.time_exit_trading_days}거래일"

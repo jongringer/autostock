@@ -239,3 +239,45 @@ def test_reconcile_records_state(tmp_path):
         assert state["ok"] is True
     finally:
         h.close()
+
+
+def test_volume_breakout_buys_integer_shares_in_kospi(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        closes = [d("70000")] * 215 + [
+            d("71000"), d("70000"), d("71000"), d("70500"), d("71500")
+        ]
+        h.md._daily[SAMSUNG] = make_daily(closes, last_day=date(2026, 11, 30), spread="0.006")
+        now = h.clock.now()
+        intraday = [
+            Bar(
+                timestamp=now - timedelta(minutes=25 - idx),
+                open=d("71500"),
+                high=d("71600"),
+                low=d("71400"),
+                close=d("71500"),
+                volume=d("1000"),
+            )
+            for idx in range(20)
+        ] + [
+            Bar(
+                timestamp=now - timedelta(minutes=5 - idx),
+                open=d("71500") if idx == 0 else d("72100"),
+                high=d("72500"),
+                low=d("71500"),
+                close=d("72500"),
+                volume=d("3500"),
+            )
+            for idx in range(5)
+        ]
+        h.md._intraday[SAMSUNG] = intraday
+        h.quote(SAMSUNG, "72500")
+
+        report = h.cycle()
+        assert len(report.buys) == 1
+        assert report.buys[0].symbol == SAMSUNG
+        assert report.buys[0].filled_qty == d("2")  # floor(212,500 / 72,500) = 2주
+        assert h.repo.position(SAMSUNG) is not None
+        assert any(row.symbol == SAMSUNG and row.reason == "breakout" for row in h.repo.filled_orders())
+    finally:
+        h.close()

@@ -493,7 +493,8 @@ PAGE = r"""<!doctype html>
   }
 
   var REASON = {
-    "ok":"진입 조건 충족", "no-dip":"눌림 부족", "rsi-too-high":"RSI(2) 높음",
+    "ok":"진입 조건 충족", "breakout":"거래량 돌파 충족", "volume-dump-block":"대량음봉 급락 차단",
+    "no-dip":"눌림 부족", "rsi-too-high":"RSI(2) 높음",
     "chase-block":"추격 차단(RSI≥70)", "below-sma-floor":"SMA200×0.95 미달",
     "abnormal-crash":"비정상 급락(당일 제외)",
     "rsi-unavailable":"RSI 결측", "sma200-unavailable":"SMA200 결측",
@@ -532,6 +533,7 @@ PAGE = r"""<!doctype html>
       row("SMA200", usd(u.sma200));
       row("슬롯 점수", num(u.score));
       row("장중 고점", usd(u.hod));
+      row("거래량(RVOL)", u.rvol ? u.rvol + "x" : "–");
       card.appendChild(kv);
 
       var score = Number(u.score || 0);
@@ -731,6 +733,7 @@ PAGE = r"""<!doctype html>
       row2("진입 임계", mag(u.threshold_pct));
       row2("SMA200", u.sma200 ? krwText(u.sma200) : "–");
       row2("슬롯 점수", num(u.score));
+      row2("거래량(RVOL)", u.rvol ? u.rvol + "x" : "–");
       card.appendChild(kv);
       var st = el("div", "state", (u.status === "ready" ? "● " : (u.held ? "◆ " : "○ ")) + (u.status_label || "시작 전"));
       st.className = "state " + (u.status === "ready" ? "up" : "flat");

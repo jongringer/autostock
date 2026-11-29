@@ -748,5 +748,52 @@ class TrailingExitTests(unittest.TestCase):
         self.assertFalse(still.should_exit)
 
 
+class VolumeBreakoutCycleTests(unittest.TestCase):
+    def test_us_volume_breakout_survives_housekeeping_and_buys(self):
+        h = Harness(cash="380")
+        try:
+            day = h.now.date()
+            # NVDA 는 평온 상태(눌림 없음)로 전환해 AAPL 단독 거래량 돌파를 검증한다.
+            h.md.set_intraday("NVDA", make_intraday([100.0, 100.2], 100.0, day=day))
+            h.md.set_quote("NVDA", 100.0, at=h.now - timedelta(seconds=10))
+
+            closes = [dec("100")] * 215 + [
+                dec("101"), dec("100"), dec("101"), dec("100.5"), dec("101.5")
+            ]
+            h.md.set_daily("AAPL", make_daily(closes, last_day=date(2026, 11, 30)))
+            bars = [
+                Bar(
+                    timestamp=h.now - timedelta(minutes=25 - idx),
+                    open=dec("101.0"),
+                    high=dec("101.1"),
+                    low=dec("100.9"),
+                    close=dec("101.0"),
+                    volume=dec("1000"),
+                )
+                for idx in range(20)
+            ] + [
+                Bar(
+                    timestamp=h.now - timedelta(minutes=5 - idx),
+                    open=dec("101.0") if idx == 0 else dec("101.8"),
+                    high=dec("102.2"),
+                    low=dec("101.0"),
+                    close=dec("102.2"),
+                    volume=dec("3500"),
+                )
+                for idx in range(5)
+            ]
+            h.md.set_intraday("AAPL", bars)
+            h.md.set_quote("AAPL", dec("102.2"), at=h.now - timedelta(seconds=5))
+
+            report = h.engine.run_cycle()
+            self.assertEqual(len(report.buys), 1)
+            self.assertIsNotNone(h.repo.position("AAPL"))
+            filled = h.repo.filled_orders()
+            self.assertTrue(any(o.symbol == "AAPL" and o.reason == "breakout" for o in filled))
+        finally:
+            h.repo.close()
+            h.tmp.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

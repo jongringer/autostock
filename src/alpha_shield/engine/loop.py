@@ -29,7 +29,7 @@ from ..guards.filings import FilingsGuard
 from ..guards.macro import MacroGuard
 from ..guards.market import MarketGuard
 from ..guards.news import NewsGuard
-from ..indicators import atr_pct, robust_intraday_high, sma, wilder_rsi
+from ..indicators import atr_pct, robust_intraday_high, sma, volume_metrics, wilder_rsi
 from ..models import (
     ORDER_STATUS_DRY_RUN,
     ORDER_STATUS_FILLED,
@@ -315,7 +315,10 @@ class Engine:
                     evaluation.threshold_pct,
                 )
 
-            changes = self.signals.housekeeping(now, rsi_map)
+            breakout_syms = {
+                symbol for symbol, ev in evaluations.items() if ev.allowed and ev.entry_mode == "breakout"
+            }
+            changes = self.signals.housekeeping(now, rsi_map, breakout_symbols=breakout_syms)
             for symbol, status in changes:
                 blocked.append(f"{symbol}:signal-{status.lower()}")
 
@@ -1075,12 +1078,13 @@ class Engine:
                     "error", "5분 내 동일 종목 중복 주문 시도 — 계좌 Kill Switch 발동", symbol=symbol, side="BUY"
                 )
                 break
+            order_reason = "breakout" if evaluation.entry_mode == "breakout" else "entry"
             request = OrderRequest(
                 symbol=symbol,
                 side="BUY",
                 client_order_id=self._next_order_id(symbol, "e", today),
                 amount_usd=amount,
-                reason="entry",
+                reason=order_reason,
                 ref_price=quote.last_price,
             )
             result = self._execute(request, now)
@@ -1097,6 +1101,8 @@ class Engine:
                     "info",
                     "신규 진입 체결",
                     symbol=symbol,
+                    mode=evaluation.entry_mode,
+                    rvol=None if evaluation.rvol is None else str(evaluation.rvol),
                     score=str(evaluation.score),
                     drawdown_pct=str(evaluation.drawdown_pct),
                     amount=str(amount),
@@ -1204,6 +1210,7 @@ class Engine:
         )
         if hod is None or hod < quote.last_price:
             hod = quote.last_price
+        rvol, surge_pct = volume_metrics(daily, intraday_cache[symbol], quote.last_price)
         return SymbolInputs(
             symbol=symbol,
             last_price=quote.last_price,
@@ -1212,6 +1219,8 @@ class Engine:
             atr_pct=atr,
             sma200=sma200,
             quote_time=quote.timestamp,
+            rvol=rvol,
+            surge_pct=surge_pct,
         )
 
     def _daily_bars(self, symbol: str, cache: dict[str, list[Bar]]) -> list[Bar]:
@@ -1421,6 +1430,8 @@ class Engine:
                     "atr_pct": None if item.atr_pct is None else str(item.atr_pct),
                     "sma200": None if item.sma200 is None else str(item.sma200),
                     "hod": None if item.hod is None else str(item.hod),
+                    "rvol": None if item.rvol is None else str(item.rvol),
+                    "surge_pct": None if item.surge_pct is None else str(item.surge_pct),
                     "evaluation": evaluations[symbol].to_dict() if symbol in evaluations else None,
                 }
                 for symbol, item in inputs.items()
