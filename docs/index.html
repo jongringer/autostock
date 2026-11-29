@@ -293,7 +293,7 @@
       </div>
     </div>
     <div class="head-right">
-      <div class="live" id="livePill"><span class="dot"></span><span id="liveLabel">실시간 · </span><span id="liveSec">--:--:--</span></div>
+      <div class="live offline" id="livePill"><span class="dot"></span><span id="liveLabel">시작 전 · </span><span id="liveSec">--:--:--</span></div>
       <div class="clock" id="bigClock">--:--:--</div>
     </div>
   </header>
@@ -768,6 +768,15 @@ function applyLocalToBoard(market){
     b.status.account.equity_usd = p.equity_usd;
     b.status.account.cash_usd = p.cash_usd;
     const sz = market === "kr" ? sizingKrw(Number(p.equity_usd)) : sizingUsd(Number(p.equity_usd));
+    if (!(Number(p.equity_usd) > 0)) {
+      // 입금 전(0원)에는 버퍼/슬롯도 0 으로 보인다 — 시작 전 화면은 전부 0
+      b.status.slots.sizing = market === "kr"
+        ? {mode:"dynamic_proportional_krw", buffer_krw:"0", usable_krw:"0", slot_cap_krw:"0",
+           entry_krw:"0", add_krw:"0", symbol_cap_krw:"0", min_order_krw:"1000"}
+        : {mode:"dynamic_proportional", buffer_usd:"0", usable_usd:"0", slot_cap_usd:"0",
+           entry_usd:"0", add_usd:"0", symbol_cap_usd:"0"};
+      return;
+    }
     b.status.slots.sizing = market === "kr"
       ? {mode:"dynamic_proportional_krw", buffer_krw:String(sz.buffer), usable_krw:String(sz.usable),
          slot_cap_krw:String(sz.slotCap), entry_krw:String(sz.entry), add_krw:String(sz.add),
@@ -1417,8 +1426,8 @@ async function load(showToast){
     }
   } else {
     applyLocalToBoard("us"); applyLocalToBoard("kr");
-    $("livePill").classList.remove("offline");
-    $("liveLabel").textContent = "실시간 · ";
+    $("livePill").classList.add("offline");
+    $("liveLabel").textContent = "시작 전 · ";
   }
   renderPerf(); renderLive();
 }
@@ -1607,8 +1616,8 @@ $("demoBtn").addEventListener("click", async ()=>{
   state.boards = {us:null, kr:null};
   ensureBoards();
   applyLocalToBoard("us"); applyLocalToBoard("kr");
-  $("livePill").classList.remove("offline");
-  $("liveLabel").textContent = "실시간 · ";
+  $("livePill").classList.add("offline");
+  $("liveLabel").textContent = "시작 전 · ";
   renderPerf(); renderLive();
   toast("0(시작 전) 상태로 되돌렸습니다");
 });
