@@ -787,7 +787,7 @@ function drawChart(){
     ctx.fillText("자산 곡선이 쌓이면 여기에 그려집니다", w/2, h/2);
     chartGeo = null; return;
   }
-  const padL = 6, padR = 66, padT = 18, padB = 46;
+  const padL = 6, padR = 68, padT = 18, padB = 56;
   const innerW = w - padL - padR, innerH = h - padT - padB;
   const vals = data.map(d=>d.v);
   const vmax = Math.max(...vals, 0), vmin = Math.min(...vals, 0);
@@ -829,15 +829,15 @@ function drawChart(){
   data.forEach((d,i)=>{
     if (i % step === 0 || i === data.length-1){
       const [y,m,dd] = d.date.split("-");
-      ctx.fillText(`${Number(m)}/${Number(dd)}`, xOf(i), h-padB+22);
+      ctx.fillText(`${Number(m)}/${Number(dd)}`, xOf(i), h-padB+20);
     }
   });
 
   // 일별 손익 미니 바
-  const barBase = h - padB + 30;
+  const barBase = h - 6;
   for (let i=1;i<data.length;i++){
     const d1 = data[i].v - data[i-1].v;
-    const bh = clamp(Math.abs(d1)/span*innerH*0.42, 1.5, 16);
+    const bh = clamp(Math.abs(d1)/span*innerH*0.42, 1.5, 13);
     ctx.fillStyle = d1 >= 0 ? "rgba(255,93,115,.75)" : "rgba(91,140,255,.8)";
     const bw = Math.max(4, innerW/(data.length*2.2));
     ctx.fillRect(xOf(i)-bw/2, barBase - (d1>=0?bh:0), bw, bh);
@@ -850,7 +850,7 @@ function drawChart(){
   const tag = (data[li].pnl>=0?"+":"−") + (state.currency==="pct"? fmt(Math.abs(data[li].v),2)+"%" : compactMoney(Math.abs(data[li].v), state.currency));
   ctx.font = "800 12px Pretendard, sans-serif";
   const tw = ctx.measureText(tag).width + 16;
-  const tx = Math.min(lx + 10, w - padR + 4), ty = clamp(ly-13, padT, h-padB-20);
+  const tx = Math.min(lx + 10, w - tw - 4), ty = clamp(ly-13, padT, h-padB-20);
   roundRect(ctx, tx, ty, tw, 22, 7);
   ctx.fillStyle = data[li].pnl>=0 ? "#ff5d73" : "#5b8cff"; ctx.fill();
   ctx.fillStyle = "#fff"; ctx.textAlign="center"; ctx.fillText(tag, tx+tw/2, ty+15.5);
@@ -860,8 +860,8 @@ function drawChart(){
 function compactMoney(v, mode){
   if (mode === "krw"){
     const n = Math.abs(v);
-    if (n >= 1e8) return (v<0?"−":"+") + fmt(n/1e8,1) + "억";
-    if (n >= 1e4) return (v<0?"−":"+") + fmt(n/1e4,0) + "만";
+    if (n >= 1e8) return (v<0?"−":"+") + fmt(n/1e8, n/1e8 >= 10 ? 1 : 2) + "억";
+    if (n >= 1e4) return (v<0?"−":"+") + fmt(n/1e4, n/1e4 >= 100 ? 0 : 1) + "만";
     return (v<0?"−":"+") + fmt(n,0);
   }
   return (v<0?"−":"+") + "$" + fmt(Math.abs(v),0);
