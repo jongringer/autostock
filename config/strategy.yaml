@@ -18,8 +18,15 @@ universe:
 
 capital:
   slots: 2                       # 항상 2슬롯 고정 (자산 규모와 무관)
-  plan: A                        # A(권장) 3단 사이징 · B $500 미만 $85/$170 + 부분 물타기
-  tiers:                         # 자산 구간별 1회 진입 / 종목 상한 (자산 오름차순)
+  # sizing_mode:
+  #   dynamic_proportional (기본) — 매 사이클 계좌 총자산으로 1차·물타기·버퍼를 비례 재계산.
+  #       버퍼 max(총자산 15%, $55) · 슬롯 한도 = (총자산-버퍼)/2 · 1차=슬롯의 50% · 물타기=50%
+  #       $380 → 80.75/161.50 · $1,000 → 212.50/425.00 · $5,000 → 1,062.50/2,125.00
+  #   tiered — 아래 3단 구간 고정값(기존 v3.3 방식)
+  sizing_mode: dynamic_proportional
+  dynamic_entry_ratio: 0.5       # 슬롯 한도 중 1차 매수 비중 (나머지는 물타기)
+  plan: A                        # tiered 모드에서 A(3단) · B($500 미만 85/170 + 부분 물타기)
+  tiers:                         # tiered 모드 전용 — 자산 구간별 1회 진입 / 종목 상한 (자산 오름차순)
     - max_equity_usd: 400.00     # 자산 < $400
       entry_usd: 75.00
       symbol_cap_usd: 150.00

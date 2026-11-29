@@ -1,16 +1,26 @@
 {
-  "name": "ALPHA SHIELD v3.2 · 실시간 전략·모의매매",
-  "short_name": "ALPHA SHIELD",
-  "description": "미국장 2슬롯 소수점 전략의 실시간 판정표와 브라우저 모의매매 시뮬레이터 (실주문 없음).",
+  "name": "toss자동매매",
+  "short_name": "toss자동매매",
+  "description": "toss자동매매 성과판 & 투자상황 — 동적 시드로 1차 매수금·물타기·버퍼를 계좌 총자산에 비례해 자동 계산하는 미국장 2슬롯 자동매매 대시보드.",
   "lang": "ko",
-  "start_url": "./index.html",
+  "dir": "ltr",
+  "start_url": "./",
   "scope": "./",
+  "id": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#0a1220",
-  "theme_color": "#0a1220",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
+  "categories": ["finance", "business", "productivity"],
   "icons": [
     { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "성과판", "short_name": "성과판", "url": "./?tab=perf" },
+    { "name": "투자상황", "short_name": "투자상황", "url": "./?tab=live" }
   ]
 }

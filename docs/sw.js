@@ -1,0 +1,60 @@
+/* toss자동매매 PWA 서비스워커
+   - 화면(HTML)·아이콘: 네트워크 우선 + cache:'no-store' (배포 직후 바뀐 화면이 바로 뜨도록)
+   - 오프라인일 때만 캐시로 대체
+   - /api/* 응답은 절대 캐시하지 않는다 (계좌 수치)
+*/
+const VERSION = "toss-board-v1";
+const SHELL = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(VERSION).then((cache) => cache.addAll(SHELL).catch(() => undefined)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;          // 외부 CDN(폰트)은 브라우저에 맡긴다
+  if (url.pathname.includes("/api/")) return;               // 계좌 데이터는 캐시 금지
+
+  const isDocument = request.mode === "navigate" || (request.headers.get("accept") || "").includes("text/html");
+  event.respondWith(
+    fetch(request, { cache: "no-store" })
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(VERSION).then((cache) => cache.put(request, copy)).catch(() => undefined);
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (isDocument) {
+          const shell = await caches.match("./index.html");
+          if (shell) return shell;
+        }
+        return new Response("오프라인입니다 — 마지막으로 저장된 화면이 없습니다.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      })
+  );
+});

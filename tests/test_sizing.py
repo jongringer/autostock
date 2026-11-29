@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -20,17 +21,21 @@ from alpha_shield.strategy.sizing import (
 class SizingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.cfg = load_strategy(ROOT / "config" / "strategy.yaml").capital
+        loaded = load_strategy(ROOT / "config" / "strategy.yaml").capital
+        # 아래 3단 구간 테스트는 v3.3 고정(tiered) 모드의 회귀 검증이다.
+        # 동적 시드(기본값) 계산은 tests/test_dynamic_sizing.py 가 검증한다.
+        cls.cfg = loaded
+        cls.tiered = replace(loaded, sizing_mode="tiered")
 
     def test_tier_boundary(self):
         # v3.3 권장안 A: <$400 75/150 · $400~$500 미만 85/170 · >=$500 120/240
-        self.assertEqual(tier_for(d("399.99"), self.cfg).slot_amount, d("75.00"))
-        self.assertEqual(tier_for(d("399.99"), self.cfg).symbol_cap, d("150.00"))
-        self.assertEqual(tier_for(d("400.00"), self.cfg).slot_amount, d("85.00"))
-        self.assertEqual(tier_for(d("499.99"), self.cfg).slot_amount, d("85.00"))
-        self.assertEqual(tier_for(d("499.99"), self.cfg).symbol_cap, d("170.00"))
-        self.assertEqual(tier_for(d("500.00"), self.cfg).slot_amount, d("120.00"))
-        self.assertEqual(tier_for(d("500.01"), self.cfg).symbol_cap, d("240.00"))
+        self.assertEqual(tier_for(d("399.99"), self.tiered).slot_amount, d("75.00"))
+        self.assertEqual(tier_for(d("399.99"), self.tiered).symbol_cap, d("150.00"))
+        self.assertEqual(tier_for(d("400.00"), self.tiered).slot_amount, d("85.00"))
+        self.assertEqual(tier_for(d("499.99"), self.tiered).slot_amount, d("85.00"))
+        self.assertEqual(tier_for(d("499.99"), self.tiered).symbol_cap, d("170.00"))
+        self.assertEqual(tier_for(d("500.00"), self.tiered).slot_amount, d("120.00"))
+        self.assertEqual(tier_for(d("500.01"), self.tiered).symbol_cap, d("240.00"))
 
     def test_cash_buffer_floor_and_ratio(self):
         self.assertEqual(cash_buffer(d("300"), self.cfg), d("55.00"))
@@ -44,7 +49,7 @@ class SizingTests(unittest.TestCase):
 
     def test_plan_new_entry_uses_slot_amount(self):
         budget = Budget(d("100"))
-        self.assertEqual(plan_new_entry(d("380"), d("380"), self.cfg, budget), d("75.00"))
+        self.assertEqual(plan_new_entry(d("380"), d("380"), self.tiered, budget), d("75.00"))
         self.assertEqual(budget.remaining, d("25.00"))
 
     def test_plan_new_entry_respects_buffer(self):
@@ -65,10 +70,10 @@ class SizingTests(unittest.TestCase):
         position = Position("NVDA", d("1"), d("100"), et(2026, 11, 30, 10), date(2026, 11, 30), d("8"))
         budget = Budget(d("500"))
         # 자산 380 -> 상한 150, 노출 1 x 100 = 100 -> 50
-        self.assertEqual(plan_add(position, d("100"), d("380"), d("380"), self.cfg, budget), d("50.00"))
+        self.assertEqual(plan_add(position, d("100"), d("380"), d("380"), self.tiered, budget), d("50.00"))
         # 자산 600 -> 1회 진입 120 이 상한(240-100=140)보다 작다
         budget = Budget(d("500"))
-        self.assertEqual(plan_add(position, d("100"), d("600"), d("600"), self.cfg, budget), d("120.00"))
+        self.assertEqual(plan_add(position, d("100"), d("600"), d("600"), self.tiered, budget), d("120.00"))
 
     def test_plan_add_no_room(self):
         position = Position("NVDA", d("2"), d("85"), et(2026, 11, 30, 10), date(2026, 11, 30), d("8"))

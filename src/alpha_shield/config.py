@@ -13,11 +13,12 @@ from typing import Any, Mapping
 
 import yaml
 
-from .numeric import dec
+from .numeric import ZERO, dec, round_to
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 VALID_MODES = ("dry-run", "dry_run", "paper", "live")
 VALID_CAPITAL_PLANS = ("A", "B")
+VALID_SIZING_MODES = ("dynamic_proportional", "tiered")
 VALID_SETTLEMENTS = ("cash", "margin")
 
 
@@ -73,6 +74,48 @@ class CapitalTier:
 
 
 @dataclass(frozen=True)
+class SizingPlan:
+    """한 사이클의 자금 배분 — 1차 매수 / 물타기 / 종목 상한과 그 근거."""
+
+    mode: str
+    buffer_usd: dec
+    usable_usd: dec
+    slot_cap_usd: dec
+    entry_usd: dec
+    add_usd: dec
+    symbol_cap_usd: dec
+
+
+def dynamic_plan(equity: dec, capital: "CapitalConfig") -> SizingPlan:
+    """동적 시드(D1) — 계좌 총자산에서 매 사이클 비례 계산한다.
+
+    안전 버퍼 = max(총자산 x 15%, $55) · 운용 가능 = 총자산 - 버퍼 · 슬롯 한도(2슬롯) = 운용 가능 / 2
+    1차 매수 = 슬롯 한도 x 50% · 물타기 = 슬롯 한도 x 50% (소수 2자리 반올림)
+
+    $380  -> 버퍼 57.00 · 운용 323.00 · 슬롯 161.50 · 1차 80.75 · 물타기 80.75
+    $1,000 -> 버퍼 150.00 · 운용 850.00 · 슬롯 425.00 · 1차 212.50 · 물타기 212.50
+    $5,000 -> 버퍼 750.00 · 운용 4,250.00 · 슬롯 2,125.00 · 1차 1,062.50 · 물타기 1,062.50
+    """
+    total = equity if equity > ZERO else ZERO
+    buffer = max(round_to(total * capital.cash_buffer_pct, 2), capital.cash_buffer_min_usd)
+    usable = total - buffer
+    if usable < ZERO:
+        usable = ZERO
+    slot_cap = round_to(usable / capital.slots, 2)
+    entry = round_to(slot_cap * capital.dynamic_entry_ratio, 2)
+    add = round_to(slot_cap * (1 - capital.dynamic_entry_ratio), 2)
+    return SizingPlan(
+        mode="dynamic_proportional",
+        buffer_usd=buffer,
+        usable_usd=round_to(usable, 2),
+        slot_cap_usd=slot_cap,
+        entry_usd=entry,
+        add_usd=add,
+        symbol_cap_usd=slot_cap,
+    )
+
+
+@dataclass(frozen=True)
 class CapitalConfig:
     slots: int
     plan: str
@@ -80,6 +123,37 @@ class CapitalConfig:
     cash_buffer_pct: dec
     cash_buffer_min_usd: dec
     min_order_usd: dec
+    sizing_mode: str = "dynamic_proportional"
+    dynamic_entry_ratio: dec = dec("0.5")
+
+    @property
+    def dynamic(self) -> bool:
+        return self.sizing_mode == "dynamic_proportional"
+
+    def sizing(self, equity: dec) -> SizingPlan:
+        """현재 계좌 총자산 기준 자금 배분(기본: 동적 비례, 대안: 3단 고정)."""
+        if self.dynamic:
+            return dynamic_plan(equity, self)
+        entry, cap = self.tier(equity)
+        buffer = self.cash_buffer(equity)
+        return SizingPlan(
+            mode="tiered",
+            buffer_usd=buffer,
+            usable_usd=max(equity - buffer, ZERO),
+            slot_cap_usd=cap,
+            entry_usd=entry,
+            add_usd=entry,
+            symbol_cap_usd=cap,
+        )
+
+    def describe_sizing(self) -> str:
+        if self.dynamic:
+            return (
+                f"동적 시드 — 총자산에서 버퍼 max(15%, ${_usd(self.cash_buffer_min_usd)}) 차감 후 "
+                f"{self.slots}슬롯 분할, 슬롯의 {int(self.dynamic_entry_ratio * 100)}% 1차 / "
+                f"{100 - int(self.dynamic_entry_ratio * 100)}% 물타기"
+            )
+        return self.describe_tiers()
 
     def tier(self, equity: dec) -> tuple[dec, dec]:
         """(1회 진입 금액, 종목 상한).
@@ -395,6 +469,14 @@ def load_strategy(path: Path | None = None) -> StrategyConfig:
     plan = str(cap.get("plan", "A")).strip().upper()
     if plan not in VALID_CAPITAL_PLANS:
         raise ConfigError(f"{where}: capital.plan 은 A 또는 B 입니다 (입력: {plan})")
+    sizing_mode = str(cap.get("sizing_mode", "dynamic_proportional")).strip().lower()
+    if sizing_mode not in VALID_SIZING_MODES:
+        raise ConfigError(
+            f"{where}: capital.sizing_mode 은 dynamic_proportional 또는 tiered 입니다 (입력: {sizing_mode})"
+        )
+    entry_ratio = dec(cap.get("dynamic_entry_ratio", 0.5))
+    if not (ZERO < entry_ratio < dec("1")):
+        raise ConfigError(f"{where}: capital.dynamic_entry_ratio 는 0 과 1 사이여야 합니다")
 
     capital = CapitalConfig(
         slots=int(_require(cap, "slots", f"{where}:capital")),
@@ -403,12 +485,15 @@ def load_strategy(path: Path | None = None) -> StrategyConfig:
         cash_buffer_pct=_num(cap, "cash_buffer_pct", f"{where}:capital"),
         cash_buffer_min_usd=_num(cap, "cash_buffer_min_usd", f"{where}:capital"),
         min_order_usd=_num(cap, "min_order_usd", f"{where}:capital"),
+        sizing_mode=sizing_mode,
+        dynamic_entry_ratio=entry_ratio,
     )
     if capital.slots != 2:
         raise ConfigError(f"{where}: v3.3 는 2슬롯 고정입니다 (slots={capital.slots})")
     for tier in capital.tiers:
         if tier.entry_usd < capital.min_order_usd:
             raise ConfigError(f"{where}: 1회 진입 금액이 최소 주문 금액보다 작습니다")
+
 
     entry_raw = _require(raw, "entry", where)
     fallback_raw = _require(entry_raw, "atr_fallback_pct", f"{where}:entry")

@@ -69,6 +69,30 @@ CREATE TABLE IF NOT EXISTS day_state (
     realized_pnl        TEXT NOT NULL DEFAULT '0',
     updated_at          TEXT NOT NULL
 );
+
+-- 입출금 원장: 투자 성과(수익률·MDD)를 '입금'과 분리해 계산하기 위한 기록.
+--  kind = DEPOSIT | WITHDRAWAL · source = manual(사용자 입력) | auto(잔고 증가분 감지) | initial(모의매매 시작금)
+CREATE TABLE IF NOT EXISTS cashflows (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    at          TEXT NOT NULL,
+    trade_date  TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    amount_usd  TEXT NOT NULL,
+    note        TEXT,
+    source      TEXT NOT NULL DEFAULT 'manual'
+);
+CREATE INDEX IF NOT EXISTS idx_cashflows_at ON cashflows(at);
+
+-- 자산 곡선: 매 사이클(또는 화면 갱신)의 계좌 총자산·예수금·누적 순입금 스냅샷.
+CREATE TABLE IF NOT EXISTS equity_history (
+    at            TEXT PRIMARY KEY,
+    trade_date    TEXT NOT NULL,
+    equity_usd    TEXT NOT NULL,
+    cash_usd      TEXT NOT NULL,
+    net_flow_usd  TEXT NOT NULL DEFAULT '0',
+    mode          TEXT NOT NULL DEFAULT 'paper'
+);
+CREATE INDEX IF NOT EXISTS idx_equity_date ON equity_history(trade_date);
 """
 
 

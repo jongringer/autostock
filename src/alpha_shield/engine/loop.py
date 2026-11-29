@@ -56,6 +56,7 @@ from ..strategy.exit import (
     vix_take_profit_pct,
 )
 from ..strategy.signals import SignalBook
+from ..reporting.performance import ensure_initial_deposit, sync_equity
 from ..strategy.sizing import Budget, plan_add, plan_new_entry, spendable_cash
 from ..strategy.slots import free_slots, rank_candidates
 from .alerts import Alerter, DecisionLog
@@ -222,6 +223,7 @@ class Engine:
 
         equity, cash = account.equity_usd, account.cash_usd
         self.repo.ensure_day_state(today, equity, now)
+        self._track_performance(equity, cash, today, now)
         self._reconcile(account, today, now)
 
         # 미체결 주문 동기화 (REST 폴링) — WS 미구현 보완
@@ -325,6 +327,27 @@ class Engine:
         return self._finish(report, session, {})
 
     # ================================================================== 계좌 Kill Switch
+    def _track_performance(self, equity: Decimal, cash: Decimal, today: date, now: datetime) -> None:
+        """자산 곡선·입출금 원장 기록 — 성과판의 수익률·MDD 근거.
+
+        입출금 자동 감지($1 이상 설명 안 되는 예수금 변화)는 실계좌(live)에서만 한다.
+        기록 실패가 매매 판단을 막지 않는다(성과 기록은 부가 기능).
+        """
+        if self.mode == "dry-run":
+            return
+        try:
+            ensure_initial_deposit(self.repo, at=now, equity_usd=equity)
+            sync_equity(
+                self.repo,
+                equity_usd=equity,
+                cash_usd=cash,
+                now=now,
+                mode=self.mode,
+                detect_flow=self.mode == "live",
+            )
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning("성과 기록(자산 곡선·입출금) 실패: %s", exc)
+
     def _kill_switch_gate(self, now: datetime, today: date, equity: Decimal, blocked: list[str]) -> bool:
         """발동 중이면 True — 신규 주문(매수·매도) 전면 정지."""
         if self.kill_switch.active:

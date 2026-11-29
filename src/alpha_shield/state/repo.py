@@ -55,6 +55,34 @@ class DayState:
     updated_at: datetime
 
 
+CASHFLOW_KINDS = ("DEPOSIT", "WITHDRAWAL")
+
+
+@dataclass(frozen=True)
+class Cashflow:
+    id: int
+    at: datetime
+    kind: str
+    amount_usd: Decimal
+    note: str
+    source: str
+
+    @property
+    def signed_usd(self) -> Decimal:
+        """입금은 +, 출금은 -."""
+        return self.amount_usd if self.kind == "DEPOSIT" else -self.amount_usd
+
+
+@dataclass(frozen=True)
+class EquityPoint:
+    at: datetime
+    trade_date: date
+    equity_usd: Decimal
+    cash_usd: Decimal
+    net_flow_usd: Decimal
+    mode: str
+
+
 def _dt(value: str | None) -> datetime | None:
     return None if not value else datetime.fromisoformat(value)
 
@@ -380,6 +408,122 @@ class Repo:
             (str(current + amount), now.isoformat(), trade_date.isoformat()),
         )
 
+    # ------------------------------------------------------------------ 입출금
+    def add_cashflow(
+        self,
+        *,
+        at: datetime,
+        trade_date: date,
+        kind: str,
+        amount_usd: Decimal,
+        note: str = "",
+        source: str = "manual",
+    ) -> int:
+        """입금(DEPOSIT)·출금(WITHDRAWAL) 한 건 기록. 금액은 양수로 넘긴다."""
+        if kind not in CASHFLOW_KINDS:
+            raise ValueError(f"알 수 없는 입출금 종류: {kind}")
+        if amount_usd <= ZERO:
+            raise ValueError("입출금 금액은 0보다 커야 합니다")
+        cursor = self.conn.execute(
+            "INSERT INTO cashflows (at, trade_date, kind, amount_usd, note, source) VALUES (?, ?, ?, ?, ?, ?)",
+            (at.isoformat(), trade_date.isoformat(), kind, str(amount_usd), note, source),
+        )
+        return int(cursor.lastrowid)
+
+    def cashflows(self, start: datetime | None = None, end: datetime | None = None) -> list[Cashflow]:
+        sql = "SELECT * FROM cashflows"
+        params: list[str] = []
+        clauses = []
+        if start is not None:
+            clauses.append("at >= ?")
+            params.append(start.isoformat())
+        if end is not None:
+            clauses.append("at < ?")
+            params.append(end.isoformat())
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY at, id"
+        rows = self.conn.execute(sql, params).fetchall()
+        return [
+            Cashflow(
+                id=int(row["id"]),
+                at=datetime.fromisoformat(row["at"]),
+                kind=row["kind"],
+                amount_usd=dec(row["amount_usd"]),
+                note=row["note"] or "",
+                source=row["source"],
+            )
+            for row in rows
+        ]
+
+    def net_cashflow(self, start: datetime | None = None, end: datetime | None = None) -> Decimal:
+        """순입금 = 입금 합계 - 출금 합계."""
+        return sum((flow.signed_usd for flow in self.cashflows(start, end)), ZERO)
+
+    def delete_cashflow(self, flow_id: int) -> bool:
+        cursor = self.conn.execute("DELETE FROM cashflows WHERE id=?", (flow_id,))
+        return cursor.rowcount > 0
+
+    # --------------------------------------------------------------- 자산 곡선
+    def record_equity_point(
+        self,
+        *,
+        at: datetime,
+        trade_date: date,
+        equity_usd: Decimal,
+        cash_usd: Decimal,
+        net_flow_usd: Decimal,
+        mode: str,
+    ) -> None:
+        """같은 시각(초 단위) 기록은 덮어쓴다 — 5분 사이클 + 화면 갱신이 겹치지 않게."""
+        key = at.replace(microsecond=0).isoformat()
+        self.conn.execute(
+            "INSERT INTO equity_history (at, trade_date, equity_usd, cash_usd, net_flow_usd, mode)"
+            " VALUES (?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(at) DO UPDATE SET equity_usd=excluded.equity_usd, cash_usd=excluded.cash_usd,"
+            " net_flow_usd=excluded.net_flow_usd, mode=excluded.mode, trade_date=excluded.trade_date",
+            (key, trade_date.isoformat(), str(equity_usd), str(cash_usd), str(net_flow_usd), mode),
+        )
+
+    def equity_points(self, start: datetime | None = None, end: datetime | None = None) -> list[EquityPoint]:
+        sql = "SELECT * FROM equity_history"
+        params: list[str] = []
+        clauses = []
+        if start is not None:
+            clauses.append("at >= ?")
+            params.append(start.isoformat())
+        if end is not None:
+            clauses.append("at < ?")
+            params.append(end.isoformat())
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY at"
+        rows = self.conn.execute(sql, params).fetchall()
+        return [
+            EquityPoint(
+                at=datetime.fromisoformat(row["at"]),
+                trade_date=date.fromisoformat(row["trade_date"]),
+                equity_usd=dec(row["equity_usd"]),
+                cash_usd=dec(row["cash_usd"]),
+                net_flow_usd=dec(row["net_flow_usd"]),
+                mode=row["mode"],
+            )
+            for row in rows
+        ]
+
+    def last_equity_point(self) -> EquityPoint | None:
+        row = self.conn.execute("SELECT * FROM equity_history ORDER BY at DESC LIMIT 1").fetchone()
+        if row is None:
+            return None
+        return EquityPoint(
+            at=datetime.fromisoformat(row["at"]),
+            trade_date=date.fromisoformat(row["trade_date"]),
+            equity_usd=dec(row["equity_usd"]),
+            cash_usd=dec(row["cash_usd"]),
+            net_flow_usd=dec(row["net_flow_usd"]),
+            mode=row["mode"],
+        )
+
     # ------------------------------------------------------------------ 유틸
     def bulk(self, statements: Iterable[tuple[str, tuple[object, ...]]]) -> None:
         for sql, params in statements:
@@ -387,7 +531,7 @@ class Repo:
 
     def table_counts(self) -> Mapping[str, int]:
         out = {}
-        for table in ("positions", "signals", "cooldowns", "orders", "day_state"):
+        for table in ("positions", "signals", "cooldowns", "orders", "day_state", "cashflows", "equity_history"):
             row = self.conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
             out[table] = int(row["n"])
         return out

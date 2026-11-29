@@ -210,12 +210,15 @@ def test_status_payload_shape(harness):
     assert body["mode"] == "dry-run"
     assert body["account"]["equity_usd"] == "380.00"
     assert body["account"]["buffer_usd"] == "57.00"  # max(380*15%, 55)
-    assert body["slots"] == {
-        "total": 2,
-        "used": 0,
-        "free": 2,
-        "tier": {"entry_usd": "75.00", "cap_usd": "150.00"},
-    }
+    slots = body["slots"]
+    assert (slots["total"], slots["used"], slots["free"]) == (2, 0, 2)
+    # 동적 시드: $380 -> 버퍼 57.00 · 슬롯 161.50 · 1차 80.75
+    assert slots["tier"] == {"entry_usd": "80.75", "cap_usd": "161.50"}
+    assert slots["sizing"]["mode"] == "dynamic_proportional"
+    assert slots["sizing"]["buffer_usd"] == "57.00"
+    assert slots["sizing"]["usable_usd"] == "323.00"
+    assert slots["sizing"]["slot_cap_usd"] == "161.50"
+    assert slots["sizing"]["add_usd"] == "80.75"
     assert len(body["universe"]) == 8
     assert {item["symbol"] for item in body["universe"]} == set(UNIVERSE)
     assert set(body["guards"]) == {
@@ -456,3 +459,82 @@ def test_cli_exposes_web_options():
     assert defaults.web is False
     assert defaults.host == "127.0.0.1"
     assert defaults.port == 8080
+
+
+# ---------------------------------------------------------------- 성과판 API
+def test_performance_endpoint_returns_board(harness):
+    status, body = harness.request("GET", "/api/performance?period=all")
+    assert status == 200
+    perf = body["performance"]
+    assert perf["mode"] == "dry-run"
+    assert Decimal(perf["equity_usd"]) == Decimal("380")
+    assert Decimal(perf["net_contributed_usd"]) == Decimal("380")  # 기본 시작금이 원금으로 기록된다
+    assert Decimal(perf["pnl_usd"]) == Decimal("0")
+    assert perf["mdd"]["current_pct"] is not None
+    assert perf["sizing"]["entry_usd"] == "80.75"
+    assert "curve" in perf and "cashflows" in perf
+    assert len(perf["status"]["universe"]) == 8
+
+
+def test_performance_accepts_period_month(harness):
+    status, body = harness.request("GET", "/api/performance?period=month")
+    assert status == 200
+    assert body["performance"]["period"] == "month"
+    status, body = harness.request("GET", "/api/performance?period=30d")
+    assert status == 200
+    assert body["performance"]["period"] == "days:30"
+
+
+def test_performance_rejects_unknown_period(harness):
+    status, body = harness.request("GET", "/api/performance?period=lastyear")
+    assert status == 400
+    assert body["error"] == "bad-period"
+
+
+def test_cashflow_endpoint_records_deposit_and_withdrawal(harness):
+    # 첫 조회에서 기존 잔고 $380 이 원금으로 잡힌다
+    _s, first = harness.request("GET", "/api/performance")
+    assert Decimal(first["performance"]["net_contributed_usd"]) == Decimal("380")
+    status, body = harness.request("POST", "/api/cashflow", body={"kind": "DEPOSIT", "amount_usd": "1000", "note": "추가 입금"})
+    assert status == 200
+    assert body["cashflow"]["kind"] == "DEPOSIT"
+    status, body = harness.request("POST", "/api/cashflow", body={"kind": "출금", "amount_usd": 80})
+    assert status == 200
+    assert body["cashflow"]["kind"] == "WITHDRAWAL"
+    _status, perf = harness.request("GET", "/api/performance")
+    assert Decimal(perf["performance"]["net_contributed_usd"]) == Decimal("1300")  # 380 + 1000 - 80
+    flows = perf["performance"]["cashflows"]
+    assert len(flows) == 3
+    status, body = harness.request("POST", "/api/cashflow", body={"action": "delete", "id": flows[0]["id"]})
+    assert status == 200
+    _status, perf = harness.request("GET", "/api/performance")
+    assert Decimal(perf["performance"]["net_contributed_usd"]) == Decimal("1380")
+
+
+def test_cashflow_endpoint_validates(harness):
+    status, body = harness.request("POST", "/api/cashflow", body={"kind": "DEPOSIT", "amount_usd": "-5"})
+    assert status == 400
+    status, body = harness.request("POST", "/api/cashflow", body={"kind": "DEPOSIT", "amount_usd": "abc"})
+    assert status == 400
+    status, body = harness.request("POST", "/api/cashflow", body={"kind": "TRANSFER", "amount_usd": "10"})
+    assert status == 400
+    status, body = harness.request("POST", "/api/cashflow", body={"action": "delete", "id": 999})
+    assert status == 404
+
+
+def test_cashflow_requires_token(harness):
+    status, body = harness.request("POST", "/api/cashflow", token=None, body={"kind": "DEPOSIT", "amount_usd": "10"})
+    assert status == 401
+
+
+def test_performance_allows_github_pages_origin(harness):
+    status, body = harness.request(
+        "GET", "/api/performance", token=None, origin="https://jongringer.github.io"
+    )
+    assert status == 200
+    assert body["ok"] is True
+
+
+def test_performance_blocks_unknown_origin(harness):
+    status, _body = harness.request("GET", "/api/performance", token=None, origin="https://evil.example")
+    assert status == 401

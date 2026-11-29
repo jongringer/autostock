@@ -98,11 +98,11 @@ class EnginePaperTests(unittest.TestCase):
         self.assertEqual(report.buys[0].status, ORDER_STATUS_FILLED)
         position = self.h.repo.position("NVDA")
         self.assertIsNotNone(position)
-        self.assertEqual(position.qty, d("0.781250"))  # 75 / 96 (v3.3 $400 미만 구간), 소수 6자리 내림
+        self.assertEqual(position.qty, d("0.841145"))  # 동적 시드: $380 -> 1차 80.75 / 96, 소수 6자리 내림
         self.assertEqual(position.avg_price, d("96"))
         self.assertEqual(position.tp_target_pct, d("8.0"))  # VIX 15.5 < 18
         self.assertEqual(position.entry_vix, d("15.5"))
-        self.assertEqual(self.h.broker.account().cash_usd.quantize(d("0.01")), d("305.00"))
+        self.assertEqual(self.h.broker.account().cash_usd.quantize(d("0.01")), d("299.25"))
         records = self.h.orders()
         self.assertEqual(records[0].side, "BUY")
         self.assertEqual(records[0].status, "FILLED")

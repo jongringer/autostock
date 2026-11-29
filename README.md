@@ -1,6 +1,9 @@
-# ALPHA SHIELD v3.3 (6-1-F)
+# ALPHA SHIELD v3.4 · toss자동매매 (6-1-F)
 
-미국장 **2슬롯 고정 · Hark ATR 정규화 &amp; 깊이 순위(2.5배 캡) · VIX 가변 목표 익절 · 다중 방어막 · 계좌 Kill Switch** 소수점 자동매매 시스템.
+미국장 **2슬롯 고정 · 동적 비례 시드 · Hark ATR 정규화 &amp; 깊이 순위(2.5배 캡) · VIX 가변 목표 익절 · 다중 방어막 · 계좌 Kill Switch** 소수점 자동매매 시스템.
+
+> **성과판 · 투자상황 PWA**: <https://jongringer.github.io/autostock/> — 폰 크롬에서 "앱 설치 / 홈 화면에 추가"로 standalone 앱처럼 열립니다.
+> `📊 성과판`(토탈 수익·MDD·랭킹·수익 그래프·입출금 원장)과 `⚡ 투자상황`(총자산·예수금·자동 1회 매수금·슬롯·8종목 감시·방어막) 두 탭.
 
 토스증권 Open API(1.2.28)로 **금액 기반 소수점 매수 + 소수점 수량 매도**를 수행하고, 기본값은 절대 주문을 내지 않는 **dry-run** 입니다.
 
@@ -8,7 +11,8 @@
 |---|---|
 | 유니버스 | NVDA(1.5) TSLA(1.4) AMZN(1.2) TSM(1.1) AVGO(1.0) QQQ(1.0) AAPL(0.9) GOOGL(0.9) |
 | 자금 | 해외 약 50만 원($370~$382), **항상 2슬롯 고정** |
-| 1회 진입 / 종목 상한 | 자산 < $400 → **$75 / $150** · $400~$500 미만 → **$85 / $170** · $500 이상 → **$120 / $240** (권장안 A) |
+| **동적 시드 (기본)** | 매 사이클 계좌 총자산으로 자동 재계산 — 버퍼 `max(총자산 15%, $55)` → 운용가능 `÷2슬롯` → **1차 50% / 물타기 50%** · `$380 → 80.75/161.50` · `$1,000 → 212.50/425.00` · `$5,000 → 1,062.50/2,125.00` |
+| (대안) 3단 고정 | `capital.sizing_mode: tiered` — 자산 < $400 → **$75 / $150** · $400~$500 미만 → **$85 / $170** · $500 이상 → **$120 / $240** |
 | 현금 안전 버퍼 | `max(자산 × 15%, $55.00)` · 최소 주문 $10 미만 금지 |
 | 진입 | 장중 고점 대비 `-0.52 × ATR(20)%` 이상 눌림 + `RSI(2) ≤ 15` + `주가 ≥ SMA200 × 0.95` |
 | 슬롯 점수 | `알파 가중치 × min(|낙폭| ÷ 진입 임계, 2.5)` (낙폭 비율 2.5배 상한 캡) |
@@ -57,7 +61,8 @@
 config/                     전략·가드·거시/시장 캘린더 (사람이 읽고 고치는 값)
 src/alpha_shield/
   cli.py                    진입점 (--mode, --once, --loop, --check, --web ...)
-  web.py                    봇 내장 웹 대시보드 (http.server, /api/status·/api/control·/api/run-once)
+  web.py                    봇 내장 웹 (http.server, /api/status·/api/control·/api/run-once·/api/performance·/api/cashflow, /performance)
+  reporting/performance.py  입출금 원장 · 자산 곡선 · 수익률/MDD/FIFO 승률 계산
   webui.py                  대시보드 화면 (한글 반응형 HTML/CSS/JS, 외부 CDN 없음)
   clock.py                  America/New_York 기준, 로그는 KST 병기
   config.py                 YAML/환경변수 로딩·검증 (fail-fast, 3단 자금 구간)

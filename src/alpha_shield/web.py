@@ -24,7 +24,7 @@ from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from . import __version__
 from .broker.dryrun import DryRunBroker
@@ -37,6 +37,7 @@ from .guards.account import AccountRegulationGuard
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
 from .models import Bar, CycleReport, Position, Quote
 from .numeric import ZERO, dec, pct4
+from .reporting.performance import ensure_initial_deposit, record_cashflow, summarize as performance_summary, sync_equity
 from .safety import AccountKillSwitch, HaltSwitch, LiveOrdersDisabled, SafetyLock
 from .state.repo import Repo
 from .strategy.entry import SymbolInputs, entry_threshold_pct, evaluate_entry
@@ -533,7 +534,7 @@ class WebApp:
             buffer = capital.cash_buffer(equity)
             spendable = max(cash - buffer, ZERO)
             positions = repo.positions()
-            tier_entry, tier_cap = capital.tier(equity)
+            sizing = capital.sizing(equity)
             day = repo.day_state(today)
             equity_open = day.equity_open if day is not None else None
             pnl_usd = (equity - equity_open) if equity_open is not None else ZERO
@@ -575,7 +576,17 @@ class WebApp:
                     "total": capital.slots,
                     "used": len(positions),
                     "free": free_slots(capital.slots, positions),
-                    "tier": {"entry_usd": _money(tier_entry), "cap_usd": _money(tier_cap)},
+                    "tier": {"entry_usd": _money(sizing.entry_usd), "cap_usd": _money(sizing.symbol_cap_usd)},
+                    "sizing": {
+                        "mode": sizing.mode,
+                        "buffer_usd": _money(sizing.buffer_usd),
+                        "usable_usd": _money(sizing.usable_usd),
+                        "slot_cap_usd": _money(sizing.slot_cap_usd),
+                        "entry_usd": _money(sizing.entry_usd),
+                        "add_usd": _money(sizing.add_usd),
+                        "symbol_cap_usd": _money(sizing.symbol_cap_usd),
+                        "formula": "버퍼 max(총자산 15%, $55) → 운용가능 ÷ 2슬롯 → 1차 50% / 물타기 50%",
+                    },
                 },
                 "safety": self._safety_view(repo),
                 "kill_switch": self._kill_switch_view(repo),
@@ -1133,6 +1144,98 @@ class WebApp:
             return 500, {"ok": False, "error": "cycle-failed", "detail": str(exc)}
         return 200, {"ok": True, "message": "사이클 1회를 실행했습니다.", "report": dict(summary)}
 
+    def cashflow(self, payload: Mapping[str, Any]) -> tuple[int, dict[str, Any]]:
+        """입출금 원장 수동 입력/삭제 — 입금은 수익이 아니다."""
+        action = str(payload.get("action") or "add").strip().lower()
+        repo = self.repo_factory()
+        try:
+            if action == "delete":
+                try:
+                    flow_id = int(payload.get("id"))
+                except (TypeError, ValueError):
+                    return 400, {"ok": False, "error": "bad-request", "detail": "id 가 필요합니다"}
+                removed = repo.delete_cashflow(flow_id)
+                if not removed:
+                    return 404, {"ok": False, "error": "not-found", "detail": "해당 입출금 기록이 없습니다"}
+                return 200, {"ok": True, "message": "입출금 기록을 삭제했습니다."}
+            kind = str(payload.get("kind") or "DEPOSIT").strip().upper()
+            if kind in ("입금", "DEPOSIT"):
+                kind = "DEPOSIT"
+            elif kind in ("출금", "WITHDRAWAL", "WITHDRAW"):
+                kind = "WITHDRAWAL"
+            else:
+                return 400, {"ok": False, "error": "bad-kind", "detail": "kind 는 DEPOSIT 또는 WITHDRAWAL 입니다"}
+            try:
+                amount = dec(payload.get("amount_usd"))
+            except Exception:  # noqa: BLE001
+                return 400, {"ok": False, "error": "bad-amount", "detail": "amount_usd 숫자가 필요합니다"}
+            if amount <= ZERO:
+                return 400, {"ok": False, "error": "bad-amount", "detail": "금액은 0보다 커야 합니다"}
+            if amount > dec("1000000"):
+                return 400, {"ok": False, "error": "bad-amount", "detail": "한 건 $1,000,000 을 넘을 수 없습니다"}
+            flow = record_cashflow(
+                repo,
+                at=self.clock(),
+                kind=kind,
+                amount_usd=amount,
+                note=str(payload.get("note") or ""),
+                source="manual",
+            )
+            return 200, {
+                "ok": True,
+                "message": f"{'입금' if kind == 'DEPOSIT' else '출금'} ${amount} 을(를) 기록했습니다.",
+                "cashflow": {"id": flow.id, "kind": flow.kind, "amount_usd": str(flow.amount_usd)},
+            }
+        finally:
+            repo.close()
+
+
+# ====================================================================== 성과판 API
+def _query(query: str, key: str) -> str | None:
+    for part in query.split("&"):
+        name, _, value = part.partition("=")
+        if name == key:
+            return unquote(value)
+    return None
+
+
+def _period_arg(raw: str | None) -> str:
+    value = (raw or "all").strip()
+    allowed = {"all", "today", "week", "month", "30d"}
+    if value == "30d":
+        return "days:30"
+    if value.startswith("days:") or value.startswith("from:"):
+        return value
+    if value not in allowed:
+        raise ValueError(f"알 수 없는 기간: {value}")
+    return value
+
+
+def performance_view(app: "WebApp", period: str = "all") -> dict[str, Any]:
+    """성과판 한 장 — 입출금 분리 수익률·MDD·랭킹 + 투자상황 탭에 쓰는 상태 요약."""
+    status = app.status()
+    account = status.get("account") or {}
+    equity = dec(account["equity_usd"]) if account.get("equity_usd") else app.settings.paper_starting_cash
+    cash = dec(account["cash_usd"]) if account.get("cash_usd") else app.settings.paper_starting_cash
+    mode = status.get("mode") or app.active_mode()
+    now = app.clock()
+    repo = app.repo_factory()
+    try:
+        # 첫 기록: 지금 계좌 자산을 '기존 잔고'로 잡아야 이후 수익률·MDD 의 분모가 선다
+        ensure_initial_deposit(repo, at=now, equity_usd=equity)
+        last = repo.last_equity_point()
+        stale = last is None or (now - last.at).total_seconds() >= 120
+        if mode != "dry-run" and stale:
+            sync_equity(repo, equity_usd=equity, cash_usd=cash, now=now, mode=mode, detect_flow=mode == "live")
+        board = performance_summary(repo, equity_usd=equity, cash_usd=cash, now=now, period=period)
+    finally:
+        repo.close()
+    board["mode"] = mode
+    board["sizing"] = (status.get("slots") or {}).get("sizing")
+    board["account"] = account
+    board["status"] = status
+    return {"ok": True, "performance": board}
+
 
 # ====================================================================== HTTP 서버
 MAX_BODY = 64 * 1024
@@ -1154,6 +1257,24 @@ class _Handler(BaseHTTPRequestHandler):
         host = urlparse(origin).hostname or ""
         return host in ("127.0.0.1", "localhost", "::1")
 
+    def _allowed_origin(self) -> str | None:
+        """성과판(PWA)이 봇에 붙을 수 있는 출처 — 사용자 본인 Pages 와 로컬만."""
+        origin = self.headers.get("Origin")
+        if not origin:
+            return None
+        parsed = urlparse(origin)
+        host = parsed.hostname or ""
+        if host in ("127.0.0.1", "localhost", "::1"):
+            return origin
+        if parsed.scheme == "https" and host == "jongringer.github.io":
+            return origin
+        return None
+
+    def _cors_page_ok(self) -> bool:
+        """토큰 없이도 되는 읽기 전용 접근을 위한 출처 검사(로컬 + 본인 Pages)."""
+        origin = self.headers.get("Origin")
+        return True if not origin else self._allowed_origin() is not None
+
     def _token_ok(self) -> bool:
         supplied = self.headers.get("X-Alpha-Token") or ""
         if not supplied:
@@ -1172,8 +1293,31 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
+        origin = self._allowed_origin()
+        if origin is not None:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Alpha-Token")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
+
+    def _static(self, path: Path, content_type: str) -> None:
+        try:
+            body = path.read_bytes()
+        except OSError:
+            self._json(404, {"ok": False, "error": "not-found"})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    @property
+    def _docs_dir(self) -> Path:
+        return Path(self.app.settings.root) / "docs"
 
     def _html(self, html: str) -> None:
         body = html.encode("utf-8")
@@ -1201,13 +1345,53 @@ class _Handler(BaseHTTPRequestHandler):
         return payload if isinstance(payload, Mapping) else None
 
     # -- 라우트 -------------------------------------------------------
+    def do_OPTIONS(self) -> None:  # noqa: N802 - stdlib 시그니처
+        origin = self._allowed_origin()
+        self.send_response(204 if origin else 403)
+        if origin:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Alpha-Token")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_GET(self) -> None:  # noqa: N802 - stdlib 시그니처
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
         if path in ("/", "/index.html"):
             self._html(PAGE.replace("__TOKEN__", self.app.token))
             return
+        if path in ("/performance", "/performance/", "/board"):
+            self._static(self._docs_dir / "index.html", "text/html; charset=utf-8")
+            return
+        if path == "/manifest.webmanifest":
+            self._static(self._docs_dir / "manifest.webmanifest", "application/manifest+json; charset=utf-8")
+            return
+        if path == "/sw.js":
+            self._static(self._docs_dir / "sw.js", "application/javascript; charset=utf-8")
+            return
+        if path in ("/icon.svg", "/icon-192.png", "/icon-512.png"):
+            suffix = Path(path).suffix
+            content_type = "image/svg+xml" if suffix == ".svg" else "image/png"
+            self._static(self._docs_dir / path.lstrip("/"), content_type)
+            return
         if path == "/api/health":
             self._json(200, {"ok": True, "version": __version__})
+            return
+        if path == "/api/performance":
+            if not (self._cors_page_ok() and (self._token_ok() or self._allowed_origin() is not None)):
+                self._json(401, {"ok": False, "error": "unauthorized", "detail": "토큰 또는 허용된 출처가 필요합니다"})
+                return
+            try:
+                period = _period_arg(_query(parsed.query, "period"))
+                self._json(200, performance_view(self.app, period))
+            except ValueError as exc:
+                self._json(400, {"ok": False, "error": "bad-period", "detail": str(exc)})
+            except Exception as exc:  # noqa: BLE001
+                LOG.exception("성과판 조회 실패")
+                self._json(500, {"ok": False, "error": "performance-failed", "detail": str(exc)})
             return
         if path == "/api/status":
             if not self._token_ok():
@@ -1228,8 +1412,23 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib 시그니처
         path = urlparse(self.path).path
-        if path not in ("/api/control", "/api/run-once"):
+        if path not in ("/api/control", "/api/run-once", "/api/cashflow"):
             self._json(404, {"ok": False, "error": "not-found", "path": path})
+            return
+        if path == "/api/cashflow":
+            if not (self._cors_page_ok() and (self._token_ok() or self._allowed_origin() is not None)):
+                self._json(401, {"ok": False, "error": "unauthorized", "detail": "토큰 또는 허용된 출처가 필요합니다"})
+                return
+            payload = self._read_json()
+            if payload is None:
+                self._json(400, {"ok": False, "error": "bad-request", "detail": "JSON 본문을 읽을 수 없습니다"})
+                return
+            try:
+                code, body = self.app.cashflow(payload)
+            except Exception as exc:  # noqa: BLE001
+                LOG.exception("입출금 기록 실패")
+                code, body = 500, {"ok": False, "error": "cashflow-failed", "detail": str(exc)}
+            self._json(code, body)
             return
         if not self._cors_ok():
             self._json(403, {"ok": False, "error": "bad-origin", "detail": "로컬 화면에서만 조작할 수 있습니다"})
