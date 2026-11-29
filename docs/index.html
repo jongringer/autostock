@@ -1122,11 +1122,27 @@ async function saveFlow(){
   const now = new Date();
   b.cashflows.unshift({id, at:now.toISOString(), at_kst:now.toLocaleString("ko-KR"), kind,
     amount_usd:String(amount), note:$("flowNote").value || "데모 입력", source:"demo"});
-  if (kind === "DEPOSIT"){ b.deposits_usd = String(Number(b.deposits_usd)+amount); b.net_contributed_usd = String(Number(b.net_contributed_usd)+amount); b.invested_usd = b.net_contributed_usd; }
-  else { b.withdrawals_usd = String(Number(b.withdrawals_usd)+amount); b.net_contributed_usd = String(Number(b.net_contributed_usd)-amount); b.invested_usd = b.net_contributed_usd; }
+  const sign = kind === "DEPOSIT" ? 1 : -1;
+  if (kind === "DEPOSIT") b.deposits_usd = String(Number(b.deposits_usd)+amount);
+  else b.withdrawals_usd = String(Number(b.withdrawals_usd)+amount);
+  b.net_contributed_usd = String(r2(Number(b.net_contributed_usd) + sign*amount));
+  b.invested_usd = b.net_contributed_usd;
+  // 입금은 예수금·총자산을 함께 올린다 (수익은 그대로)
+  b.equity_usd = String(r2(Number(b.equity_usd) + sign*amount));
+  b.cash_usd = String(r2(Number(b.cash_usd) + sign*amount));
+  if (state.status && state.status.account){
+    state.status.account.equity_usd = b.equity_usd;
+    state.status.account.cash_usd = b.cash_usd;
+    const sz = sizing(Number(b.equity_usd));
+    state.status.slots.sizing = {mode:"dynamic_proportional", buffer_usd:String(sz.buffer), usable_usd:String(sz.usable),
+      slot_cap_usd:String(sz.slotCap), entry_usd:String(sz.entry), add_usd:String(sz.add), symbol_cap_usd:String(sz.slotCap)};
+  }
+  const invNow = Number(b.net_contributed_usd) || 1;
+  b.pnl_pct = String(Math.round(Number(b.pnl_usd)/invNow*10000)/100);
+  b.lifetime_pnl_pct = b.pnl_pct;
   $("flowModal").classList.remove("on");
   toast("데모 미리보기에 반영했습니다 · 봇 연결 시 실제 원장에 기록됩니다");
-  renderPerf();
+  renderPerf(); renderLive();
 }
 function openList(){
   const rows = (state.board.performance.cashflows || []);
