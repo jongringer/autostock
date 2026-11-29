@@ -17,11 +17,12 @@
 <script>
   (function(){
     var params = new URLSearchParams(location.search);
-    var tab = params.get("tab") || "perf";
-    var market = params.get("market") || "";
-    var src = "./index.html?tab=" + encodeURIComponent(tab);
-    if (market) src += "&market=" + encodeURIComponent(market);
-    document.getElementById("frame").src = src;
+    var pass = new URLSearchParams();
+    pass.set("tab", params.get("tab") || "perf");
+    ["market", "reset"].forEach(function(key){
+      if (params.get(key)) pass.set(key, params.get(key));
+    });
+    document.getElementById("frame").src = "./index.html?" + pass.toString();
   })();
 </script>
 </body>
