@@ -255,7 +255,10 @@ def test_usd_deposit_still_works_through_cashflows(harness):
     assert status == 200
     assert body["cashflow"]["currency"] == "USD"
     status, perf = harness.request("GET", "/api/performance?period=all&market=us")
-    assert perf["performance"]["deposits_usd"] == "380.00"
+    # dry-run 기본 자금 $380(최초 잔고 기록) + 컨펌한 $380 = 원금 $760, 총자산도 함께 커진다
+    assert perf["performance"]["deposits_usd"] == "760.00"
+    assert perf["performance"]["equity_usd"] == "760.00"
+    assert perf["performance"]["pnl_usd"] == "0.00"
 
 
 def test_legacy_cashflow_endpoint_defaults_to_usd(harness):

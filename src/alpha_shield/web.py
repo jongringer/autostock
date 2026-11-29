@@ -661,7 +661,14 @@ class WebApp:
                 return {"equity_usd": None, "cash_usd": None, "positions_value": None, "buffer_usd": None,
                         "spendable_usd": None, "source": "live", "error": str(exc)}
             return self._account_payload(account, "live")
-        broker = DryRunBroker(self.settings.paper_starting_cash, clock=self.clock)
+        # dry-run: 시작 자금 + 사용자가 입금 컨펌한 금액(최초 잔고 기록은 이미 시작 자금이므로 제외)
+        user_flows = sum(
+            (flow.signed_usd for flow in repo.cashflows(currency="USD") if flow.source != "initial"), ZERO
+        )
+        starting = self.settings.paper_starting_cash + user_flows
+        if starting < ZERO:
+            starting = ZERO
+        broker = DryRunBroker(starting, clock=self.clock)
         account = broker.account()
         return self._account_payload(account, "dry-run")
 

@@ -337,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
 
     repo = Repo(Database(settings.db_path))
     kr_strategy = None
-    if args.web or args.market in ("kr", "both"):
+    if args.web or args.check or args.market in ("kr", "both"):
         try:
             kr_strategy = load_strategy_kr(
                 (root / "config" / "strategy_kr.yaml") if root is not None else None
