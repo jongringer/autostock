@@ -733,3 +733,53 @@ def test_control_set_interval_supports_one_second_and_persists(tmp_path):
     app2 = make_app()
     assert app2.runner.interval == 10
     assert app2.runner.fast_interval == 1
+
+
+def test_day_night_theme_toggle_in_webui_and_docs(harness):
+    # Built-in web dashboard (webui.py)
+    parsed = urlparse(harness.base_url)
+    conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=10)
+    conn.request("GET", f"/?token={TOKEN}")
+    response = conn.getresponse()
+    html = response.read().decode("utf-8")
+    conn.close()
+    assert response.status == 200
+    assert "themeToggleBtn" in html
+    assert 'data-theme="day"' in html
+    assert 'data-theme="night"' in html
+    assert "alpha_theme" in html
+
+    # Static PWA docs/index.html
+    index_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert "themeToggleBtn" in index_html
+    assert 'data-theme="day"' in index_html
+    assert 'data-theme="night"' in index_html
+    assert "alpha_theme" in index_html
+    assert "#FAF7F2" in index_html
+
+
+def test_sqlite_connection_works_across_worker_threads(tmp_path):
+    """웹 스레드에서 생성한 Repo/Database 를 백그라운드 루프 스레드에서 사용해도 충돌하지 않아야 한다."""
+    import threading
+
+    db = Database(tmp_path / "thread_test.db")
+    db.initialize()
+    repo = Repo(db)
+    errors: list[Exception] = []
+
+    def worker():
+        try:
+            repo.kv_set("thread_check", "ok")
+            assert repo.kv_get("thread_check") == "ok"
+            assert repo.positions() == []
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    t = threading.Thread(target=worker)
+    t.start()
+    t.join(timeout=5)
+    repo.close()
+    assert not errors, f"cross-thread SQLite failed: {errors!r}"
+
+
+

@@ -38,6 +38,27 @@ LOG = logging.getLogger(__name__)
 FINAL_ORDER_STATUSES = {"FILLED", "CANCELED", "REJECTED", "CANCEL_REJECTED", "REPLACE_REJECTED", "REPLACED"}
 
 
+def _extract_cash_buying_power(payload: object, *, currency: str) -> Decimal:
+    if not isinstance(payload, Mapping):
+        LOG.warning("토스 buying-power(%s) 응답 형식 이상: %s", currency, type(payload).__name__)
+        return ZERO
+    raw = payload.get("cashBuyingPower")
+    if raw not in (None, ""):
+        val = dec(raw)
+        if val == ZERO and any(
+            payload.get(k) not in (None, "", "0", "0.0", "0.00", 0)
+            for k in ("buyingPower", "orderableAmount", "withdrawableAmount", "availableCash")
+        ):
+            LOG.warning("토스 buying-power(%s) cashBuyingPower=0 이지만 다른 잔고 키 존재: %s", currency, dict(payload))
+        return val
+    for key in ("orderableAmount", "availableCash", "buyingPower"):
+        if payload.get(key) not in (None, ""):
+            LOG.warning("토스 buying-power(%s) cashBuyingPower 누락 — %s 사용", currency, key)
+            return dec(payload[key])
+    LOG.warning("토스 buying-power(%s) 잔고 키 없음: %s", currency, list(payload.keys()))
+    return ZERO
+
+
 class TossBroker:
     name = "live"
 
@@ -70,7 +91,7 @@ class TossBroker:
     # ------------------------------------------------------------------ 계좌
     def account(self) -> AccountState:
         cash_payload = self.client.get("/api/v1/buying-power", params={"currency": "USD"}, needs_account=True)
-        cash = dec((cash_payload or {}).get("cashBuyingPower", "0"))
+        cash = _extract_cash_buying_power(cash_payload, currency="USD")
         holdings = self.client.get("/api/v1/holdings", needs_account=True) or {}
         views: dict[str, PositionView] = {}
         market_value = ZERO
@@ -300,7 +321,7 @@ class TossKrBroker:
     # ------------------------------------------------------------------ 계좌
     def account(self) -> AccountState:
         cash_payload = self.client.get("/api/v1/buying-power", params={"currency": "KRW"}, needs_account=True)
-        cash = dec((cash_payload or {}).get("cashBuyingPower", "0"))
+        cash = _extract_cash_buying_power(cash_payload, currency="KRW")
         holdings = self.client.get("/api/v1/holdings", needs_account=True) or {}
         views: dict[str, PositionView] = {}
         market_value = ZERO

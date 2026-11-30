@@ -12,8 +12,20 @@ PAGE = r"""<!doctype html>
 <meta name="theme-color" content="#050811">
 <meta name="robots" content="noindex, nofollow">
 <title>ALPHA SHIELD v3.4 · 올인원 봇 콕핏</title>
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem("alpha_theme") || "night";
+    document.documentElement.setAttribute("data-theme", t);
+    if (t === "day") {
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute("content", "#FAF7F2");
+    }
+  } catch(e) {}
+})();
+</script>
 <style>
-  :root{
+  :root, [data-theme="night"]{
     --bg:#050811; --bg2:#090f1d;
     --card:rgba(17,24,40,.84); --card2:rgba(22,31,52,.88); --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.15);
     --fg:#f6f9ff; --fg2:#c9d5ea; --muted:#8c9bb8;
@@ -21,6 +33,135 @@ PAGE = r"""<!doctype html>
     --shadow:0 20px 50px -15px rgba(0,0,0,.66), inset 0 1px 0 0 rgba(255,255,255,.09);
     --shadow-sm:0 10px 26px -10px rgba(0,0,0,.5), inset 0 1px 0 0 rgba(255,255,255,.06);
   }
+  /* 피클 오피스 감성 데이 모드 (Day Mode - 웜 아이보리 & 포슬린 파스텔) */
+  [data-theme="day"]{
+    --bg:#FAF7F2; --bg2:#F3ECE1;
+    --card:#FFFFFF; --card2:#FBF9F4; --line:rgba(135,120,100,.14); --line2:rgba(135,120,100,.22);
+    --fg:#2C2621; --fg2:#574F46; --muted:#847C72;
+    --green:#3D7B52; --red:#D64253; --amber:#B8721D; --blue:#3E6FA8; --violet:#7354A8;
+    --shadow:0 14px 34px -10px rgba(120,105,85,.10), 0 2px 8px rgba(120,105,85,.04), inset 0 1px 0 0 rgba(255,255,255,.9);
+    --shadow-sm:0 8px 20px -6px rgba(120,105,85,.08), 0 1px 4px rgba(120,105,85,.03), inset 0 1px 0 0 rgba(255,255,255,.9);
+  }
+  [data-theme="day"] body{
+    background:
+      radial-gradient(1100px 580px at 12% -10%, rgba(230,157,69,.10) 0%, rgba(250,247,242,0) 60%),
+      radial-gradient(940px 520px at 92% -6%, rgba(77,107,83,.09) 0%, rgba(250,247,242,0) 62%),
+      radial-gradient(820px 500px at 50% 106%, rgba(115,84,168,.06) 0%, rgba(250,247,242,0) 68%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--fg);
+  }
+  [data-theme="day"] .topbar{
+    background:rgba(250,247,242,.92); border-bottom-color:var(--line);
+  }
+  [data-theme="day"] .time-card{
+    background:#FFFFFF; border-color:var(--line2); box-shadow:var(--shadow-sm);
+  }
+  [data-theme="day"] .tc-clock{
+    background:linear-gradient(180deg,#2A2420 20%,#4D453E 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  [data-theme="day"] .panel{
+    background:#FFFFFF; border-color:var(--line); box-shadow:var(--shadow);
+  }
+  [data-theme="day"] .panel::before{
+    background:linear-gradient(90deg,transparent,rgba(220,210,195,.4),transparent);
+  }
+  [data-theme="day"] .card{
+    background:#FBF9F4; border-color:var(--line);
+  }
+  [data-theme="day"] .card:hover{
+    border-color:var(--line2); box-shadow:var(--shadow-sm);
+  }
+  [data-theme="day"] .mstatus.open{
+    color:#B82C3D; border-color:rgba(214,66,83,.45); background:#FDECEE;
+    box-shadow:0 4px 14px -4px rgba(214,66,83,.25);
+  }
+  [data-theme="day"] .mstatus.ext{
+    color:#365D87; border-color:rgba(62,111,168,.45); background:#EEF3FA;
+    box-shadow:0 4px 14px -4px rgba(62,111,168,.22);
+  }
+  [data-theme="day"] .mstatus.closed{
+    color:#7E766D; border-color:var(--line2); background:#F3EDE3;
+  }
+  [data-theme="day"] .cockpit-dock{
+    background:rgba(250,247,242,.92); border-bottom-color:var(--line);
+  }
+  [data-theme="day"] .marketbar{
+    background:#EFE8DC; border-color:var(--line2);
+  }
+  [data-theme="day"] .mktbtn{
+    color:var(--muted);
+  }
+  [data-theme="day"] .mktbtn.on{
+    background:#FFFFFF; color:var(--fg); box-shadow:0 2px 8px rgba(120,105,85,.12);
+  }
+  [data-theme="day"] .pay.usd{
+    background:linear-gradient(145deg,#3D7B54 0%,#2A5A3C 100%); border-color:#4D9668; color:#fff;
+  }
+  [data-theme="day"] .pay.krw{
+    background:linear-gradient(145deg,#4A6BAA 0%,#344F82 100%); border-color:#6688CD; color:#fff;
+  }
+  [data-theme="day"] .modal{
+    background:#FFFFFF; border-color:var(--line2); box-shadow:0 24px 60px -15px rgba(100,85,65,.25);
+  }
+  [data-theme="day"] .bot-bar{
+    background:#FFFFFF; border-color:var(--line2);
+  }
+  [data-theme="day"] .bot-toggle.running{
+    background:linear-gradient(135deg,#B82C3D 0%,#8E1F2D 100%); border-color:#D64253; color:#fff;
+  }
+  [data-theme="day"] .bot-toggle.stopped{
+    background:linear-gradient(135deg,#3D7B52 0%,#295537 100%); border-color:#4EA06B; color:#fff;
+  }
+  [data-theme="day"] .chip{
+    background:#FFFFFF; border-color:var(--line2); color:var(--fg2);
+  }
+  [data-theme="day"] button.ghost{
+    background:#FBF9F4; border-color:var(--line2); color:var(--fg2);
+  }
+  [data-theme="day"] button.ghost:hover{
+    background:#EFEAE0; color:var(--fg);
+  }
+  [data-theme="day"] .bot-iv-input{
+    background:#FBF9F4; color:var(--fg); border-color:var(--line2);
+  }
+  [data-theme="day"] .bot-iv-chip{
+    background:#FBF9F4; color:var(--fg2); border-color:var(--line);
+  }
+  [data-theme="day"] .bot-iv-chip:hover{
+    background:#EFEAE0;
+  }
+  [data-theme="day"] .tag.dim{
+    background:#F0EAE0; color:var(--muted); border-color:var(--line);
+  }
+  [data-theme="day"] .tag.brk{
+    background:#F5EFFF; color:#6D4E9F; border-color:#E3D5FC;
+  }
+  [data-theme="day"] .tag.pull{
+    background:#EEF3FA; color:#3E6FA8; border-color:#D4E2F4;
+  }
+  /* 테마 전환 버튼 */
+  .theme-toggle{
+    display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+    border:1px solid var(--line2); background:rgba(17,24,40,.88);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-radius:999px; padding:6px 12px; font-size:12.5px;
+    color:var(--fg2); font-weight:800; box-shadow:var(--shadow-sm);
+    transition:all .2s cubic-bezier(.2,.8,.2,1); font-family:inherit; user-select:none;
+  }
+  .theme-toggle:hover{
+    border-color:rgba(255,255,255,.3); color:var(--fg); transform:translateY(-1px);
+  }
+  [data-theme="day"] .theme-toggle{
+    background:#FFFFFF; border-color:var(--line2); color:var(--fg2);
+    box-shadow:0 2px 8px rgba(120,105,85,.08);
+  }
+  [data-theme="day"] .theme-toggle:hover{
+    border-color:var(--fg2); color:var(--fg); background:#FDFBF7;
+  }
+  .theme-toggle .theme-icon{font-size:13.5px;line-height:1;display:inline-block;transition:transform .25s ease}
+  .theme-toggle:hover .theme-icon{transform:rotate(18deg) scale(1.1)}
   *{box-sizing:border-box;word-break:keep-all}
   html,body{margin:0;padding:0}
   body{
@@ -389,6 +530,10 @@ PAGE = r"""<!doctype html>
     </div>
   </div>
   <div class="topmeta">
+    <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="테마 전환" title="낮/밤 모드 전환">
+      <span class="theme-icon" id="themeIcon">🌙</span>
+      <span class="theme-text" id="themeText">Night</span>
+    </button>
     <span id="clock">–</span>
     <span class="chip" id="conn"><span class="dot"></span><span>연결 중</span></span>
     <button id="refresh" class="ghost">새로고침</button>
@@ -1351,6 +1496,27 @@ PAGE = r"""<!doctype html>
   document.querySelectorAll("[data-krw]").forEach(function(b){
     b.addEventListener("click", function(){ $("krCalc").value = b.getAttribute("data-krw"); updateKrCalc(); });
   });
+
+  function getStoredTheme(){
+    try { return localStorage.getItem("alpha_theme") || "night"; } catch(e){ return "night"; }
+  }
+  function applyTheme(theme){
+    var isDay = theme === "day";
+    document.documentElement.setAttribute("data-theme", isDay ? "day" : "night");
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isDay ? "#FAF7F2" : "#050811");
+    var icon = $("themeIcon");
+    var text = $("themeText");
+    if (icon) icon.textContent = isDay ? "☀️" : "🌙";
+    if (text) text.textContent = isDay ? "Day" : "Night";
+    try { localStorage.setItem("alpha_theme", isDay ? "day" : "night"); } catch(e){}
+  }
+  function toggleTheme(){
+    var cur = document.documentElement.getAttribute("data-theme") || "night";
+    applyTheme(cur === "day" ? "night" : "day");
+  }
+  if ($("themeToggleBtn")) $("themeToggleBtn").addEventListener("click", toggleTheme);
+  applyTheme(getStoredTheme());
 
   load();
   setInterval(function(){ if (!document.hidden) load(); }, 10000);

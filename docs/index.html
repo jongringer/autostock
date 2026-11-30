@@ -17,8 +17,21 @@
   <meta name="apple-mobile-web-app-title" content="toss자동매매">
   <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("alpha_theme") || "night";
+        document.documentElement.setAttribute("data-theme", t);
+        if (t === "day") {
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", "#FAF7F2");
+        }
+      } catch (e) { }
+    })();
+  </script>
   <style>
-    :root {
+    :root,
+    [data-theme="night"] {
       --bg: #04060c;
       --bg2: #080c17;
       --card: rgba(16, 22, 36, .84);
@@ -41,6 +54,400 @@
       --radius-sm: 13px;
       --shadow: 0 22px 54px -16px rgba(0, 0, 0, .68), inset 0 1px 0 0 rgba(255, 255, 255, .10);
       --shadow-sm: 0 12px 28px -10px rgba(0, 0, 0, .52), inset 0 1px 0 0 rgba(255, 255, 255, .07);
+    }
+
+    /* 피클 오피스 감성 데이 모드 (Day Mode - 웜 아이보리 & 포슬린 파스텔 테마) */
+    [data-theme="day"] {
+      --bg: #FAF7F2;
+      --bg2: #F3ECE1;
+      --card: #FFFFFF;
+      --card2: #FBF9F4;
+      --card3: #F0EAE0;
+      --line: rgba(135, 120, 100, .14);
+      --line2: rgba(135, 120, 100, .22);
+      --fg: #2C2621;
+      --fg2: #574F46;
+      --muted: #847C72;
+      --muted2: #A79F93;
+      --red: #D64253;
+      --red2: #B82C3D;
+      --blue: #3E6FA8;
+      --green: #3D7B52;
+      --amber: #B8721D;
+      --violet: #7354A8;
+      --shadow: 0 14px 34px -10px rgba(120, 105, 85, .10), 0 2px 8px rgba(120, 105, 85, .04), inset 0 1px 0 0 rgba(255, 255, 255, .9);
+      --shadow-sm: 0 8px 20px -6px rgba(120, 105, 85, .08), 0 1px 4px rgba(120, 105, 85, .03), inset 0 1px 0 0 rgba(255, 255, 255, .9);
+    }
+
+    [data-theme="day"] body {
+      background:
+        radial-gradient(1100px 600px at 8% -10%, rgba(230, 157, 69, .10) 0%, rgba(250, 247, 242, 0) 60%),
+        radial-gradient(960px 560px at 95% -5%, rgba(77, 107, 83, .09) 0%, rgba(250, 247, 242, 0) 62%),
+        radial-gradient(800px 520px at 50% 108%, rgba(115, 84, 168, .06) 0%, rgba(250, 247, 242, 0) 68%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .time-card {
+      background: #FFFFFF;
+      border: 1px solid var(--line2);
+      box-shadow: var(--shadow-sm);
+    }
+
+    [data-theme="day"] .tc-clock {
+      background: linear-gradient(180deg, #2A2420 20%, #4D453E 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    [data-theme="day"] .card {
+      background: #FFFFFF;
+      border-color: var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    [data-theme="day"] .card::before {
+      background: linear-gradient(90deg, transparent, rgba(220, 210, 195, .4), transparent);
+    }
+
+    [data-theme="day"] .wealth-card {
+      background:
+        radial-gradient(640px 300px at 0% 0%, rgba(230, 157, 69, .08), transparent 70%),
+        radial-gradient(560px 280px at 100% 100%, rgba(77, 107, 83, .07), transparent 70%),
+        #FFFFFF;
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .seed-box {
+      background: #F8F5EE;
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .live {
+      background: #FFFFFF;
+      border-color: var(--line2);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .bot-bar {
+      background: #FFFFFF;
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .bot-iv-input {
+      background: #F8F5EE;
+      color: var(--fg);
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .bot-iv-chip {
+      background: #F8F5EE;
+      color: var(--fg2);
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .bot-iv-chip:hover {
+      background: #EFEAE0;
+    }
+
+    [data-theme="day"] .pill {
+      background: #F8F5EE;
+      border-color: var(--line2);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .pill:hover {
+      background: #EFE8DC;
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .pill.on {
+      background: #EAE3D5;
+      color: var(--fg);
+      border-color: #C8BEAE;
+    }
+
+    [data-theme="day"] .b-pill {
+      background: #FBF9F5;
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .sizing-ribbon {
+      background: linear-gradient(90deg, #F5F0E6, #FAF7F2);
+      border-color: rgba(184, 114, 29, .25);
+    }
+
+    [data-theme="day"] .kpi {
+      background: #FFFFFF;
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .slot.empty-slot {
+      background: #FBF9F4;
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .slot.active-slot {
+      background: #FFFFFF;
+      border-color: rgba(62, 111, 168, .35);
+    }
+
+    [data-theme="day"] .gauge-wrap {
+      background: #F3ECE1;
+    }
+
+    [data-theme="day"] .ucard {
+      background: #FFFFFF;
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .ucard:hover {
+      border-color: var(--line2);
+      box-shadow: var(--shadow-sm);
+    }
+
+    [data-theme="day"] .mstatus.open {
+      color: #B82C3D;
+      border-color: rgba(214, 66, 83, .45);
+      background: #FDECEE;
+      box-shadow: 0 4px 14px -4px rgba(214, 66, 83, .25);
+    }
+
+    [data-theme="day"] .mstatus.ext {
+      color: #365D87;
+      border-color: rgba(62, 111, 168, .45);
+      background: #EEF3FA;
+      box-shadow: 0 4px 14px -4px rgba(62, 111, 168, .22);
+    }
+
+    [data-theme="day"] .mstatus.closed {
+      color: #7E766D;
+      border-color: var(--line2);
+      background: #F3EDE3;
+    }
+
+    [data-theme="day"] .sticky-dock {
+      background: rgba(250, 247, 242, .92);
+      border-bottom: 1px solid var(--line);
+    }
+
+    [data-theme="day"] .marketbar {
+      background: #EFE8DC;
+      border-color: var(--line2);
+      box-shadow: inset 0 1px 3px rgba(120, 105, 85, .15);
+    }
+
+    [data-theme="day"] .mkt {
+      color: var(--muted);
+    }
+
+    [data-theme="day"] .mkt:hover {
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .mkt.on {
+      background: #FFFFFF;
+      color: var(--fg);
+      box-shadow: 0 2px 8px rgba(120, 105, 85, .12);
+    }
+
+    [data-theme="day"] .segtab {
+      background: #EFE8DC;
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .segtab button.on {
+      background: #FFFFFF;
+      color: var(--fg);
+      box-shadow: 0 2px 6px rgba(120, 105, 85, .12);
+    }
+
+    [data-theme="day"] .conn-drawer {
+      background: #FFFFFF;
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .modal {
+      background: #FFFFFF;
+      border-color: var(--line2);
+      box-shadow: 0 24px 60px -15px rgba(100, 85, 65, .25);
+    }
+
+    [data-theme="day"] .modal-head {
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .modal-sec {
+      background: #FAF7F2;
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .drawer {
+      background: #FFFFFF;
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .drawer-head {
+      background: #FAF7F2;
+    }
+
+    [data-theme="day"] .flow-item,
+    [data-theme="day"] .tx-item {
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .tag.dim {
+      background: #F0EAE0;
+      color: var(--muted);
+      border-color: var(--line);
+    }
+
+    [data-theme="day"] .tag.brk {
+      background: #F5EFFF;
+      color: #6D4E9F;
+      border-color: #E3D5FC;
+    }
+
+    [data-theme="day"] .tag.pull {
+      background: #EEF3FA;
+      color: #3E6FA8;
+      border-color: #D4E2F4;
+    }
+
+    [data-theme="day"] .cbtn.usd {
+      background: linear-gradient(145deg, #3D7B54 0%, #2A5A3C 100%);
+      border-color: #4D9668;
+      color: #FFFFFF;
+    }
+
+    [data-theme="day"] .cbtn.krw {
+      background: linear-gradient(145deg, #4A6BAA 0%, #344F82 100%);
+      border-color: #6688CD;
+      color: #FFFFFF;
+    }
+
+    [data-theme="day"] .cbtn b {
+      background: rgba(255, 255, 255, .22);
+      color: #fff;
+    }
+
+    [data-theme="day"] .big {
+      background: linear-gradient(180deg, #D64253 0%, #B82C3D 85%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: none;
+    }
+
+    [data-theme="day"] .big.blue {
+      background: linear-gradient(180deg, #3E6FA8 0%, #264A75 85%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: none;
+    }
+
+    [data-theme="day"] .big.norm {
+      color: var(--fg);
+      -webkit-text-fill-color: var(--fg);
+    }
+
+    [data-theme="day"] .pct {
+      background: #FDECEE;
+      color: #B82C3D;
+      border-color: #F8C3C9;
+    }
+
+    [data-theme="day"] .pct.blue {
+      background: #EEF3FA;
+      color: #365D87;
+      border-color: #CBDDF5;
+    }
+
+    [data-theme="day"] .pct.norm {
+      background: #F0EAE0;
+      color: var(--fg2);
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] input[type=date].pill {
+      color-scheme: light;
+    }
+
+    [data-theme="day"] .bot-toggle {
+      box-shadow: 0 4px 14px -4px rgba(120, 105, 85, .15);
+    }
+
+    [data-theme="day"] .bot-toggle.running {
+      background: linear-gradient(135deg, #B82C3D 0%, #8E1F2D 100%);
+      border-color: #D64253;
+      color: #fff;
+    }
+
+    [data-theme="day"] .bot-toggle.stopped {
+      background: linear-gradient(135deg, #3D7B52 0%, #295537 100%);
+      border-color: #4EA06B;
+      color: #fff;
+    }
+
+    [data-theme="day"] .chart-tip {
+      background: rgba(255, 255, 255, .96);
+      color: #2C2621;
+      border-color: rgba(135, 120, 100, .25);
+      box-shadow: 0 10px 24px rgba(120, 105, 85, .15);
+    }
+
+    /* 테마 전환 버튼 (Day / Night) */
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      border: 1px solid var(--line2);
+      background: rgba(16, 22, 36, .88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      color: var(--fg2);
+      font-weight: 800;
+      box-shadow: var(--shadow-sm);
+      transition: all .2s cubic-bezier(.2, .8, .2, 1);
+      font-family: inherit;
+      user-select: none;
+    }
+
+    .theme-toggle:hover {
+      border-color: rgba(255, 255, 255, .3);
+      color: var(--fg);
+      transform: translateY(-1px);
+    }
+
+    [data-theme="day"] .theme-toggle {
+      background: #FFFFFF;
+      border-color: var(--line2);
+      color: var(--fg2);
+      box-shadow: 0 2px 8px rgba(120, 105, 85, .08);
+    }
+
+    [data-theme="day"] .theme-toggle:hover {
+      border-color: var(--fg2);
+      color: var(--fg);
+      background: #FDFBF7;
+    }
+
+    .theme-toggle .theme-icon {
+      font-size: 14px;
+      line-height: 1;
+      display: inline-block;
+      transition: transform .25s ease;
+    }
+
+    .theme-toggle:hover .theme-icon {
+      transform: rotate(18deg) scale(1.1);
     }
 
     * {
@@ -2893,6 +3300,10 @@
         </div>
       </div>
       <div class="head-right">
+        <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="테마 전환" title="낮/밤 모드 전환">
+          <span class="theme-icon" id="themeIcon">🌙</span>
+          <span class="theme-text" id="themeText">Night</span>
+        </button>
         <div class="live offline" id="livePill" title="클릭하여 봇 연결 설정 열기">
           <span class="dot"></span>
           <span id="liveLabel">봇 미연결</span>
@@ -3788,9 +4199,13 @@
       $("seedVal").textContent = nativeAmt(seedNative, nativeCur);
       const conv = nativeCur === "USD" && seedNative > 0 ? ` · 약 ${krw(seedNative * FX)}`
         : nativeCur === "KRW" && state.market !== "all" && seedNative > 0 ? ` · 약 ${usd(seedNative / FX)}` : "";
-      $("seedAsOf").textContent = a.net > 0
+      const acctInfo = (seedMarket === "kr" ? state.boards.kr.performance.account : state.boards.us.performance.account) || {};
+      const acctErr = acctInfo.error
+        ? ` · ⚠️ 실계좌 조회 오류: ${acctInfo.error}`
+        : (seedNative === 0 && acctInfo.note ? ` · ℹ️ ${acctInfo.note}` : "");
+      $("seedAsOf").textContent = (a.net > 0
         ? `원금 ${nativeAmt(a.net, nativeCur)}${conv} · 입금 확인 반영`
-        : "아직 입금 없음 · 원금 0";
+        : "아직 입금 없음 · 원금 0") + acctErr;
       $("withdrawVal").textContent = nativeAmt(a.withdrawals, nativeCur);
       $("sizingBadge").textContent = seedCur === "KRW" ? "원화 동적 시드 · 정수 1주" : "달러 동적 시드 · 투트랙";
       if (seedVal > 0) {
@@ -3905,6 +4320,7 @@
       });
     }
     function drawChart() {
+      const isDay = document.documentElement.getAttribute("data-theme") === "day";
       const canvas = $("chart");
       const h = canvas.clientHeight || 250;
       const { ctx, w } = prepCanvas(canvas, h);
@@ -3916,14 +4332,14 @@
 
       if (flat) {
         const y0 = padT + innerH / 2;
-        ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 1.4; ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = isDay ? "rgba(135,120,100,.22)" : "rgba(255,255,255,.10)"; ctx.lineWidth = 1.4; ctx.setLineDash([6, 6]);
         ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w - padR + 8, y0); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = "#6e7991"; ctx.font = "700 14px Pretendard, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = isDay ? "#574F46" : "#6e7991"; ctx.font = "700 14px Pretendard, sans-serif"; ctx.textAlign = "center";
         ctx.fillText("0 기준선 · 거래 시작 전", w / 2, y0 - 12);
-        ctx.font = "600 12px Pretendard, sans-serif"; ctx.fillStyle = "#525b70";
+        ctx.font = "600 12px Pretendard, sans-serif"; ctx.fillStyle = isDay ? "#847C72" : "#525b70";
         ctx.fillText("입금 확인 후 거래가 시작되면 실시간 자산 곡선이 그려집니다", w / 2, y0 + 22);
-        ctx.font = "700 12px Pretendard, sans-serif"; ctx.fillStyle = "#6d7688"; ctx.textAlign = "right";
+        ctx.font = "700 12px Pretendard, sans-serif"; ctx.fillStyle = isDay ? "#847C72" : "#6d7688"; ctx.textAlign = "right";
         ctx.fillText("0", w - padR + 4, y0 + 4);
         chartGeo = null;
         return;
@@ -3938,16 +4354,22 @@
       ctx.font = "600 11.5px Pretendard, sans-serif"; ctx.textAlign = "left";
       for (let k = 0; k <= 4; k++) {
         const v = vmin + (span * k) / 4, y = yOf(v);
-        ctx.strokeStyle = "rgba(255,255,255,.055)"; ctx.lineWidth = 1;
+        ctx.strokeStyle = isDay ? "rgba(135,120,100,.14)" : "rgba(255,255,255,.055)"; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR + 8, y); ctx.stroke();
-        ctx.fillStyle = "#6d7688";
+        ctx.fillStyle = isDay ? "#847C72" : "#6d7688";
         const label = state.currency === "pct" ? fmt(v, 1) + "%" : compactMoney(v, state.currency);
         ctx.fillText(label, w - padR + 12, y + 4);
       }
       const grad = ctx.createLinearGradient(0, padT, 0, padT + innerH);
-      grad.addColorStop(0, "rgba(255,79,105,.36)");
-      grad.addColorStop(.65, "rgba(255,79,105,.07)");
-      grad.addColorStop(1, "rgba(255,79,105,0)");
+      if (isDay) {
+        grad.addColorStop(0, "rgba(214,66,83,.24)");
+        grad.addColorStop(.65, "rgba(214,66,83,.05)");
+        grad.addColorStop(1, "rgba(214,66,83,0)");
+      } else {
+        grad.addColorStop(0, "rgba(255,79,105,.36)");
+        grad.addColorStop(.65, "rgba(255,79,105,.07)");
+        grad.addColorStop(1, "rgba(255,79,105,0)");
+      }
       ctx.beginPath();
       data.forEach((d, i) => i ? ctx.lineTo(xOf(i), yOf(d.v)) : ctx.moveTo(xOf(i), yOf(d.v)));
       ctx.lineTo(xOf(data.length - 1), yOf(vmin));
@@ -3956,10 +4378,10 @@
 
       ctx.beginPath();
       data.forEach((d, i) => i ? ctx.lineTo(xOf(i), yOf(d.v)) : ctx.moveTo(xOf(i), yOf(d.v)));
-      ctx.strokeStyle = "#ff4f69"; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.lineCap = "round";
-      ctx.shadowColor = "rgba(255,59,85,.38)"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = isDay ? "#D64253" : "#ff4f69"; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.shadowColor = isDay ? "rgba(214,66,83,.24)" : "rgba(255,59,85,.38)"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
 
-      ctx.fillStyle = "#6d7688"; ctx.font = "600 11.5px Pretendard, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = isDay ? "#847C72" : "#6d7688"; ctx.font = "600 11.5px Pretendard, sans-serif"; ctx.textAlign = "center";
       const step = Math.max(1, Math.ceil(data.length / 6));
       const keep = [];
       data.forEach((d, i) => {
@@ -3977,7 +4399,7 @@
       });
 
       const li = data.length - 1, lx = xOf(li), ly = yOf(data[li].v);
-      ctx.beginPath(); ctx.arc(lx, ly, 4.8, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.beginPath(); ctx.arc(lx, ly, 4.8, 0, Math.PI * 2); ctx.fillStyle = isDay ? "#D64253" : "#fff"; ctx.fill();
       chartGeo = { data, xOf, yOf, padL, padR, innerW, innerH, padT, padB, w, h };
     }
     function compactMoney(v, mode) {
@@ -3990,11 +4412,12 @@
       return (v < 0 ? "−" : "+") + "$" + fmt(Math.abs(v), 0);
     }
     function drawSpark(curve) {
+      const isDay = document.documentElement.getAttribute("data-theme") === "day";
       const canvas = $("mddSpark");
       if (!canvas || !canvas.clientWidth) return;
       const { ctx, w, h } = prepCanvas(canvas, 52);
       if (!curve || curve.length < 2) {
-        ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = isDay ? "rgba(135,120,100,.22)" : "rgba(255,255,255,.08)"; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]);
         ctx.beginPath(); ctx.moveTo(2, h / 2); ctx.lineTo(w - 2, h / 2); ctx.stroke(); ctx.setLineDash([]);
         return;
       }
@@ -4009,11 +4432,15 @@
       const xOf = i => (i / (dd.length - 1)) * (w - 4) + 2;
       const yOf = v => 6 + (v - hi) / (lo - hi) * (h - 12);
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "rgba(77,136,255,.36)"); grad.addColorStop(1, "rgba(77,136,255,0)");
+      if (isDay) {
+        grad.addColorStop(0, "rgba(62,111,168,.26)"); grad.addColorStop(1, "rgba(62,111,168,0)");
+      } else {
+        grad.addColorStop(0, "rgba(77,136,255,.36)"); grad.addColorStop(1, "rgba(77,136,255,0)");
+      }
       ctx.beginPath(); dd.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v)));
       ctx.lineTo(xOf(dd.length - 1), h); ctx.lineTo(xOf(0), h); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
       ctx.beginPath(); dd.forEach((v, i) => i ? ctx.lineTo(xOf(i), yOf(v)) : ctx.moveTo(xOf(i), yOf(v)));
-      ctx.strokeStyle = "#6f9bff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = isDay ? "#3E6FA8" : "#6f9bff"; ctx.lineWidth = 2; ctx.stroke();
     }
 
     function renderLive() {
@@ -4543,16 +4970,52 @@
     function openList() {
       const a = aggregate();
       const rows = a.cashflows || [];
-      $("flowRows").innerHTML = rows.length ? rows.map(r => {
+      $("flowRows").innerHTML = rows.length ? rows.map((r, idx) => {
         const dep = r.kind === "DEPOSIT";
         const cur = r.currency || a.currency;
         const m = cur === "KRW" ? krw : usd;
         return `<div class="flowrow">
       <div><div class="k">${dep ? "입금" : "출금"} · ${m(Number(r.amount_usd))}</div>
         <div class="n">${r.at_kst || r.at} · ${r.note || (r.source === "auto" ? "자동 감지" : r.source)} · ${cur}</div></div>
-      <div class="v ${dep ? 'up' : 'down'}">${dep ? "+" : "−"}${m(Number(r.amount_usd))}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="v ${dep ? 'up' : 'down'}">${dep ? "+" : "−"}${m(Number(r.amount_usd))}</div>
+        <button type="button" class="btn xs" data-del-flow="${r.id ?? idx}" data-del-cur="${cur}" style="padding:3px 7px;font-size:11px">삭제</button>
+      </div>
     </div>`;
       }).join("") : `<div class="muted" style="padding:10px 0;font-size:14px">기록이 없습니다.</div>`;
+      $("flowRows").querySelectorAll("[data-del-flow]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = Number(btn.dataset.delFlow);
+          const cur = btn.dataset.delCur || "USD";
+          if (state.mode === "live") {
+            try {
+              const base = state.botUrl.replace(/\/+$/, "");
+              const headers = { ...botHeaders(), "Content-Type": "application/json" };
+              const res = await fetch(`${base}/api/cashflows`, {
+                method: "POST", headers,
+                body: JSON.stringify({ action: "delete", id, currency: cur })
+              });
+              const json = await res.json();
+              if (!res.ok || !json.ok) throw new Error(json.detail || json.error || ("HTTP " + res.status));
+              toast(json.message || "삭제했습니다");
+              await load(false);
+              openList();
+            } catch (err) {
+              toast(`삭제 실패: ${err.message}`);
+            }
+            return;
+          }
+          const list = state.local[cur] || [];
+          const targetIdx = list.length - 1 - (id >= 1000 ? (id - 1000) : id);
+          if (targetIdx >= 0 && targetIdx < list.length) {
+            list.splice(targetIdx, 1);
+            saveLocal();
+            applyLocalToBoard(cur === "KRW" ? "kr" : "us");
+            renderPerf(); renderLive(); openList();
+            toast("입출금 기록을 삭제했습니다");
+          }
+        });
+      });
       $("listModal").classList.add("on");
     }
 
@@ -4782,6 +5245,38 @@
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => { }));
     }
 
+    function getStoredTheme() {
+      try {
+        return localStorage.getItem("alpha_theme") || "night";
+      } catch (e) {
+        return "night";
+      }
+    }
+    function applyTheme(theme) {
+      const isDay = theme === "day";
+      document.documentElement.setAttribute("data-theme", isDay ? "day" : "night");
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute("content", isDay ? "#FAF7F2" : "#04060c");
+      }
+      const icon = $("themeIcon");
+      const text = $("themeText");
+      if (icon) icon.textContent = isDay ? "☀️" : "🌙";
+      if (text) text.textContent = isDay ? "Day" : "Night";
+      try {
+        localStorage.setItem("alpha_theme", isDay ? "day" : "night");
+      } catch (e) { }
+      try { drawChart(); } catch (e) { }
+      try { if (typeof aggregate === "function") drawSpark(aggregate().curve); } catch (e) { }
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "night";
+      applyTheme(cur === "day" ? "night" : "day");
+    }
+    if ($("themeToggleBtn")) {
+      $("themeToggleBtn").addEventListener("click", toggleTheme);
+    }
+
     function toast(msg) {
       const el = $("toast");
       el.textContent = msg; el.classList.add("on");
@@ -4803,6 +5298,7 @@
 
     (function boot() {
       detectDeviceMode();
+      applyTheme(getStoredTheme());
       window.addEventListener("resize", detectDeviceMode);
       window.addEventListener("orientationchange", detectDeviceMode);
       try {
