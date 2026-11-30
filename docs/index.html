@@ -224,24 +224,51 @@
       box-shadow: var(--shadow-sm);
     }
 
+    /* ☀️ 낮 모드: 배경에 묻히지 않게 진한 녹색·파란색 + 옅은 표면 */
     [data-theme="day"] .mstatus.open {
-      color: #B82C3D;
-      border-color: rgba(214, 66, 83, .45);
-      background: #FDECEE;
-      box-shadow: 0 4px 14px -4px rgba(214, 66, 83, .25);
+      color: #14683C;
+      border-color: rgba(22, 163, 74, .55);
+      background: #E9F7EE;
+      box-shadow: 0 6px 18px -6px rgba(22, 163, 74, .45);
+    }
+
+    [data-theme="day"] .mstatus.open .led {
+      --mk-glow: rgba(22, 163, 74, .60);
+      --mk-ring: rgba(22, 163, 74, .34);
+      background: radial-gradient(circle at 32% 28%, #eafff1 0%, #22C55E 55%, #16A34A 100%);
+    }
+
+    [data-theme="day"] .mstatus.open .led::after {
+      border-color: #16A34A;
     }
 
     [data-theme="day"] .mstatus.ext {
-      color: #365D87;
-      border-color: rgba(62, 111, 168, .45);
-      background: #EEF3FA;
-      box-shadow: 0 4px 14px -4px rgba(62, 111, 168, .22);
+      color: #1E40AF;
+      border-color: rgba(37, 99, 235, .55);
+      background: #E8F0FE;
+      box-shadow: 0 6px 18px -6px rgba(37, 99, 235, .42);
+    }
+
+    [data-theme="day"] .mstatus.ext .led {
+      --mk-glow: rgba(37, 99, 235, .62);
+      --mk-ring: rgba(37, 99, 235, .36);
+      background: radial-gradient(circle at 32% 28%, #eef4ff 0%, #3B82F6 55%, #2563EB 100%);
+    }
+
+    [data-theme="day"] .mstatus.ext .led::after {
+      border-color: #2563EB;
     }
 
     [data-theme="day"] .mstatus.closed {
       color: #665E55;
       border-color: var(--line2);
       background: #F3EDE3;
+    }
+
+    [data-theme="day"] .mstatus.closed .led {
+      background: #9CA3AF;
+      box-shadow: 0 0 0 3px rgba(156, 163, 175, .22);
+      animation: none;
     }
 
     [data-theme="day"] .sticky-dock {
@@ -714,7 +741,7 @@
     .mstatus {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       border-radius: 14px;
       padding: 10px 16px;
       font-size: clamp(16px, 2.2vw, 19px);
@@ -727,44 +754,75 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
     }
 
+    /* 장 상태 LED 공통 — 10px 원 + 바깥 링 확산(::after) */
     .mstatus .led {
-      width: 11px;
-      height: 11px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       flex: 0 0 auto;
-      background: #7c869b;
-      box-shadow: 0 0 0 4px rgba(124, 134, 155, .18);
+      position: relative;
+      background: #9CA3AF;
+      box-shadow: 0 0 0 3px rgba(156, 163, 175, .16);
+      animation: none;
     }
 
-    /* 장중 = 빨간색 점등 */
-    .mstatus.open {
-      color: #ffd7de;
-      border-color: rgba(255, 66, 96, .55);
-      background: linear-gradient(135deg, rgba(78, 18, 32, .88), rgba(46, 11, 20, .94));
-      box-shadow: 0 8px 22px -8px rgba(255, 66, 96, .45), inset 0 1px 0 rgba(255, 255, 255, .14);
+    .mstatus .led::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
     }
 
+    /* 밤 모드 기본값 */
     .mstatus.open .led {
-      background: #ff3b5c;
-      box-shadow: 0 0 0 4px rgba(255, 59, 92, .25), 0 0 14px #ff3b5c;
-      animation: pulseDot 1.8s infinite ease-in-out;
-    }
-
-    /* 프리마켓 / 애프터마켓 = 파란색 점등 */
-    .mstatus.ext {
-      color: #d6e6ff;
-      border-color: rgba(77, 136, 255, .55);
-      background: linear-gradient(135deg, rgba(20, 45, 96, .88), rgba(13, 28, 62, .94));
-      box-shadow: 0 8px 22px -8px rgba(77, 136, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .14);
+      --mk-glow: rgba(34, 197, 94, .95);
+      --mk-ring: rgba(34, 197, 94, .55);
     }
 
     .mstatus.ext .led {
-      background: #4d88ff;
-      box-shadow: 0 0 0 4px rgba(77, 136, 255, .25), 0 0 14px #4d88ff;
-      animation: pulseDot 2.2s infinite ease-in-out;
+      --mk-glow: rgba(59, 130, 246, .95);
+      --mk-ring: rgba(59, 130, 246, .55);
     }
 
-    /* 시작전 = 회색 점등 */
+    /* 정규장 개장 = 선명한 녹색 점등 (10px + 링 확산 + 반짝임) */
+    .mstatus.open {
+      color: #d9ffe7;
+      border-color: rgba(34, 197, 94, .62);
+      background: linear-gradient(135deg, rgba(9, 56, 31, .92), rgba(4, 30, 17, .96));
+      box-shadow: 0 8px 24px -8px rgba(34, 197, 94, .55), inset 0 1px 0 rgba(255, 255, 255, .16);
+    }
+
+    .mstatus.open .led {
+      background: radial-gradient(circle at 32% 28%, #b9ffd2 0%, #22C55E 55%, #16A34A 100%);
+      animation: mkGlow 1.5s infinite cubic-bezier(.4, 0, .6, 1);
+    }
+
+    .mstatus.open .led::after {
+      border: 2px solid #22C55E;
+      animation: mkRing 1.5s infinite ease-out;
+    }
+
+    /* 프리마켓 / 애프터마켓 = 선명한 파란색 점등 (같은 크기·같은 세기) */
+    .mstatus.ext {
+      color: #DCE9FF;
+      border-color: rgba(59, 130, 246, .62);
+      background: linear-gradient(135deg, rgba(17, 45, 98, .92), rgba(9, 25, 58, .96));
+      box-shadow: 0 8px 24px -8px rgba(59, 130, 246, .55), inset 0 1px 0 rgba(255, 255, 255, .16);
+    }
+
+    .mstatus.ext .led {
+      background: radial-gradient(circle at 32% 28%, #c7ddff 0%, #3B82F6 55%, #2563EB 100%);
+      animation: mkGlow 1.5s infinite cubic-bezier(.4, 0, .6, 1);
+    }
+
+    .mstatus.ext .led::after {
+      border: 2px solid #3B82F6;
+      animation: mkRing 1.5s infinite ease-out;
+    }
+
+    /* 휴장 / 장마감 = 차분한 회색, 점멸 없이 정지 */
     .mstatus.closed {
       color: #b5bfd1;
       border-color: rgba(255, 255, 255, .12);
@@ -772,8 +830,48 @@
     }
 
     .mstatus.closed .led {
-      background: #7c869b;
-      box-shadow: 0 0 0 4px rgba(124, 134, 155, .16);
+      background: #9CA3AF;
+      box-shadow: 0 0 0 3px rgba(156, 163, 175, .14);
+      animation: none;
+    }
+
+    .mstatus.closed .led::after {
+      animation: none;
+      opacity: 0;
+    }
+
+    /* 점등 LED 호흡(크기+글로우) */
+    @keyframes mkGlow {
+
+      0%,
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 3px var(--mk-ring), 0 0 10px 1px var(--mk-glow);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.18);
+        box-shadow: 0 0 0 6px var(--mk-ring), 0 0 20px 5px var(--mk-glow);
+        opacity: .92;
+      }
+    }
+
+    /* 바깥으로 퍼지는 링 */
+    @keyframes mkRing {
+      0% {
+        transform: scale(.9);
+        opacity: .9;
+      }
+
+      70% {
+        opacity: .22;
+      }
+
+      100% {
+        transform: scale(2.9);
+        opacity: 0;
+      }
     }
 
     @media (max-width:720px) {
@@ -4572,24 +4670,26 @@
       p.second = String(p.second || "00").padStart(2, "0");
       return p;
     }
-    /* 국장 상태: 장중(빨강 open) / 프리마켓·애프터마켓(파랑 ext) / 시작전(회색 closed) */
+    /* 국장 상태: 정규장 장중(녹색 open) / 프리마켓·애프터마켓(파랑 ext) / 휴장·장마감(회색 closed, 점멸 없음) */
     function krSessionState(k) {
       const mins = Number(k.hour) * 60 + Number(k.minute);
       const weekend = k.weekday === "Sat" || k.weekday === "Sun";
-      if (weekend) return { text: "🇰🇷 국장 시작전", cls: "closed" };
+      if (weekend) return { text: "🇰🇷 국장 휴장", cls: "closed" };
       if (mins >= 8 * 60 && mins < 9 * 60) return { text: "🇰🇷 국장 프리마켓", cls: "ext" };
       if (mins >= 9 * 60 && mins < 15 * 60 + 30) return { text: "🇰🇷 국장 장중", cls: "open" };
       if (mins >= 15 * 60 + 30 && mins < 20 * 60) return { text: "🇰🇷 국장 애프터마켓", cls: "ext" };
+      if (mins >= 20 * 60) return { text: "🇰🇷 국장 장마감", cls: "closed" };
       return { text: "🇰🇷 국장 시작전", cls: "closed" };
     }
-    /* 미장 상태: 장중(빨강 open) / 프리마켓·애프터마켓(파랑 ext) / 시작전(회색 closed) */
+    /* 미장 상태: 정규장 장중(녹색 open) / 프리마켓·애프터마켓(파랑 ext) / 휴장·장마감(회색 closed, 점멸 없음) */
     function usSessionState(e) {
       const mins = Number(e.hour) * 60 + Number(e.minute);
       const weekend = e.weekday === "Sat" || e.weekday === "Sun";
-      if (weekend) return { text: "🇺🇸 미장 시작전", cls: "closed" };
+      if (weekend) return { text: "🇺🇸 미장 휴장", cls: "closed" };
       if (mins >= 4 * 60 && mins < 9 * 60 + 30) return { text: "🇺🇸 미장 프리마켓", cls: "ext" };
       if (mins >= 9 * 60 + 30 && mins < 16 * 60) return { text: "🇺🇸 미장 장중", cls: "open" };
       if (mins >= 16 * 60 && mins < 20 * 60) return { text: "🇺🇸 미장 애프터마켓", cls: "ext" };
+      if (mins >= 20 * 60) return { text: "🇺🇸 미장 장마감", cls: "closed" };
       return { text: "🇺🇸 미장 시작전", cls: "closed" };
     }
     function tick() {

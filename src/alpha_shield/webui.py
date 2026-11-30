@@ -74,15 +74,28 @@ PAGE = r"""<!doctype html>
     border-color:var(--line2); box-shadow:var(--shadow-sm);
   }
   [data-theme="day"] .mstatus.open{
-    color:#B82C3D; border-color:rgba(214,66,83,.45); background:#FDECEE;
-    box-shadow:0 4px 14px -4px rgba(214,66,83,.25);
+    color:#14683C; border-color:rgba(22,163,74,.55); background:#E9F7EE;
+    box-shadow:0 6px 18px -6px rgba(22,163,74,.45);
   }
+  [data-theme="day"] .mstatus.open .led{
+    --mk-glow:rgba(22,163,74,.60); --mk-ring:rgba(22,163,74,.34);
+    background:radial-gradient(circle at 32% 28%,#eafff1 0%,#22C55E 55%,#16A34A 100%);
+  }
+  [data-theme="day"] .mstatus.open .led::after{border-color:#16A34A}
   [data-theme="day"] .mstatus.ext{
-    color:#365D87; border-color:rgba(62,111,168,.45); background:#EEF3FA;
-    box-shadow:0 4px 14px -4px rgba(62,111,168,.22);
+    color:#1E40AF; border-color:rgba(37,99,235,.55); background:#E8F0FE;
+    box-shadow:0 6px 18px -6px rgba(37,99,235,.42);
   }
+  [data-theme="day"] .mstatus.ext .led{
+    --mk-glow:rgba(37,99,235,.62); --mk-ring:rgba(37,99,235,.36);
+    background:radial-gradient(circle at 32% 28%,#eef4ff 0%,#3B82F6 55%,#2563EB 100%);
+  }
+  [data-theme="day"] .mstatus.ext .led::after{border-color:#2563EB}
   [data-theme="day"] .mstatus.closed{
     color:#665E55; border-color:var(--line2); background:#F3EDE3;
+  }
+  [data-theme="day"] .mstatus.closed .led{
+    background:#9CA3AF; box-shadow:0 0 0 3px rgba(156,163,175,.22); animation:none;
   }
   [data-theme="day"] .cockpit-dock{
     background:rgba(250,247,242,.92); border-bottom-color:var(--line);
@@ -310,28 +323,53 @@ PAGE = r"""<!doctype html>
   .idx-mini{font-size:12.5px;font-weight:800;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
   .idx-mini b{font-weight:900}
   .mstatus{
-    display:inline-flex;align-items:center;gap:9px;border-radius:14px;padding:10px 16px;
+    display:inline-flex;align-items:center;gap:10px;border-radius:14px;padding:10px 16px;
     font-size:clamp(16px,2.2vw,19px);font-weight:900;letter-spacing:-.015em;
     border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--fg2);white-space:nowrap;
   }
+  /* 장 상태 LED 공통 — 10px 원 + 바깥 링 확산(::after) */
   .mstatus .led{
-    width:11px;height:11px;border-radius:50%;flex:0 0 auto;
-    background:#7c869b;box-shadow:0 0 0 4px rgba(124,134,155,.18);
+    width:10px;height:10px;border-radius:50%;flex:0 0 auto;position:relative;
+    background:#9CA3AF;box-shadow:0 0 0 3px rgba(156,163,175,.16);animation:none;
   }
+  .mstatus .led::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0;pointer-events:none}
+  .mstatus.open .led{--mk-glow:rgba(34,197,94,.95);--mk-ring:rgba(34,197,94,.55)}
+  .mstatus.ext .led{--mk-glow:rgba(59,130,246,.95);--mk-ring:rgba(59,130,246,.55)}
+  /* 정규장 개장 = 선명한 녹색 점등 */
   .mstatus.open{
-    color:#ffd7de;border-color:rgba(255,66,96,.55);
-    background:linear-gradient(135deg,rgba(78,18,32,.88),rgba(46,11,20,.94));
-    box-shadow:0 8px 22px -8px rgba(255,66,96,.45);
+    color:#d9ffe7;border-color:rgba(34,197,94,.62);
+    background:linear-gradient(135deg,rgba(9,56,31,.92),rgba(4,30,17,.96));
+    box-shadow:0 8px 24px -8px rgba(34,197,94,.55);
   }
-  .mstatus.open .led{background:#ff3b5c;box-shadow:0 0 0 4px rgba(255,59,92,.25), 0 0 14px #ff3b5c}
+  .mstatus.open .led{
+    background:radial-gradient(circle at 32% 28%,#b9ffd2 0%,#22C55E 55%,#16A34A 100%);
+    animation:mkGlow 1.5s infinite cubic-bezier(.4,0,.6,1);
+  }
+  .mstatus.open .led::after{border:2px solid #22C55E;animation:mkRing 1.5s infinite ease-out}
+  /* 프리마켓 / 애프터마켓 = 선명한 파란색 점등 */
   .mstatus.ext{
-    color:#d6e6ff;border-color:rgba(77,136,255,.55);
-    background:linear-gradient(135deg,rgba(20,45,96,.88),rgba(13,28,62,.94));
-    box-shadow:0 8px 22px -8px rgba(77,136,255,.42);
+    color:#DCE9FF;border-color:rgba(59,130,246,.62);
+    background:linear-gradient(135deg,rgba(17,45,98,.92),rgba(9,25,58,.96));
+    box-shadow:0 8px 24px -8px rgba(59,130,246,.55);
   }
-  .mstatus.ext .led{background:#4d88ff;box-shadow:0 0 0 4px rgba(77,136,255,.25), 0 0 14px #4d88ff}
+  .mstatus.ext .led{
+    background:radial-gradient(circle at 32% 28%,#c7ddff 0%,#3B82F6 55%,#2563EB 100%);
+    animation:mkGlow 1.5s infinite cubic-bezier(.4,0,.6,1);
+  }
+  .mstatus.ext .led::after{border:2px solid #3B82F6;animation:mkRing 1.5s infinite ease-out}
+  /* 휴장 / 장마감 = 차분한 회색, 점멸 없이 정지 */
   .mstatus.closed{color:#b5bfd1;border-color:rgba(255,255,255,.12);background:rgba(20,26,40,.82)}
-  .mstatus.closed .led{background:#7c869b;box-shadow:0 0 0 4px rgba(124,134,155,.16)}
+  .mstatus.closed .led{background:#9CA3AF;box-shadow:0 0 0 3px rgba(156,163,175,.14);animation:none}
+  .mstatus.closed .led::after{animation:none;opacity:0}
+  @keyframes mkGlow{
+    0%,100%{transform:scale(1);box-shadow:0 0 0 3px var(--mk-ring),0 0 10px 1px var(--mk-glow);opacity:1}
+    50%{transform:scale(1.18);box-shadow:0 0 0 6px var(--mk-ring),0 0 20px 5px var(--mk-glow);opacity:.92}
+  }
+  @keyframes mkRing{
+    0%{transform:scale(.9);opacity:.9}
+    70%{opacity:.22}
+    100%{transform:scale(2.9);opacity:0}
+  }
   @media (max-width:720px){
     .time-board{grid-template-columns:1fr;gap:9px}
     .time-card{padding:12px 15px}
@@ -1453,19 +1491,21 @@ PAGE = r"""<!doctype html>
   function krSessionState(k){
     var mins = Number(k.hour)*60 + Number(k.minute);
     var weekend = k.weekday === "Sat" || k.weekday === "Sun";
-    if (weekend) return {text:"🇰🇷 국장 시작전", cls:"closed"};
+    if (weekend) return {text:"🇰🇷 국장 휴장", cls:"closed"};
     if (mins >= 8*60 && mins < 9*60) return {text:"🇰🇷 국장 프리마켓", cls:"ext"};
     if (mins >= 9*60 && mins < 15*60+30) return {text:"🇰🇷 국장 장중", cls:"open"};
     if (mins >= 15*60+30 && mins < 20*60) return {text:"🇰🇷 국장 애프터마켓", cls:"ext"};
+    if (mins >= 20*60) return {text:"🇰🇷 국장 장마감", cls:"closed"};
     return {text:"🇰🇷 국장 시작전", cls:"closed"};
   }
   function usSessionState(e){
     var mins = Number(e.hour)*60 + Number(e.minute);
     var weekend = e.weekday === "Sat" || e.weekday === "Sun";
-    if (weekend) return {text:"🇺🇸 미장 시작전", cls:"closed"};
+    if (weekend) return {text:"🇺🇸 미장 휴장", cls:"closed"};
     if (mins >= 4*60 && mins < 9*60+30) return {text:"🇺🇸 미장 프리마켓", cls:"ext"};
     if (mins >= 9*60+30 && mins < 16*60) return {text:"🇺🇸 미장 장중", cls:"open"};
     if (mins >= 16*60 && mins < 20*60) return {text:"🇺🇸 미장 애프터마켓", cls:"ext"};
+    if (mins >= 20*60) return {text:"🇺🇸 미장 장마감", cls:"closed"};
     return {text:"🇺🇸 미장 시작전", cls:"closed"};
   }
   function tickClocks(){
