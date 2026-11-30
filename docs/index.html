@@ -753,17 +753,49 @@
     }
 
     .idx-mini {
-      font-size: 14px;
+      font-size: 15.2px;
       font-weight: 800;
       color: var(--muted);
       display: inline-flex;
-      align-items: center;
+      align-items: baseline;
       gap: 6px;
       letter-spacing: -.01em;
+      white-space: nowrap;
     }
 
     .idx-mini b {
       font-weight: 900
+    }
+
+    /* 지수 값 · 전일비 색 — 상승 빨강 / 하락 파랑 / 보합 기본색 (밤·낮 모두 선명하게) */
+    .idx-mini .idx-px {
+      font-weight: 900;
+      color: var(--fg);
+      letter-spacing: -.02em;
+    }
+
+    .idx-mini b.idx-up {
+      color: #EF4444
+    }
+
+    .idx-mini b.idx-down {
+      color: #3B82F6
+    }
+
+    .idx-mini b.idx-flat {
+      color: var(--muted)
+    }
+
+    [data-theme="day"] .idx-mini b.idx-up {
+      color: #DC2626
+    }
+
+    [data-theme="day"] .idx-mini b.idx-down {
+      color: #2563EB
+    }
+
+    [data-theme="day"] .idx-mini .idx-px {
+      color: var(--fg)
     }
 
     .mstatus {
@@ -1052,9 +1084,9 @@
     .bot-bar-top {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       flex-wrap: wrap;
-      font-size: 14.7px;
+      font-size: 17px;
       font-weight: 800;
       color: var(--fg);
     }
@@ -1122,9 +1154,9 @@
     }
 
     .bot-gear {
-      font-size: 12.5px;
+      font-size: 14.5px;
       font-weight: 800;
-      padding: 2px 7px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: rgba(56, 189, 248, .12);
       border: 1px solid rgba(56, 189, 248, .3);
@@ -1139,9 +1171,9 @@
     }
 
     .bot-meta {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.35;
+      font-size: 15.5px;
+      color: var(--fg2);
+      line-height: 1.4;
       word-break: keep-all;
     }
 
@@ -1158,13 +1190,13 @@
       background: linear-gradient(135deg, #2563eb, #0ea5e9);
       color: #fff;
       font: inherit;
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 800;
-      padding: 8px 13px;
+      padding: 10px 16px;
       border-radius: 12px;
       cursor: pointer;
       white-space: nowrap;
-      min-height: 36px;
+      min-height: 42px;
     }
 
     .bot-ctrl-btn.stop {
@@ -1209,9 +1241,9 @@
       background: transparent;
       color: var(--muted);
       font: inherit;
-      font-size: 15.2px;
+      font-size: 17px;
       font-weight: 800;
-      padding: 8px 16px;
+      padding: 9px 16px;
       border-radius: 12px;
       cursor: pointer;
       white-space: nowrap;
@@ -1247,9 +1279,9 @@
       background: rgba(255, 255, 255, .03);
       color: var(--muted);
       font: inherit;
-      font-size: 13.5px;
+      font-size: 16px;
       font-weight: 800;
-      padding: 6px 11px;
+      padding: 7px 12px;
       border-radius: 10px;
       cursor: pointer;
       white-space: nowrap;
@@ -1292,8 +1324,8 @@
       color: var(--muted);
       font: inherit;
       font-weight: 800;
-      font-size: 14px;
-      padding: 5px 12px;
+      font-size: 16px;
+      padding: 6px 13px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
@@ -1306,8 +1338,8 @@
     }
 
     .segtab.mini button {
-      padding: 3px 10px;
-      font-size: 13.5px
+      padding: 4px 11px;
+      font-size: 15px
     }
 
     .install {
@@ -1449,9 +1481,9 @@
       background: rgba(14, 19, 31, .85);
       color: var(--fg2);
       font: inherit;
-      font-size: 14px;
+      font-size: 15.8px;
       font-weight: 800;
-      padding: 5px 11px;
+      padding: 7px 12px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
@@ -1475,6 +1507,37 @@
       font-size: 13.5px
     }
 
+    /* 날짜(시작일) 선택 — 빈 칸처럼 보이지 않게 라벨을 붙인 퓴 */
+    .datepill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .datepill .dp-hint {
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .datepill input[type=date] {
+      border: 0;
+      background: transparent;
+      color: var(--fg);
+      font: inherit;
+      font-weight: 900;
+      font-size: 15.5px;
+      padding: 0;
+      min-width: 118px;
+      cursor: pointer;
+      color-scheme: dark;
+    }
+
+    [data-theme="day"] .datepill input[type=date] {
+      color-scheme: light;
+      color: var(--fg);
+    }
+
     .wealth-grid {
       display: grid;
       grid-template-columns: 1.35fr 1fr;
@@ -1485,7 +1548,7 @@
 
     .label {
       color: var(--muted);
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: .02em;
       display: inline-flex;
@@ -1532,8 +1595,8 @@
       display: inline-flex;
       align-items: center;
       border-radius: 11px;
-      padding: 5px 11px;
-      font-size: clamp(15.7px, 2vw, 19px);
+      padding: 5px 12px;
+      font-size: clamp(17px, 2.2vw, 20px);
       font-weight: 800;
       background: rgba(255, 53, 83, .15);
       color: #ff94a4;
@@ -1554,7 +1617,7 @@
 
     .meta-line {
       color: var(--fg2);
-      font-size: 14.7px;
+      font-size: 16.5px;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -1563,8 +1626,8 @@
     }
 
     .range {
-      color: var(--muted);
-      font-size: 13.5px;
+      color: var(--fg2);
+      font-size: 15.5px;
       font-weight: 800
     }
 
@@ -1587,15 +1650,15 @@
     }
 
     .seedval {
-      font-size: clamp(26px, 3.6vw, 33px);
+      font-size: clamp(28px, 3.8vw, 34px);
       font-weight: 900;
       letter-spacing: -.025em;
       line-height: 1.1
     }
 
     .asof {
-      color: var(--muted);
-      font-size: 13.5px;
+      color: var(--fg2);
+      font-size: 15.5px;
       font-weight: 700
     }
 
@@ -1604,7 +1667,7 @@
       align-items: center;
       border-radius: 7px;
       padding: 2px 8px;
-      font-size: 12.5px;
+      font-size: 14px;
       font-weight: 800;
       background: rgba(255, 255, 255, .07);
       color: var(--fg2);
@@ -1612,13 +1675,14 @@
     }
 
     .confirmrow {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 2px
     }
 
     .cbtn {
+      flex: 1 1 150px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1626,15 +1690,19 @@
       min-height: 48px;
       border-radius: 13px;
       font: inherit;
-      font-size: 15px;
+      font-size: 16.5px;
       font-weight: 800;
       cursor: pointer;
       border: 1px solid;
       line-height: 1.15;
       text-align: left;
-      padding: 7px 11px;
+      padding: 8px 12px;
       transition: all .18s cubic-bezier(.2, .8, .2, 1);
       box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .18);
+    }
+
+    .cbtn span {
+      white-space: nowrap
     }
 
     .cbtn b {
@@ -1776,9 +1844,9 @@
     }
 
     .btn.xs {
-      padding: 3px 8px;
-      font-size: 13px;
-      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 15px;
+      border-radius: 8px;
       background: rgba(255, 255, 255, .05)
     }
 
@@ -3101,18 +3169,22 @@
       }
 
       .tc-right {
-        flex: 0 0 auto;
-        align-items: flex-end;
-        max-width: 46%;
+        flex: 1 1 100%;
+        align-items: center;
+        justify-content: space-between;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-width: 100%;
       }
 
       .tc-right .mstatus {
-        font-size: 13px;
-        padding: 5px 9px;
+        font-size: 14.5px;
+        padding: 6px 11px;
       }
 
       .tc-right .idx-mini {
-        font-size: 12.5px;
+        font-size: 16px;
         text-align: right;
       }
 
@@ -3124,7 +3196,7 @@
       }
 
       .idx-mini {
-        font-size: 13px;
+        font-size: 16px;
         white-space: nowrap
       }
 
@@ -3143,8 +3215,8 @@
 
       .mkt {
         justify-content: center;
-        padding: 8px 4px;
-        font-size: 14.2px
+        padding: 9px 4px;
+        font-size: 16.5px
       }
 
       nav.cockpit-bar>div:last-child {
@@ -3160,8 +3232,8 @@
 
       nav.cockpit-bar .segtab button {
         text-align: center;
-        padding: 6px 8px;
-        font-size: 14px
+        padding: 7px 8px;
+        font-size: 16.5px
       }
 
       .wealth-card {
@@ -3176,19 +3248,29 @@
 
       .filters {
         width: 100%;
-        justify-content: space-between
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        align-items: stretch;
       }
 
       .filters .pill {
         flex: 1 1 auto;
         text-align: center;
-        padding: 5px 7px;
-        font-size: 13.5px
+        padding: 8px 6px;
+        font-size: 15.5px
       }
 
-      input[type=date].pill {
-        flex: 1 1 110px;
-        max-width: 130px
+      .filters .datepill {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 9px 13px;
+      }
+
+      .datepill input[type=date] {
+        flex: 1 1 auto;
+        font-size: 16.5px;
       }
 
       .wealth-top>span:last-child {
@@ -3197,12 +3279,12 @@
       }
 
       .big {
-        font-size: 36px
+        font-size: 38px
       }
 
       .pct {
-        font-size: 15.2px;
-        padding: 4px 9px
+        font-size: 17.5px;
+        padding: 5px 10px
       }
 
       .seed-box {
@@ -3215,20 +3297,20 @@
       }
 
       .seedval {
-        font-size: 27px
+        font-size: 31px
       }
 
       .cbtn {
-        min-height: 46px;
-        font-size: 14.2px;
-        padding: 6px 9px;
+        min-height: 50px;
+        font-size: 16.5px;
+        padding: 9px 12px;
         white-space: nowrap
       }
 
       .cbtn b {
-        width: 25px;
-        height: 25px;
-        font-size: 15.7px
+        width: 26px;
+        height: 26px;
+        font-size: 17px
       }
 
       .buckets-strip {
@@ -4150,7 +4232,10 @@
             <button class="pill on" data-period="all">처음부터</button>
             <button class="pill" data-period="month">이번 달</button>
             <button class="pill" data-period="30d">최근 30일</button>
-            <input class="pill" type="date" id="startDate" aria-label="시작일">
+            <label class="pill datepill" id="datePill" for="startDate">
+              <span class="dp-hint">📅 시작일</span>
+              <input type="date" id="startDate" aria-label="시작일">
+            </label>
           </div>
           <span style="display:inline-flex;align-items:center;gap:8px">
             <span class="range" id="rangeText">거래 시작 전</span>
@@ -4186,8 +4271,8 @@
             <div class="asof"><span id="seedAsOf">아직 입금 없음 · 원금 $0.00</span> · 누적 출금 <b id="withdrawVal">$0.00</b></div>
             <span id="withdrawNote" hidden></span>
             <div class="confirmrow">
-              <button class="cbtn usd" data-deposit="USD"><b>💵</b><span>달러 입금<br>확인</span></button>
-              <button class="cbtn krw" data-deposit="KRW" hidden><b>₩</b><span>원화 입금<br>확인</span></button>
+              <button class="cbtn usd" data-deposit="USD"><b>💵</b><span>달러 입금 확인</span></button>
+              <button class="cbtn krw" data-deposit="KRW" hidden><b>₩</b><span>원화 입금 확인</span></button>
             </div>
           </div>
         </div>
@@ -5247,46 +5332,239 @@
       renderSafety();
     }
 
+    /* ============================================================
+       상단 지수 라이브 — 봇이 「연결 대기」여도 코스피·나스닥 지수·전일비가 뜨도록
+       1순위 트레이딩뷰 스캐너(CORS 허용 · POST text/plain = 프리플라이트 없음)
+       2순위 네이버 증권 실시간(프록시 체인 — asset-monitor에서 검증된 경로)
+       3순위 Yahoo 파이낸스 spark(프록시 체인)
+       모두 실패하면 마지막 성공값(localStorage)을 그대로 보여 준다(장마감 후에도 유지)
+       ============================================================ */
+    const IDX_TTL = 45000;
+    const IDX_STORE = "ts_idx_live_v1";
+    const IDX_LIVE = { kospi: null, nasdaq: null, at: 0, busy: false, route: 0 };
+
+    function idxApply(key, px, chg, src) {
+      const num = Number(px);
+      if (!isFinite(num) || num <= 0) return;
+      const c = (chg != null && isFinite(Number(chg))) ? Number(chg) : null;
+      IDX_LIVE[key] = { px: num, chg: c, t: Date.now(), src: src || "" };
+      IDX_LIVE.at = Date.now();
+    }
+
+    function idxPersist() {
+      try {
+        localStorage.setItem(IDX_STORE, JSON.stringify({ kospi: IDX_LIVE.kospi, nasdaq: IDX_LIVE.nasdaq, at: IDX_LIVE.at }));
+      } catch (e) { }
+    }
+
+    function idxRestore() {
+      try {
+        const raw = localStorage.getItem(IDX_STORE);
+        if (!raw) return;
+        const d = JSON.parse(raw), now = Date.now();
+        ["kospi", "nasdaq"].forEach((k) => {
+          const v = d && d[k];
+          if (v && isFinite(v.px) && Number(v.px) > 0 && now - Number(v.t || 0) < 36 * 3600 * 1000) {
+            IDX_LIVE[k] = { px: Number(v.px), chg: (v.chg == null || !isFinite(Number(v.chg))) ? null : Number(v.chg), t: Number(v.t || now), src: v.src || "" };
+          }
+        });
+      } catch (e) { }
+    }
+
+    function idxFetchText(url, ms, init) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), ms || 7000);
+      return fetch(url, Object.assign({ signal: ctl.signal, cache: "no-store", credentials: "omit", mode: "cors" }, init || {}))
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+        .then((t) => { clearTimeout(timer); return t; }, (e) => { clearTimeout(timer); throw e; });
+    }
+
+    function idxJson(txt) {
+      if (!txt) throw new Error("empty");
+      const i = txt.indexOf("{"), j = txt.lastIndexOf("}");
+      if (i < 0 || j < i) throw new Error("not json");
+      return JSON.parse(txt.slice(i, j + 1));
+    }
+
+    /* 1순위: 트레이딩뷰 스캐너 — access-control-allow-origin을 우리 도메인으로 돌려준다 */
+    const IDX_TV_URL = "https://scanner.tradingview.com/global/scan";
+    const IDX_TV_BODY = JSON.stringify({
+      symbols: { tickers: ["KRX:KOSPI", "NASDAQ:IXIC"], query: { types: [] } },
+      columns: ["close", "change"]
+    });
+
+    function idxFromTradingView() {
+      return idxFetchText(IDX_TV_URL, 8000, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: IDX_TV_BODY
+      }).then(idxJson).then((d) => {
+        const rows = (d && d.data) || [];
+        let n = 0;
+        rows.forEach((row) => {
+          const sym = String((row && row.s) || "").toUpperCase();
+          const v = (row && row.d) || [];
+          const key = sym.indexOf("KOSPI") >= 0 ? "kospi" : (sym.indexOf("IXIC") >= 0 ? "nasdaq" : null);
+          if (!key) return;
+          idxApply(key, v[0], v[1], "트레이딩뷰");
+          n++;
+        });
+        if (!n) throw new Error("tv: no rows");
+        return n;
+      });
+    }
+
+    /* 2·3순위: CORS 프록시 체인 (asset-monitor 검증 경로와 동일) */
+    const IDX_PROXIES = [
+      (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+      (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u),
+      (u) => "https://r.jina.ai/" + u,
+      (u) => "https://api.cors.lol/?url=" + encodeURIComponent(u),
+      (u) => u
+    ];
+
+    function idxPair(a, b, target, ms) {
+      return new Promise((resolve, reject) => {
+        let left = 2, done = false;
+        const settle = (ok, val) => {
+          if (done) return;
+          if (ok) { done = true; resolve(val); return; }
+          if (--left <= 0) { done = true; reject(new Error("proxy pair failed")); }
+        };
+        [a, b].forEach((ri) => {
+          if (ri >= IDX_PROXIES.length) { settle(false); return; }
+          idxFetchText(IDX_PROXIES[ri](target), ms || 6500)
+            .then(idxJson)
+            .then((d) => { if (!done) { IDX_LIVE.route = ri; } settle(true, d); }, () => settle(false));
+        });
+      });
+    }
+
+    function idxViaProxy(target, ms) {
+      return idxPair(0, 1, target, ms)
+        .catch(() => idxPair(2, 3, target, ms))
+        .catch(() => idxFetchText(target, 4000).then(idxJson));
+    }
+
+    function idxFromNaver() {
+      const stamp = Date.now();
+      const kTarget = "https://polling.finance.naver.com/api/realtime/domestic/index/KOSPI?_=" + stamp;
+      const nTarget = "https://polling.finance.naver.com/api/realtime/worldstock/index/.IXIC?_=" + stamp;
+      const pick = (d) => {
+        const row = (d && d.datas && d.datas[0]) || null;
+        if (!row) return null;
+        const px = parseFloat(String(row.closePriceRaw != null ? row.closePriceRaw : (row.closePrice || "")).replace(/,/g, ""));
+        const chg = parseFloat(String(row.fluctuationsRatioRaw != null ? row.fluctuationsRatioRaw : (row.fluctuationsRatio || "")).replace(/,/g, ""));
+        if (!isFinite(px) || px <= 0) return null;
+        return { px: px, chg: isFinite(chg) ? chg : null };
+      };
+      return Promise.all([
+        idxViaProxy(kTarget, 7000).then(pick, () => null),
+        idxViaProxy(nTarget, 7000).then(pick, () => null)
+      ]).then((res) => {
+        const k = res[0], n = res[1];
+        if (k) idxApply("kospi", k.px, k.chg, "네이버 증권");
+        if (n) idxApply("nasdaq", n.px, n.chg, "네이버 증권");
+        if (!k && !n) throw new Error("naver: no data");
+        return (k ? 1 : 0) + (n ? 1 : 0);
+      });
+    }
+
+    function idxFromYahoo() {
+      const target = "https://query1.finance.yahoo.com/v8/finance/spark?symbols="
+        + encodeURIComponent("^KS11,^IXIC") + "&range=1d&interval=1d&_=" + Date.now();
+      return idxViaProxy(target, 7000).then((d) => {
+        let n = 0;
+        [["kospi", "^KS11"], ["nasdaq", "^IXIC"]].forEach((pair) => {
+          const node = d && d[pair[1]];
+          if (!node) return;
+          const last = Array.isArray(node.close) && node.close.length ? node.close[node.close.length - 1] : null;
+          const px = isFinite(last) ? Number(last) : (isFinite(node.fulldayPrice) ? Number(node.fulldayPrice) : null);
+          if (px == null || !isFinite(px) || px <= 0) return;
+          let chg = isFinite(node.fulldayChangePercent) ? Number(node.fulldayChangePercent) : null;
+          if (chg == null && isFinite(node.chartPreviousClose) && Number(node.chartPreviousClose) > 0) {
+            chg = (px - Number(node.chartPreviousClose)) / Number(node.chartPreviousClose) * 100;
+          }
+          idxApply(pair[0], px, chg, "야후 파이낸스");
+          n++;
+        });
+        if (!n) throw new Error("yahoo: no data");
+        return n;
+      });
+    }
+
+    function refreshIndices() {
+      if (IDX_LIVE.busy) return Promise.resolve(0);
+      IDX_LIVE.busy = true;
+      return idxFromTradingView()
+        .catch(() => idxFromNaver())
+        .catch(() => idxFromYahoo())
+        .then(
+          (n) => { if (n) { idxPersist(); renderIndices(); } },
+          () => { /* 세 경로 모두 실패 — 직전 값을 그대로 둔다 */ }
+        )
+        .then(() => { IDX_LIVE.busy = false; });
+    }
+
+    function idxTone(chg) {
+      return (chg == null) ? "idx-flat" : (chg > 0 ? "idx-up" : chg < 0 ? "idx-down" : "idx-flat");
+    }
+
+    function idxHtml(name, px, chg) {
+      const hasPx = px != null && isFinite(px) && Number(px) > 0;
+      if (!hasPx && chg == null) return `${name} <span class="muted">전일대비 —</span>`;
+      const pxTxt = hasPx ? `<span class="idx-px">${fmt(px, 2)}</span> ` : "";
+      const chgTxt = chg == null ? "" : `<b class="${idxTone(chg)}">${pct(chg, 2)}</b>`;
+      return `${name} ${pxTxt}${chgTxt}`;
+    }
+
+    function idxTitle(el, live) {
+      if (!el) return;
+      if (live && live.src) {
+        const t = new Date(live.t || Date.now());
+        const hh = String(t.getHours()).padStart(2, "0"), mm = String(t.getMinutes()).padStart(2, "0");
+        el.title = `${live.src} · ${hh}:${mm} 갱신`;
+      } else {
+        el.title = "봇 연결 시 실시간 시세";
+      }
+    }
+
     function renderIndices() {
       const usSt = (state.boards.us && state.boards.us.status) || {};
       const krSt = (state.boards.kr && state.boards.kr.status) || {};
       const gm = (usSt.guards && usSt.guards.market) || {};
       const krIdx = krSt.index || {};
 
-      // 나스닥 지수 (NQ 선물 또는 QQQ 등락률 폴백)
-      let nqChg = gm.nq_change_pct != null ? Number(gm.nq_change_pct) : null;
+      /* 나스닥 : ① 봇(NQ 선물 가격·등장률 둘 다 있을 때) → ② 웹 직접 조회(나스닥 종합) → ③ QQQ 등락률 */
       let nqPx = gm.nq_price != null ? Number(gm.nq_price) : null;
-      if (nqChg == null && usSt.universe) {
+      let nqChg = gm.nq_change_pct != null ? Number(gm.nq_change_pct) : null;
+      let nq = (nqPx != null && nqChg != null) ? { px: nqPx, chg: nqChg } : null;
+      let nqLive = false;
+      if (!nq && IDX_LIVE.nasdaq) { const lv = IDX_LIVE.nasdaq; nq = { px: lv.px, chg: lv.chg }; nqLive = true; }
+      if (!nq && nqPx != null) nq = { px: nqPx, chg: null };
+      if (!nq && usSt.universe) {
         const qqq = usSt.universe.find(u => u.symbol === "QQQ" && u.change_pct != null);
-        if (qqq) nqChg = Number(qqq.change_pct);
+        if (qqq) nq = { px: null, chg: Number(qqq.change_pct) };
       }
       if ($("nasdaqMini")) {
-        if (nqChg != null && isFinite(nqChg)) {
-          const tone = nqChg > 0 ? "up" : nqChg < 0 ? "down" : "muted";
-          const arrow = nqChg > 0 ? "▲" : nqChg < 0 ? "▼" : "—";
-          const pxTxt = (nqPx != null && isFinite(nqPx)) ? `${fmt(nqPx, 2)} ` : "";
-          $("nasdaqMini").innerHTML = `나스닥 ${pxTxt}<b class="${tone}">${arrow} ${pct(nqChg, 2)}</b>`;
-        } else {
-          $("nasdaqMini").innerHTML = `나스닥 <span class="muted">전일대비 —</span>`;
-        }
+        $("nasdaqMini").innerHTML = idxHtml("나스닥", nq ? nq.px : null, nq ? nq.chg : null);
+        if (nqLive) idxTitle($("nasdaqMini"), IDX_LIVE.nasdaq); else idxTitle($("nasdaqMini"), null);
       }
 
-      // 코스피 지수 (^KS11 또는 코스피 10종목 평균 등락률 폴백)
-      let ksChg = krIdx.change_pct != null ? Number(krIdx.change_pct) : (gm.kospi_change_pct != null ? Number(gm.kospi_change_pct) : null);
+      /* 코스피 : ① 봇 지수 → ② 웹 직접 조회 → ③ 코스피 10종목 평균 */
       let ksPx = krIdx.price != null ? Number(krIdx.price) : (gm.kospi_price != null ? Number(gm.kospi_price) : null);
-      if (ksChg == null && krSt.universe) {
+      let ksChg = krIdx.change_pct != null ? Number(krIdx.change_pct) : (gm.kospi_change_pct != null ? Number(gm.kospi_change_pct) : null);
+      let ks = (ksPx != null && ksChg != null) ? { px: ksPx, chg: ksChg } : null;
+      let ksLive = false;
+      if (!ks && IDX_LIVE.kospi) { const lv = IDX_LIVE.kospi; ks = { px: lv.px, chg: lv.chg }; ksLive = true; }
+      if (!ks && ksPx != null) ks = { px: ksPx, chg: null };
+      if (!ks && krSt.universe) {
         const valid = krSt.universe.filter(u => u.change_pct != null).map(u => Number(u.change_pct));
-        if (valid.length) ksChg = valid.reduce((a, b) => a + b, 0) / valid.length;
+        if (valid.length) ks = { px: null, chg: valid.reduce((a, b) => a + b, 0) / valid.length };
       }
       if ($("kospiMini")) {
-        if (ksChg != null && isFinite(ksChg)) {
-          const tone = ksChg > 0 ? "up" : ksChg < 0 ? "down" : "muted";
-          const arrow = ksChg > 0 ? "▲" : ksChg < 0 ? "▼" : "—";
-          const pxTxt = (ksPx != null && isFinite(ksPx)) ? `${fmt(ksPx, 2)} ` : "";
-          $("kospiMini").innerHTML = `코스피 ${pxTxt}<b class="${tone}">${arrow} ${pct(ksChg, 2)}</b>`;
-        } else {
-          $("kospiMini").innerHTML = `코스피 <span class="muted">전일대비 —</span>`;
-        }
+        $("kospiMini").innerHTML = idxHtml("코스피", ks ? ks.px : null, ks ? ks.chg : null);
+        if (ksLive) idxTitle($("kospiMini"), IDX_LIVE.kospi); else idxTitle($("kospiMini"), null);
       }
     }
 
@@ -6036,6 +6314,13 @@
       loadLocal();
       ensureBoards();
       applyLocalToBoard("us"); applyLocalToBoard("kr");
+      idxRestore();
+      renderIndices();
+      refreshIndices();
+      setInterval(() => { if (document.visibilityState === "visible") refreshIndices(); }, IDX_TTL);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && Date.now() - IDX_LIVE.at > IDX_TTL) refreshIndices();
+      });
       tick(); setInterval(tick, 1000);
       try {
         const savedUrl = localStorage.getItem("ts_bot_url");
