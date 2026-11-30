@@ -614,8 +614,9 @@ class WebApp:
         try:
             mode = self.active_mode()
             account = self._account_view(repo, snapshot, mode)
-            equity = dec(account["equity_usd"]) if account.get("equity_usd") is not None else self.settings.paper_starting_cash
-            cash = dec(account["cash_usd"]) if account.get("cash_usd") is not None else self.settings.paper_starting_cash
+            fallback_cash = ZERO if mode == "live" else self.settings.paper_starting_cash
+            equity = dec(account["equity_usd"]) if account.get("equity_usd") is not None else fallback_cash
+            cash = dec(account["cash_usd"]) if account.get("cash_usd") is not None else fallback_cash
             capital = self.strategy.capital
             buffer = capital.cash_buffer(equity)
             spendable = max(cash - buffer, ZERO)
@@ -1661,11 +1662,12 @@ def performance_view(app: "WebApp", period: str = "all", market: str = "us") -> 
         return _kr_performance_view(app, period)
     status = app.status()
     account = status.get("account") or {}
+    mode = status.get("mode") or app.active_mode()
     has_real_account = account.get("equity_usd") is not None
     readonly_live = account.get("source") == "live-readonly"
-    equity = dec(account["equity_usd"]) if has_real_account else app.settings.paper_starting_cash
-    cash = dec(account["cash_usd"]) if account.get("cash_usd") is not None else app.settings.paper_starting_cash
-    mode = status.get("mode") or app.active_mode()
+    fallback_cash = ZERO if mode == "live" else app.settings.paper_starting_cash
+    equity = dec(account["equity_usd"]) if has_real_account else fallback_cash
+    cash = dec(account["cash_usd"]) if account.get("cash_usd") is not None else fallback_cash
     now = app.clock()
     repo = app.repo_factory()
     try:

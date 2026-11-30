@@ -648,3 +648,24 @@ def test_runner_fast_defense_interval(tmp_path):
     runner = Runner(lambda m: StubEngine(m), interval=300, fast_interval=15)
     assert runner.state.as_dict(runner.interval, runner.fast_interval)["fast_interval_seconds"] == 15
     assert runner.state.as_dict(runner.interval, runner.fast_interval)["active_interval_seconds"] == 300
+
+
+def test_live_mode_with_no_account_defaults_to_zero_not_paper_cash(tmp_path):
+    from alpha_shield.web import performance_view
+
+    state_dir = tmp_path / "state"
+    settings = load_settings(env={"ALPHA_MODE": "live"}, root=ROOT, mode="live", data_dir=str(state_dir))
+    _s, strategy, guards = load_all(root=ROOT, mode="live", data_dir=str(state_dir))
+    app = WebApp(
+        settings=settings,
+        strategy=strategy,
+        guards=guards,
+        repo_factory=lambda: Repo(Database(settings.db_path)),
+        market_data=build_market(),
+        engine_factory=lambda m: StubEngine(m),
+        token=TOKEN,
+    )
+    perf = performance_view(app)["performance"]
+    assert perf["mode"] == "live"
+    assert perf["equity_usd"] == "0.00"
+    assert perf["cash_usd"] == "0.00"
