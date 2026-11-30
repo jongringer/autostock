@@ -384,13 +384,14 @@ class Runner:
         clock=now_et,
     ) -> None:
         self.engine_factory = engine_factory
-        self.interval = max(5, int(interval))
-        self.fast_interval = max(5, int(fast_interval))
+        self.interval = max(1, int(interval))
+        self.fast_interval = max(1, int(fast_interval))
         self.clock = clock
         self.state = RunnerState()
         self._engines: dict[str, Any] = {}
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
+        self._wakeup = threading.Event()
         self._cycle_lock = threading.Lock()
         self._lock = threading.Lock()
 
@@ -426,6 +427,7 @@ class Runner:
                 raise RuntimeError("이미 실행 중입니다")
             engine = self.engine(mode)  # 실패하면 여기서 예외 (live 잠금 포함)
             self._stop.clear()
+            self._wakeup.clear()
             self.state.state = "running"
             self.state.mode = mode
             self.state.started_at = self.clock()
@@ -464,7 +466,9 @@ class Runner:
                     "초고속 방어(보유 중)" if fast_active else "일반 스캔",
                     wait_seconds,
                 )
-            if self._stop.wait(wait_seconds):
+            self._wakeup.clear()
+            self._wakeup.wait(wait_seconds)
+            if self._stop.is_set():
                 break
         with self._lock:
             self.state.state = "stopped"
@@ -473,6 +477,7 @@ class Runner:
     def stop(self, timeout: float = 5.0) -> bool:
         thread = self._thread
         self._stop.set()
+        self._wakeup.set()
         if thread is not None and thread.is_alive():
             thread.join(timeout=timeout)
             if thread.is_alive():
@@ -485,6 +490,21 @@ class Runner:
     @property
     def running(self) -> bool:
         return self.state.state == "running"
+
+    def set_intervals(
+        self,
+        *,
+        interval: int | None = None,
+        fast_interval: int | None = None,
+    ) -> tuple[int, int]:
+        with self._lock:
+            if interval is not None:
+                self.interval = max(1, min(3600, int(interval)))
+            if fast_interval is not None:
+                self.fast_interval = max(1, min(300, int(fast_interval)))
+            self.state.active_interval_seconds = self.interval
+        self._wakeup.set()
+        return self.interval, self.fast_interval
 
 
 def summarize_report(report: CycleReport) -> dict[str, Any]:
@@ -543,6 +563,15 @@ class WebApp:
         self.lock = SafetyLock(settings.live_orders_env, settings.armed_file)
         self.halt = HaltSwitch(settings.halt_file)
         self.runner = Runner(engine_factory, interval=interval, clock=clock)
+        try:
+            saved_iv = self._load_saved_intervals()
+            if saved_iv:
+                self.runner.set_intervals(
+                    interval=saved_iv.get("interval"),
+                    fast_interval=saved_iv.get("fast_interval"),
+                )
+        except Exception:  # noqa: BLE001
+            pass
         self._macro, self._macro_error = self._load_macro()
         symbols = list(strategy.universe.symbols)
         self.feed = SnapshotFeed(market_data, symbols, refresh_seconds=refresh_seconds, clock=clock)
@@ -1576,7 +1605,36 @@ class WebApp:
             }
         if action in ("halt-on", "halt-off"):
             return self._set_halt(action == "halt-on")
-        return 400, {"ok": False, "error": "unknown-action", "detail": "action 은 start / stop / halt-on / halt-off 입니다"}
+        if action in ("set-interval", "set_interval"):
+            raw_iv = payload.get("interval_seconds")
+            raw_fast = payload.get("fast_interval_seconds")
+            if raw_iv is None and raw_fast is None:
+                return 400, {"ok": False, "error": "missing-interval", "detail": "interval_seconds 또는 fast_interval_seconds 를 보내세요"}
+            try:
+                iv_val = int(raw_iv) if raw_iv is not None else None
+                fast_val = int(raw_fast) if raw_fast is not None else None
+            except (TypeError, ValueError):
+                return 400, {"ok": False, "error": "invalid-interval", "detail": "주기 값은 정수(초)여야 합니다"}
+            new_iv, new_fast = self.runner.set_intervals(interval=iv_val, fast_interval=fast_val)
+            repo = self.repo_factory()
+            try:
+                repo.kv_set_json("runner_intervals", {"interval": new_iv, "fast_interval": new_fast})
+            finally:
+                repo.close()
+            return 200, {
+                "ok": True,
+                "message": f"스캔 {new_iv}초 · 보유 방어 {new_fast}초로 즉시 적용했습니다.",
+                "runner": self.runner.state.as_dict(self.runner.interval, self.runner.fast_interval),
+            }
+        return 400, {"ok": False, "error": "unknown-action", "detail": "action 은 start / stop / halt-on / halt-off / set-interval 입니다"}
+
+    def _load_saved_intervals(self) -> dict[str, int] | None:
+        repo = self.repo_factory()
+        try:
+            data = repo.kv_get_json("runner_intervals")
+            return data if isinstance(data, dict) else None
+        finally:
+            repo.close()
 
     def _set_halt(self, enable: bool) -> tuple[int, dict[str, Any]]:
         path = Path(self.settings.halt_file)

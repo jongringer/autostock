@@ -704,3 +704,32 @@ def test_performance_page_injects_session_token(harness):
     assert "botToggleBtn" in html
     assert TOKEN in html
     assert "__ALPHA_TOKEN__" not in html
+
+
+def test_control_set_interval_supports_one_second_and_persists(tmp_path):
+    state_dir = tmp_path / "state"
+    settings = load_settings(env={"ALPHA_MODE": "paper"}, root=ROOT, mode="paper", data_dir=str(state_dir))
+    _s, strategy, guards = load_all(root=ROOT, mode="paper", data_dir=str(state_dir))
+
+    def make_app():
+        return WebApp(
+            settings=settings,
+            strategy=strategy,
+            guards=guards,
+            repo_factory=lambda: Repo(Database(settings.db_path)),
+            market_data=build_market(),
+            engine_factory=lambda m: StubEngine(m),
+            token=TOKEN,
+        )
+
+    app = make_app()
+    code, body = app.control({"action": "set-interval", "interval_seconds": 10, "fast_interval_seconds": 1})
+    assert code == 200
+    assert body["ok"] is True
+    assert body["runner"]["interval_seconds"] == 10
+    assert body["runner"]["fast_interval_seconds"] == 1
+
+    # 새 WebApp 기동 시 DB에 저장된 주기가 그대로 복원되어야 한다
+    app2 = make_app()
+    assert app2.runner.interval == 10
+    assert app2.runner.fast_interval == 1

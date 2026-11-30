@@ -372,15 +372,124 @@
     /* 컴팩트 봇 실시간 상태 & 원탭 제어 바 */
     .bot-bar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
+      gap: 8px;
       margin: 0 0 10px;
       padding: 10px 14px;
       border-radius: 16px;
       border: 1px solid var(--line2);
       background: linear-gradient(165deg, rgba(16, 23, 40, .92) 0%, rgba(10, 14, 24, .96) 100%);
       box-shadow: var(--shadow-sm);
+    }
+
+    .bot-bar-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bot-gear {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, .12);
+      border: 1px solid rgba(56, 189, 248, .35);
+      color: #7dd3fc;
+      white-space: nowrap;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .bot-gear:hover {
+      background: rgba(56, 189, 248, .22);
+    }
+
+    .bot-iv-panel {
+      border-top: 1px solid rgba(148, 163, 184, .14);
+      padding-top: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bot-iv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--fg2);
+    }
+
+    .bot-iv-row label {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .bot-iv-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .bot-iv-input {
+      width: 66px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      border: 1px solid var(--line2);
+      background: rgba(6, 10, 18, .9);
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+      font-size: 12.5px;
+      text-align: right;
+    }
+
+    .bot-iv-chip {
+      border: 1px solid rgba(148, 163, 184, .28);
+      background: rgba(255, 255, 255, .04);
+      color: var(--fg2);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bot-iv-chip:hover {
+      border-color: rgba(56, 189, 248, .55);
+      color: #fff;
+    }
+
+    .bot-iv-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bot-iv-note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .bot-iv-save {
+      border: 0;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 13px;
+      border-radius: 9px;
+      cursor: pointer;
     }
 
     .bot-bar-left {
@@ -2828,16 +2937,42 @@
 
     <!-- 컴팩트 봇 실시간 상태 & 원탭 시작/정지 바 -->
     <div class="bot-bar" id="botBar">
-      <div class="bot-bar-left">
-        <div class="bot-bar-top">
-          <span class="bot-dot" id="botDot"></span>
-          <span id="botStatusTitle">봇 연결 확인 중...</span>
-          <span class="bot-gear" id="botGear" hidden>스캔 300초</span>
+      <div class="bot-bar-main">
+        <div class="bot-bar-left">
+          <div class="bot-bar-top">
+            <span class="bot-dot" id="botDot"></span>
+            <span id="botStatusTitle">봇 연결 확인 중...</span>
+            <button class="bot-gear" id="botGear" type="button" title="터치하여 스캔·방어 주기 직접 설정" hidden>스캔 300초 ▾</button>
+          </div>
+          <div class="bot-meta" id="botMeta">자동매매 서버 상태를 불러오는 중입니다</div>
+          <div class="bot-err" id="botErr" hidden></div>
         </div>
-        <div class="bot-meta" id="botMeta">자동매매 서버 상태를 불러오는 중입니다</div>
-        <div class="bot-err" id="botErr" hidden></div>
+        <button class="bot-ctrl-btn" id="botToggleBtn" type="button" disabled>▶ 시작</button>
       </div>
-      <button class="bot-ctrl-btn" id="botToggleBtn" type="button" disabled>▶ 시작</button>
+      <div class="bot-iv-panel" id="botIvPanel" hidden>
+        <div class="bot-iv-row">
+          <label for="ivNormal">빈 슬롯 스캔 (초)</label>
+          <div class="bot-iv-controls">
+            <input class="bot-iv-input" id="ivNormal" type="number" min="1" max="3600" inputmode="numeric" value="300">
+            <button class="bot-iv-chip" type="button" data-iv-normal="10">10초</button>
+            <button class="bot-iv-chip" type="button" data-iv-normal="60">60초</button>
+            <button class="bot-iv-chip" type="button" data-iv-normal="300">300초</button>
+          </div>
+        </div>
+        <div class="bot-iv-row">
+          <label for="ivFast">보유 중 방어 (초)</label>
+          <div class="bot-iv-controls">
+            <input class="bot-iv-input" id="ivFast" type="number" min="1" max="300" inputmode="numeric" value="15">
+            <button class="bot-iv-chip" type="button" data-iv-fast="1">1초</button>
+            <button class="bot-iv-chip" type="button" data-iv-fast="5">5초</button>
+            <button class="bot-iv-chip" type="button" data-iv-fast="15">15초</button>
+          </div>
+        </div>
+        <div class="bot-iv-foot">
+          <span class="bot-iv-note">※ 1~4초 초고속은 급변동 시 잠깐 사용 권장 (과다 호출 시 시세 429 제한 가능)</span>
+          <button class="bot-iv-save" id="ivSaveBtn" type="button">주기 적용</button>
+        </div>
+      </div>
     </div>
 
     <!-- 숨김형 봇 연결 설정 드로어 (상단 상태 알약 클릭 시 토글) -->
@@ -3922,18 +4057,25 @@
           btn.textContent = "연결 대기";
         } else {
           const activeSec = Number(runner.active_interval_seconds || runner.interval_seconds || 300);
-          const isFast = isRunning && activeSec <= 30;
+          const normalSec = Number(runner.interval_seconds || 300);
+          const fastSec = Number(runner.fast_interval_seconds || 15);
+          const isFast = isRunning && activeSec < normalSec;
           dot.className = "bot-dot " + (runner.last_error ? "err" : (isRunning ? "on" : ""));
           title.textContent = isRunning ? `자동매매 실행 중 · ${activeMode}` : `자동매매 정지 · ${activeMode}`;
           if (gear) {
             gear.hidden = false;
             gear.className = "bot-gear" + (isFast ? " fast" : "");
-            gear.textContent = isFast ? `⚡ 초고속 방어 ${activeSec}초` : `스캔 ${activeSec}초`;
+            gear.textContent = (isFast ? `⚡ 방어 ${activeSec}초` : `스캔 ${normalSec}초`) + " ▾";
           }
-          const lastAt = runner.last_cycle_at ? String(runner.last_cycle_at).slice(11, 19) : "대기 중";
+          if ($("botIvPanel") && $("botIvPanel").hidden) {
+            if ($("ivNormal")) $("ivNormal").value = String(normalSec);
+            if ($("ivFast")) $("ivFast").value = String(fastSec);
+          }
+          const mTime = runner.last_cycle_at ? String(runner.last_cycle_at).match(/\d{2}:\d{2}:\d{2}/) : null;
+          const lastAt = mTime ? mTime[0] : "대기 중";
           const cycles = Number(runner.cycles || 0);
           const heldCnt = (usSt.positions || []).length;
-          meta.textContent = `최근 체크 ${lastAt} · 사이클 ${cycles}회 · 보유 ${heldCnt}/2슬롯`;
+          meta.textContent = `최근 체크 ${lastAt} · 사이클 ${cycles}회 · 보유 ${heldCnt}/2슬롯 · 방어 ${fastSec}초`;
           if (errBox) {
             if (runner.last_error) {
               errBox.hidden = false;
@@ -4458,6 +4600,42 @@
         state.showKr = !state.showKr;
         try { localStorage.setItem("alpha_show_kr", state.showKr ? "1" : "0"); } catch (e) {}
         applyKrVisibility();
+      });
+    }
+    if ($("botGear") && $("botIvPanel")) {
+      $("botGear").addEventListener("click", () => {
+        $("botIvPanel").hidden = !$("botIvPanel").hidden;
+      });
+    }
+    document.querySelectorAll("[data-iv-normal]").forEach(b => {
+      b.addEventListener("click", () => { if ($("ivNormal")) $("ivNormal").value = b.dataset.ivNormal; });
+    });
+    document.querySelectorAll("[data-iv-fast]").forEach(b => {
+      b.addEventListener("click", () => { if ($("ivFast")) $("ivFast").value = b.dataset.ivFast; });
+    });
+    if ($("ivSaveBtn")) {
+      $("ivSaveBtn").addEventListener("click", async () => {
+        if (!state.token) { toast("로컬 서버 연결 후 주기를 변경할 수 있습니다"); return; }
+        const ivNormal = Math.max(1, Math.min(3600, parseInt($("ivNormal").value, 10) || 300));
+        const ivFast = Math.max(1, Math.min(300, parseInt($("ivFast").value, 10) || 15));
+        $("ivSaveBtn").disabled = true;
+        try {
+          const base = state.botUrl.replace(/\/+$/, "");
+          const r = await fetch(`${base}/api/control`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Alpha-Token": state.token },
+            body: JSON.stringify({ action: "set-interval", interval_seconds: ivNormal, fast_interval_seconds: ivFast })
+          });
+          const j = await r.json();
+          if (!r.ok || !j.ok) throw new Error(j.detail || j.error || `HTTP ${r.status}`);
+          toast(j.message || `스캔 ${ivNormal}초 · 방어 ${ivFast}초 적용 완료`);
+          $("botIvPanel").hidden = true;
+          await load(false);
+        } catch (err) {
+          toast("주기 변경 실패: " + (err.message || err));
+        } finally {
+          $("ivSaveBtn").disabled = false;
+        }
       });
     }
     if ($("botToggleBtn")) {
