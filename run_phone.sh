@@ -55,7 +55,9 @@ start_bot() {
   # 3. GitHub 최신 버전 자동 동기화
   if [ -d "$DIR/.git" ]; then
     echo "🔄 GitHub 최신 버전 확인 중..."
-    git pull --ff-only origin main 2>/dev/null || true
+    if ! git pull --ff-only origin main; then
+      echo "⚠️  git pull을 건너뛰었습니다 (로컬 변경 또는 오프라인 상태)"
+    fi
   fi
 
   if is_running; then
@@ -64,13 +66,24 @@ start_bot() {
     echo "🚀 백그라운드에서 봇 + 올인원 콕핏 서버 자동 시작 (모드: $MODE, 포트: $PORT)..."
     PYTHONPATH="$DIR/src" nohup python -m alpha_shield --mode "$MODE" --web --auto-start --port "$PORT" >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
-    sleep 2
-    if is_running; then
-      echo "✅ 실행 완료! (PID: $(cat "$PID_FILE"))"
+    local ready=0
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+      if ! is_running; then
+        echo "❌ 서버가 시작 도중 종료되었습니다. 최근 로그:"
+        tail -n 25 "$LOG_FILE" || true
+        rm -f "$PID_FILE"
+        exit 1
+      fi
+      if python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT}/api/health', timeout=1).read()" >/dev/null 2>&1; then
+        ready=1
+        break
+      fi
+      sleep 1
+    done
+    if [ "$ready" -eq 1 ]; then
+      echo "✅ 실행 완료! (PID: $(cat "$PID_FILE"), http://127.0.0.1:${PORT}/performance)"
     else
-      echo "❌ 시작 실패 — 로그를 확인하세요: cat $LOG_FILE"
-      tail -n 20 "$LOG_FILE" || true
-      exit 1
+      echo "⚠️  프로세스는 실행 중(PID: $(cat "$PID_FILE"))이지만 응답이 지연되고 있습니다. 로그 확인: bash run_phone.sh status"
     fi
   fi
 

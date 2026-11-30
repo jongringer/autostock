@@ -412,8 +412,17 @@ def main(argv: list[str] | None = None) -> int:
                 kr_market_data=YahooKrMarketData(yahoo) if kr_strategy is not None else None,
             )
             if args.auto_start:
-                app.prime()
-                app.runner.start(settings.normalized_mode)
+                import threading
+
+                def _auto_start_runner() -> None:
+                    try:
+                        app.runner.start(settings.normalized_mode)
+                        LOG.info("자동 시작 완료 (mode=%s)", settings.normalized_mode)
+                    except Exception as exc:  # noqa: BLE001 - 웹 서버는 유지하고 화면에 원인 표시
+                        LOG.exception("자동 시작 실패 (mode=%s): %s", settings.normalized_mode, exc)
+                        app.runner.state.last_error = f"자동 시작 실패: {exc}"
+
+                threading.Thread(target=_auto_start_runner, name="alpha-auto-start", daemon=True).start()
             serve(app, args.host, args.port)
             return 0
 

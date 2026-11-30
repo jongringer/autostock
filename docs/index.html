@@ -369,6 +369,113 @@
       }
     }
 
+    /* 컴팩트 봇 실시간 상태 & 원탭 제어 바 */
+    .bot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line2);
+      background: linear-gradient(165deg, rgba(16, 23, 40, .92) 0%, rgba(10, 14, 24, .96) 100%);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .bot-bar-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .bot-bar-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--fg);
+    }
+
+    .bot-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
+    }
+
+    .bot-dot.on {
+      background: #26e6a6;
+      box-shadow: 0 0 10px rgba(38, 230, 166, .8);
+      animation: pulse 1.8s infinite;
+    }
+
+    .bot-dot.err {
+      background: #ff5d78;
+      box-shadow: 0 0 10px rgba(255, 93, 120, .8);
+    }
+
+    .bot-gear {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, .12);
+      border: 1px solid rgba(56, 189, 248, .3);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .bot-gear.fast {
+      background: rgba(251, 191, 36, .16);
+      border-color: rgba(251, 191, 36, .45);
+      color: #fde68a;
+    }
+
+    .bot-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+
+    .bot-err {
+      font-size: 11.5px;
+      color: #ff8fa3;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .bot-ctrl-btn {
+      flex: 0 0 auto;
+      border: 1px solid rgba(56, 189, 248, .45);
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 8px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+
+    .bot-ctrl-btn.stop {
+      border-color: rgba(255, 93, 120, .45);
+      background: linear-gradient(135deg, #be123c, #9f1239);
+    }
+
+    .bot-ctrl-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
     /* 스티키 네비게이션 + 마켓 도크 */
     nav.cockpit-bar {
       position: sticky;
@@ -2719,6 +2826,20 @@
       <span id="etLine" hidden></span>
     </div>
 
+    <!-- 컴팩트 봇 실시간 상태 & 원탭 시작/정지 바 -->
+    <div class="bot-bar" id="botBar">
+      <div class="bot-bar-left">
+        <div class="bot-bar-top">
+          <span class="bot-dot" id="botDot"></span>
+          <span id="botStatusTitle">봇 연결 확인 중...</span>
+          <span class="bot-gear" id="botGear" hidden>스캔 300초</span>
+        </div>
+        <div class="bot-meta" id="botMeta">자동매매 서버 상태를 불러오는 중입니다</div>
+        <div class="bot-err" id="botErr" hidden></div>
+      </div>
+      <button class="bot-ctrl-btn" id="botToggleBtn" type="button" disabled>▶ 시작</button>
+    </div>
+
     <!-- 숨김형 봇 연결 설정 드로어 (상단 상태 알약 클릭 시 토글) -->
     <div class="conn-drawer" id="connDrawer" hidden>
       <div class="cstat" id="connStat">
@@ -3218,6 +3339,9 @@
       return { buffer, usable, slotCap: slot, entry, add, breakout };
     }
 
+    const _RAW_SERVER_TOKEN = "__ALPHA_TOKEN__";
+    const SERVER_TOKEN = _RAW_SERVER_TOKEN.startsWith("__") ? "" : _RAW_SERVER_TOKEN;
+
     const state = {
       tab: "perf",
       market: "us",
@@ -3228,7 +3352,8 @@
       unit: "krw",
       mode: "offline",
       botUrl: "http://127.0.0.1:8080",
-      token: "",
+      token: SERVER_TOKEN,
+      botBusy: false,
       lastFetchOk: null,
       boards: { us: null, kr: null },
       local: { USD: [], KRW: [] },
@@ -3769,14 +3894,60 @@
       if (state.market === "all") renderAll();
 
       const conn = state.mode === "live";
-      const runner = (state.boards.us && state.boards.us.status && state.boards.us.status.runner) || {};
-      const runState = runner.state === "running" ? `실행 중 (${runner.mode || "live"})` : (conn ? "대기 중" : "봇 미연결 · 시작 전");
+      const usSt = (state.boards.us && state.boards.us.status) || {};
+      const runner = usSt.runner || {};
+      const safety = usSt.safety || {};
+      const isRunning = runner.state === "running";
+      const activeMode = (runner.mode || usSt.mode || "live").toUpperCase();
+      const runState = isRunning ? `실행 중 (${activeMode})` : (conn ? "대기 중" : "봇 미연결 · 시작 전");
       $("connStat").className = "cstat" + (conn ? " live" : "");
       $("connLabel").textContent = conn ? `봇 연결됨 · ${runState}` : "봇 미연결 · 시작 전";
-      if ($("connBtnText")) $("connBtnText").textContent = conn ? (runner.state === "running" ? `실행 중 (${runner.mode || "live"})` : "봇 연결됨") : "봇 연결 전";
+      if ($("liveLabel")) $("liveLabel").textContent = conn ? (isRunning ? `실행 중 · ${activeMode}` : "대기 중") : "봇 미연결";
+      if ($("livePill")) $("livePill").className = "live" + (conn ? "" : " offline");
       $("connNote").textContent = conn
         ? `${state.botUrl} · 실데이터 표시`
         : (state.lastFetchOk === false ? "봇에 연결하지 못해 0(시작 전) 상태로 표시합니다" : "모든 수치 0에서 시작합니다");
+
+      // 컴팩트 봇 상태 바 갱신
+      const dot = $("botDot"), title = $("botStatusTitle"), gear = $("botGear"), meta = $("botMeta"), errBox = $("botErr"), btn = $("botToggleBtn");
+      if (dot && title && meta && btn) {
+        if (!conn) {
+          dot.className = "bot-dot err";
+          title.textContent = "봇 연결 끊김";
+          if (gear) gear.hidden = true;
+          meta.textContent = "Termux에서 bash run_phone.sh start 를 실행해 주세요";
+          if (errBox) errBox.hidden = true;
+          btn.disabled = true;
+          btn.className = "bot-ctrl-btn";
+          btn.textContent = "연결 대기";
+        } else {
+          const activeSec = Number(runner.active_interval_seconds || runner.interval_seconds || 300);
+          const isFast = isRunning && activeSec <= 30;
+          dot.className = "bot-dot " + (runner.last_error ? "err" : (isRunning ? "on" : ""));
+          title.textContent = isRunning ? `자동매매 실행 중 · ${activeMode}` : `자동매매 정지 · ${activeMode}`;
+          if (gear) {
+            gear.hidden = false;
+            gear.className = "bot-gear" + (isFast ? " fast" : "");
+            gear.textContent = isFast ? `⚡ 초고속 방어 ${activeSec}초` : `스캔 ${activeSec}초`;
+          }
+          const lastAt = runner.last_cycle_at ? String(runner.last_cycle_at).slice(11, 19) : "대기 중";
+          const cycles = Number(runner.cycles || 0);
+          const heldCnt = (usSt.positions || []).length;
+          meta.textContent = `최근 체크 ${lastAt} · 사이클 ${cycles}회 · 보유 ${heldCnt}/2슬롯`;
+          if (errBox) {
+            if (runner.last_error) {
+              errBox.hidden = false;
+              errBox.textContent = `⚠️ ${runner.last_error}`;
+            } else {
+              errBox.hidden = true;
+            }
+          }
+          const canControl = !!state.token;
+          btn.disabled = state.botBusy || !canControl || (!isRunning && activeMode === "LIVE" && safety.live_allowed === false);
+          btn.className = "bot-ctrl-btn" + (isRunning ? " stop" : "");
+          btn.textContent = state.botBusy ? "처리 중..." : (isRunning ? "■ 정지" : `▶ ${activeMode} 시작`);
+        }
+      }
       renderIndices();
       renderSafety();
     }
@@ -4287,6 +4458,38 @@
         state.showKr = !state.showKr;
         try { localStorage.setItem("alpha_show_kr", state.showKr ? "1" : "0"); } catch (e) {}
         applyKrVisibility();
+      });
+    }
+    if ($("botToggleBtn")) {
+      $("botToggleBtn").addEventListener("click", async () => {
+        if (state.botBusy || !state.token) return;
+        const usSt = (state.boards.us && state.boards.us.status) || {};
+        const runner = usSt.runner || {};
+        const isRunning = runner.state === "running";
+        const targetMode = (runner.mode || usSt.mode || "live").toLowerCase();
+        if (!isRunning && targetMode === "live") {
+          if (!confirm("실전(LIVE) 자동매매 루프를 시작할까요?")) return;
+        }
+        state.botBusy = true;
+        renderLive();
+        try {
+          const base = state.botUrl.replace(/\/+$/, "");
+          const payload = isRunning ? { action: "stop" } : { action: "start", mode: targetMode };
+          const r = await fetch(`${base}/api/control`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Alpha-Token": state.token },
+            body: JSON.stringify(payload)
+          });
+          const j = await r.json();
+          if (!r.ok || !j.ok) throw new Error(j.detail || j.error || `HTTP ${r.status}`);
+          toast(j.message || (isRunning ? "봇을 정지했습니다" : "봇을 시작했습니다"));
+          await load(false);
+        } catch (err) {
+          toast("제어 실패: " + (err.message || err));
+        } finally {
+          state.botBusy = false;
+          renderLive();
+        }
       });
     }
     document.querySelectorAll(".filters .pill[data-period]").forEach(b => {

@@ -691,3 +691,16 @@ def test_app_auto_start_uses_runner_start(tmp_path):
         assert app.runner.state.mode == "paper"
     finally:
         app.runner.stop(timeout=2.0)
+
+
+def test_performance_page_injects_session_token(harness):
+    parsed = urlparse(harness.base_url)
+    conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=10)
+    conn.request("GET", "/performance")
+    response = conn.getresponse()
+    html = response.read().decode("utf-8")
+    conn.close()
+    assert response.status == 200
+    assert "botToggleBtn" in html
+    assert TOKEN in html
+    assert "__ALPHA_TOKEN__" not in html

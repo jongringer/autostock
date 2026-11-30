@@ -648,7 +648,7 @@ class WebApp:
                 },
                 "mode": mode,
                 "base_mode": self.base_mode,
-                "runner": self.runner.state.as_dict(self.runner.interval),
+                "runner": self.runner.state.as_dict(self.runner.interval, self.runner.fast_interval),
                 "account": account,
                 "today": {
                     "trade_date": today.isoformat(),
@@ -1572,7 +1572,7 @@ class WebApp:
             return 200, {
                 "ok": True,
                 "message": "루프를 정지했습니다." if stopped else "정지 신호를 보냈습니다(현재 사이클 종료 대기).",
-                "runner": self.runner.state.as_dict(self.runner.interval),
+                "runner": self.runner.state.as_dict(self.runner.interval, self.runner.fast_interval),
             }
         if action in ("halt-on", "halt-off"):
             return self._set_halt(action == "halt-on")
@@ -1852,7 +1852,12 @@ class _Handler(BaseHTTPRequestHandler):
             self._html(PAGE.replace("__TOKEN__", self.app.token))
             return
         if path in ("/performance", "/performance/", "/board"):
-            self._static(self._docs_dir / "index.html", "text/html; charset=utf-8")
+            target = self._docs_dir / "index.html"
+            if target.exists():
+                html = target.read_text(encoding="utf-8").replace("__ALPHA_TOKEN__", self.app.token)
+                self._html(html)
+            else:
+                self._json(404, {"ok": False, "error": "not-found"})
             return
         if path in ("/simulator.html", "/preview-9x16.html"):
             self._static(self._docs_dir / path.lstrip("/"), "text/html; charset=utf-8")
