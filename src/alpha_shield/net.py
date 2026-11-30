@@ -7,8 +7,10 @@
 from __future__ import annotations
 
 import gzip
+import http.client
 import json
 import logging
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -99,13 +101,46 @@ class HttpTransport(Protocol):
     ) -> HttpResponse: ...
 
 
+class _IPv4HTTPSConnection(http.client.HTTPSConnection):
+    """IPv4 를 우선 사용해 토스 Open API 허용 IP(IPv4) 와 일치시킨다 (IPv4 불가 시 IPv6 폴백)."""
+
+    def connect(self) -> None:
+        last_err: OSError | None = None
+        try:
+            infos = socket.getaddrinfo(self.host, self.port, socket.AF_INET, socket.SOCK_STREAM)
+        except OSError:
+            infos = []
+        for af, socktype, proto, _, sa in infos:
+            sock: socket.socket | None = None
+            try:
+                sock = socket.socket(af, socktype, proto)
+                if self.timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:
+                    sock.settimeout(self.timeout)
+                sock.connect(sa)
+                self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+                return
+            except OSError as exc:
+                last_err = exc
+                if sock is not None:
+                    sock.close()
+        if infos and last_err is not None:
+            LOG.debug("IPv4 연결 실패(%s:%s) — 기본(IPv6 포함) 폴백: %s", self.host, self.port, last_err)
+        super().connect()
+
+
+class _IPv4HTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req: urllib.request.Request):
+        return self.do_open(_IPv4HTTPSConnection, req, context=self._context)
+
+
 class UrllibTransport:
-    """표준 라이브러리만 쓰는 실제 전송 구현."""
+    """표준 라이브러리만 쓰는 실제 전송 구현 (IPv4 우선 + gzip 자동 해제)."""
 
     def __init__(self, user_agent: str = DEFAULT_UA, sleep=time.sleep) -> None:
         self.user_agent = user_agent
         self._sleep = sleep
         self.calls = 0
+        self._opener = urllib.request.build_opener(_IPv4HTTPSHandler())
 
     def request(
         self,
@@ -136,7 +171,7 @@ class UrllibTransport:
         request = urllib.request.Request(url, data=data, headers=final_headers, method=method.upper())
         self.calls += 1
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with self._opener.open(request, timeout=timeout) as response:
                 resp_headers = dict(response.headers.items())
                 body = _decompress_body(response.read(), resp_headers)
                 return HttpResponse(
