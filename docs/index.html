@@ -508,6 +508,121 @@
       background: #FDFBF7;
     }
 
+    /* ===== Termux 상태 배지 (헤더 2번째 줄 좌측 · 탭하면 Termux 앱) ===== */
+    .termux-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--line2);
+      background: rgba(16, 22, 36, .88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 4px 10px 4px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .01em;
+      line-height: 1;
+      color: var(--muted);
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      transition: border-color .18s ease, color .18s ease, transform .18s ease;
+    }
+
+    .termux-pill:hover {
+      border-color: rgba(255, 255, 255, .30);
+      transform: translateY(-1px);
+    }
+
+    /* Termux 스쿼클 로고 (검정 둥근 사각 + 흰색 >_ ) */
+    .termux-pill .tm-logo {
+      width: 19px;
+      height: 19px;
+      border-radius: 6px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      background: #0b0b0d;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), 0 1px 3px rgba(0, 0, 0, .42);
+    }
+
+    .termux-pill .tm-logo svg {
+      width: 11px;
+      height: 11px;
+      display: block;
+    }
+
+    .termux-pill .tm-text {
+      letter-spacing: -.01em;
+    }
+
+    /* 상태 동그라미 — 실행 중 아님 = 회색 / 실행 중 = 초록(은은한 점멸) */
+    .termux-pill .tm-dot {
+      --tm-glow: rgba(152, 161, 180, .45);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      background: #98A1B4;
+      box-shadow: 0 0 0 1.5px rgba(152, 161, 180, .18);
+      transition: background .2s ease, box-shadow .2s ease;
+    }
+
+    .termux-pill.run {
+      color: #A9F5DB;
+      border-color: rgba(38, 230, 166, .42);
+    }
+
+    .termux-pill.run .tm-dot {
+      --tm-glow: rgba(38, 230, 166, .72);
+      background: radial-gradient(circle at 32% 28%, #d6fff0 0%, #26E6A6 60%, #0FA97A 100%);
+      animation: tmPulse 2.2s infinite ease-in-out;
+    }
+
+    @keyframes tmPulse {
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+        box-shadow: 0 0 0 1.5px rgba(38, 230, 166, .26), 0 0 6px var(--tm-glow);
+      }
+
+      50% {
+        transform: scale(1.14);
+        opacity: .94;
+        box-shadow: 0 0 0 2px rgba(38, 230, 166, .34), 0 0 11px var(--tm-glow);
+      }
+    }
+
+    [data-theme="day"] .termux-pill {
+      background: #FFFFFF;
+      border-color: var(--line2);
+      color: #554E44;
+      box-shadow: 0 2px 8px rgba(120, 105, 85, .08);
+    }
+
+    [data-theme="day"] .termux-pill:hover {
+      border-color: rgba(135, 120, 100, .45);
+    }
+
+    [data-theme="day"] .termux-pill.run {
+      color: #2C6A44;
+      border-color: rgba(60, 140, 96, .38);
+    }
+
+    [data-theme="day"] .termux-pill .tm-dot {
+      background: #A8A093;
+      box-shadow: 0 0 0 1.5px rgba(168, 160, 147, .22);
+    }
+
+    [data-theme="day"] .termux-pill.run .tm-dot {
+      --tm-glow: rgba(34, 181, 115, .55);
+      background: radial-gradient(circle at 32% 28%, #a7f3c8 0%, #22B573 62%, #158552 100%);
+    }
+
     .theme-toggle .theme-icon {
       font-size: 15.2px;
       line-height: 1;
@@ -3289,6 +3404,30 @@
         font-size: 13px;
       }
 
+      /* Termux 배지 = 2번째 줄 왼쪽 끝, 오른쪽 [테마][상태] 버튼은 끝으로 */
+      .termux-pill {
+        margin-right: auto;
+        gap: 5px;
+        padding: 4px 9px 4px 4px;
+        font-size: 11.5px;
+      }
+
+      .termux-pill .tm-logo {
+        width: 18px;
+        height: 18px;
+        border-radius: 5.5px;
+      }
+
+      .termux-pill .tm-logo svg {
+        width: 10.5px;
+        height: 10.5px;
+      }
+
+      .termux-pill .tm-dot {
+        width: 7.5px;
+        height: 7.5px;
+      }
+
       .time-board {
         grid-template-columns: 1fr;
         gap: 8px;
@@ -3701,6 +3840,45 @@
     }
 
     @media (max-width:390px) {
+      /* 360~390px: Termux 배지 + 테마 + 상태 버튼이 한 줄에 들어가도록 컴팩트화 */
+      .head-right {
+        gap: 5px;
+      }
+
+      .termux-pill {
+        gap: 4px;
+        padding: 3.5px 7px 3.5px 3.5px;
+        font-size: 11px;
+      }
+
+      .termux-pill .tm-logo {
+        width: 16.5px;
+        height: 16.5px;
+        border-radius: 5px;
+      }
+
+      .termux-pill .tm-logo svg {
+        width: 9.5px;
+        height: 9.5px;
+      }
+
+      .termux-pill .tm-dot {
+        width: 7px;
+        height: 7px;
+      }
+
+      header.top .head-right .live {
+        padding: 6px 9px;
+        font-size: 12px;
+        gap: 5.5px;
+      }
+
+      header.top .head-right .theme-toggle {
+        padding: 6px 9px;
+        font-size: 12.4px;
+        gap: 5px;
+      }
+
       .uni {
         grid-template-columns: 1fr
       }
@@ -4272,6 +4450,18 @@
         </div>
       </div>
       <div class="head-right">
+        <a class="termux-pill" id="termuxPill" href="intent://#Intent;package=com.termux;end"
+          title="Termux 앱 열기 (안드로이드 · 탭하면 Termux가 열립니다)" aria-label="Termux 상태 · 탭하면 Termux 앱 열기">
+          <span class="tm-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5.2 6.6 11 12l-5.8 5.4" stroke="#fff" stroke-width="2.9" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <path d="M12.6 17.4h6.4" stroke="#fff" stroke-width="2.9" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="tm-text" id="termuxLabel">TERMUX 대기중</span>
+          <span class="tm-dot" aria-hidden="true"></span>
+        </a>
         <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="테마 전환" title="낮/밤 모드 전환">
           <span class="theme-icon" id="themeIcon">🌙</span>
           <span class="theme-text" id="themeText">Night</span>
@@ -5444,6 +5634,15 @@
       $("connLabel").textContent = conn ? `봇 연결됨 · ${runState}` : "봇 미연결 · 시작 전";
       if ($("liveLabel")) $("liveLabel").textContent = conn ? (isRunning ? `실행 중 · ${activeMode}` : "대기 중") : "봇 미연결";
       if ($("livePill")) $("livePill").className = "live" + (conn ? (isRunning ? " run" : "") : " wait");
+      // Termux 배지: 실행 중 = 초록 동그라미 / 그 외(대기·미연결·정지) = 회색 동그라미
+      const tmPill = $("termuxPill"), tmLabel = $("termuxLabel");
+      if (tmPill) {
+        tmPill.className = "termux-pill" + (isRunning ? " run" : "");
+        tmPill.title = isRunning
+          ? `Termux 봇 실행 중 · ${activeMode} · 탭하면 Termux 앱 열기`
+          : (conn ? "Termux 봇 연결됨 · 대기 중 · 탭하면 Termux 앱 열기" : "Termux 봇 미연결 · 탭하면 Termux 앱 열기");
+        if (tmLabel) tmLabel.textContent = isRunning ? "TERMUX 실행중" : "TERMUX 대기중";
+      }
       $("connNote").textContent = conn
         ? `${state.botUrl} · 실데이터 표시`
         : (state.lastFetchOk === false ? "봇에 연결하지 못해 0(시작 전) 상태로 표시합니다" : "모든 수치 0에서 시작합니다");
@@ -6457,6 +6656,17 @@
     }
     if ($("themeToggleBtn")) {
       $("themeToggleBtn").addEventListener("click", toggleTheme);
+    }
+
+    /* Termux 배지 — 안드로이드면 Termux 앱(intent:) 실행, 그 외에서는 안내만 */
+    if ($("termuxPill")) {
+      $("termuxPill").addEventListener("click", (e) => {
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
+        if (!isAndroid) {
+          e.preventDefault();
+          toast("안드로이드 폰에서만 Termux 앱이 열립니다");
+        }
+      });
     }
 
     function toast(msg) {
