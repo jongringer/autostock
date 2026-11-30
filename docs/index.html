@@ -5442,9 +5442,12 @@
     }
 
     function idxViaProxy(target, ms) {
-      return idxPair(0, 1, target, ms)
-        .catch(() => idxPair(2, 3, target, ms))
-        .catch(() => idxFetchText(target, 4000).then(idxJson));
+      const grpA = () => idxPair(0, 1, target, ms);
+      const grpB = () => idxPair(2, 3, target, ms);
+      const chain = IDX_LIVE.route >= 2
+        ? grpB().catch(grpA)
+        : grpA().catch(grpB);
+      return chain.catch(() => idxFetchText(target, 4000).then(idxJson));
     }
 
     function idxFromNaver() {
