@@ -413,7 +413,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             if args.auto_start:
                 app.prime()
-                app.start(settings.normalized_mode)
+                app.runner.start(settings.normalized_mode)
             serve(app, args.host, args.port)
             return 0
 

@@ -669,3 +669,25 @@ def test_live_mode_with_no_account_defaults_to_zero_not_paper_cash(tmp_path):
     assert perf["mode"] == "live"
     assert perf["equity_usd"] == "0.00"
     assert perf["cash_usd"] == "0.00"
+
+
+def test_app_auto_start_uses_runner_start(tmp_path):
+    state_dir = tmp_path / "state"
+    settings = load_settings(env={"ALPHA_MODE": "paper"}, root=ROOT, mode="paper", data_dir=str(state_dir))
+    _s, strategy, guards = load_all(root=ROOT, mode="paper", data_dir=str(state_dir))
+    app = WebApp(
+        settings=settings,
+        strategy=strategy,
+        guards=guards,
+        repo_factory=lambda: Repo(Database(settings.db_path)),
+        market_data=build_market(),
+        engine_factory=lambda m: StubEngine(m),
+        token=TOKEN,
+    )
+    app.prime()
+    app.runner.start("paper")
+    try:
+        assert app.runner.running
+        assert app.runner.state.mode == "paper"
+    finally:
+        app.runner.stop(timeout=2.0)
