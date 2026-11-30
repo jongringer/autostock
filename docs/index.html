@@ -2731,6 +2731,7 @@
         <input id="botToken" placeholder="봇 토큰 (선택)" autocomplete="off">
         <button class="btn blue" id="connectBtn">연결</button>
         <button class="btn" id="demoBtn">초기화(0)</button>
+        <a class="btn" href="/" style="text-decoration:none;display:inline-flex;align-items:center">⚙️ 제어실(/)</a>
       </div>
     </div>
 
@@ -3768,8 +3769,11 @@
       if (state.market === "all") renderAll();
 
       const conn = state.mode === "live";
+      const runner = (state.boards.us && state.boards.us.status && state.boards.us.status.runner) || {};
+      const runState = runner.state === "running" ? `실행 중 (${runner.mode || "live"})` : (conn ? "대기 중" : "봇 미연결 · 시작 전");
       $("connStat").className = "cstat" + (conn ? " live" : "");
-      $("connLabel").textContent = conn ? "봇 연결됨" : "봇 미연결 · 시작 전";
+      $("connLabel").textContent = conn ? `봇 연결됨 · ${runState}` : "봇 미연결 · 시작 전";
+      if ($("connBtnText")) $("connBtnText").textContent = conn ? (runner.state === "running" ? `실행 중 (${runner.mode || "live"})` : "봇 연결됨") : "봇 연결 전";
       $("connNote").textContent = conn
         ? `${state.botUrl} · 실데이터 표시`
         : (state.lastFetchOk === false ? "봇에 연결하지 못해 0(시작 전) 상태로 표시합니다" : "모든 수치 0에서 시작합니다");

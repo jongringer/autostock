@@ -14,6 +14,10 @@ set -e
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 
+if [ -z "${ALPHA_MODE:-}" ] && [ -f "$DIR/.env" ]; then
+  ENV_MODE="$(grep -E '^ALPHA_MODE=' "$DIR/.env" | tail -n1 | cut -d= -f2- | tr -d '[:space:]\r\"'\''')"
+  [ -n "$ENV_MODE" ] && ALPHA_MODE="$ENV_MODE"
+fi
 MODE="${ALPHA_MODE:-paper}"
 PORT="${ALPHA_PORT:-8080}"
 PID_FILE="$DIR/state/phone_bot.pid"
@@ -57,8 +61,8 @@ start_bot() {
   if is_running; then
     echo "🟢 이미 백그라운드에서 실행 중입니다! (PID: $(cat "$PID_FILE"))"
   else
-    echo "🚀 백그라운드에서 봇 + 올인원 콕핏 서버 시작 (모드: $MODE, 포트: $PORT)..."
-    PYTHONPATH="$DIR/src" nohup python -m alpha_shield --mode "$MODE" --web --port "$PORT" >>"$LOG_FILE" 2>&1 &
+    echo "🚀 백그라운드에서 봇 + 올인원 콕핏 서버 자동 시작 (모드: $MODE, 포트: $PORT)..."
+    PYTHONPATH="$DIR/src" nohup python -m alpha_shield --mode "$MODE" --web --auto-start --port "$PORT" >>"$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 2
     if is_running; then

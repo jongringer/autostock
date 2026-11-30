@@ -60,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--export-ledger", metavar="YYYY-MM", nargs="?", const="", help="거래 원장 CSV 내보내기")
     parser.add_argument("--reconcile", action="store_true", help="브로커 보유와 로컬 원장을 즉시 대조")
     parser.add_argument("--web", action="store_true", help="봇 내장 웹 대시보드 실행 (기본 http://127.0.0.1:8080)")
+    parser.add_argument("--auto-start", action="store_true", help="--web 실행과 동시에 매매 루프 자동 가동")
     parser.add_argument("--host", default="127.0.0.1", help="웹 대시보드 바인딩 주소 (기본 127.0.0.1 — 로컬 전용)")
     parser.add_argument("--port", type=int, default=8080, help="웹 대시보드 포트 (기본 8080)")
     parser.add_argument("--web-refresh", type=int, default=60, help="웹 대시보드 시세 갱신 주기(초, 기본 60)")
@@ -410,6 +411,9 @@ def main(argv: list[str] | None = None) -> int:
                 kr_repo_factory=kr_repo_factory if kr_strategy is not None else None,
                 kr_market_data=YahooKrMarketData(yahoo) if kr_strategy is not None else None,
             )
+            if args.auto_start:
+                app.prime()
+                app.start(settings.normalized_mode)
             serve(app, args.host, args.port)
             return 0
 

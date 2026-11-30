@@ -3,7 +3,7 @@
    - 오프라인일 때만 캐시로 대체
    - /api/* 응답은 절대 캐시하지 않는다 (계좌 수치)
 */
-const VERSION = "toss-board-v14";
+const VERSION = "toss-board-v15";
 const SHELL = [
   "./",
   "./index.html",
