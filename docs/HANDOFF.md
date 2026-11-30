@@ -79,10 +79,10 @@
 
 - **최신 브랜치**: `origin/main` (모든 코드·테스트·PWA 반영 완료)
 - **전체 테스트**: `pytest -q` 기준 **`369 passed, 1 skipped`** (모두 통과)
-- **스마트폰(안드로이드 Termux) 운영 세팅 완료**:
-  - 위치: `~/autostock`, `.env`에 `ALPHA_MODE=live`, `LIVE_ORDERS=true`, 토스 Open API 키 및 `SEC_USER_AGENT` 설정, `state/ARMED` 해제 완료.
-  - `~/.bash_profile` + `~/.bashrc` 연동으로 **Termux 아이콘 터치 한 번 = 자동 업데이트 + 백그라운드 `live` 시작 + 앱 화면 자동 오픈**, 상단 알림바 **`Exit`** 터치 = 완전 종료.
-  - 토스 계좌 연결(`TossBroker.account()`) 확인 완료 (달러 예수금 입금 시 바로 실전 매매 가동).
+- **스마트폰(안드로이드 Termux) 운영 및 보안 세팅 완료 (`2026-11-30`)**:
+  - 위치: `~/autostock`, `.env`에 `ALPHA_MODE=live`, `LIVE_ORDERS=true`, 신규 재발급 토스 Open API 키 및 `SEC_USER_AGENT` 설정 완료 (`chmod 600 .env` 권한 잠금 + 기존 `state/toss_token.json` 초기화 + `state/ARMED` 이중 잠금 해제).
+  - `~/.bash_profile` + `~/.bashrc` 연동으로 **Termux 아이콘 터치 한 번 = 자동 업데이트 + 백그라운드 `live` 시작 + 앱 화면 자동 오픈**, 상단 알림바 **`Exit`** 터치 = 완전 종료 (보유 주식은 유지).
+  - 신규 API 키로 토스 실계좌 연결(`TossBroker.account()`) 최종 인증 통과 (달러 환전·입금 시 동적 시드로 자동 매매 가동, 추가 입금·수동 매도·출금 모두 자동 동기화 및 입출금 분리 보정).
 
 ---
 
