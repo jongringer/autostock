@@ -308,23 +308,23 @@ PAGE = r"""<!doctype html>
   }
   .time-card{
     background:linear-gradient(165deg,rgba(20,29,48,.92) 0%,rgba(12,17,30,.96) 100%);
-    border:1px solid var(--line2);border-radius:20px;padding:14px 18px;
-    box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    border:1px solid var(--line2);border-radius:20px;padding:13px 18px;
+    box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;
   }
-  .tc-left{display:flex;flex-direction:column;gap:3px}
-  .tc-label{color:var(--muted);font-size:14.7px;font-weight:800;display:flex;align-items:center;gap:7px}
+  .tc-left{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+  .tc-label{color:var(--muted);font-size:clamp(11.5px,3.2vw,13.5px);font-weight:800;display:flex;align-items:center;gap:6px;white-space:nowrap}
   .tc-clock{
-    font-size:clamp(28px,4.2vw,38px);font-weight:900;letter-spacing:-.03em;line-height:1.05;
+    font-size:clamp(23px,5.8vw,34px);font-weight:900;letter-spacing:-.03em;line-height:1.05;
     background:linear-gradient(180deg,#ffffff 35%,#b8c6e0 100%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;
   }
-  .tc-date{color:var(--fg2);font-size:14.7px;font-weight:800}
-  .tc-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-  .idx-mini{font-size:14px;font-weight:800;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+  .tc-date{color:var(--fg2);font-size:inherit;font-weight:700}
+  .tc-right{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;flex:0 0 auto;min-width:105px}
+  .idx-mini{font-size:clamp(11px,2.8vw,12.5px);font-weight:800;color:var(--muted);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-align:right}
   .idx-mini b{font-weight:900}
   .mstatus{
-    display:inline-flex;align-items:center;gap:10px;border-radius:14px;padding:10px 16px;
-    font-size:clamp(17px,2.2vw,20px);font-weight:900;letter-spacing:-.015em;
+    display:inline-flex;align-items:center;gap:7px;border-radius:12px;padding:6px 12px;
+    font-size:clamp(11.5px,3vw,14.5px);font-weight:900;letter-spacing:-.015em;
     border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--fg2);white-space:nowrap;
   }
   /* 장 상태 LED 공통 — 10px 원 + 바깥 링 확산(::after) */
@@ -372,8 +372,8 @@ PAGE = r"""<!doctype html>
   }
   @media (max-width:720px){
     .time-board{grid-template-columns:1fr;gap:9px}
-    .time-card{padding:12px 15px}
-    .mstatus{padding:8px 13px;font-size:16.7px}
+    .time-card{padding:12px 14px;flex-wrap:nowrap!important}
+    .mstatus{padding:5px 10px;font-size:clamp(11.5px,2.9vw,13px)}
   }
   section{margin-bottom:15px}
   h2{font-size:17.5px;font-weight:900;margin:0 0 11px;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
