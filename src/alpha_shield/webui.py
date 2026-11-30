@@ -82,7 +82,7 @@ PAGE = r"""<!doctype html>
     box-shadow:0 4px 14px -4px rgba(62,111,168,.22);
   }
   [data-theme="day"] .mstatus.closed{
-    color:#7E766D; border-color:var(--line2); background:#F3EDE3;
+    color:#665E55; border-color:var(--line2); background:#F3EDE3;
   }
   [data-theme="day"] .cockpit-dock{
     background:rgba(250,247,242,.92); border-bottom-color:var(--line);
@@ -140,6 +140,97 @@ PAGE = r"""<!doctype html>
   }
   [data-theme="day"] .tag.pull{
     background:#EEF3FA; color:#3E6FA8; border-color:#D4E2F4;
+  }
+  /* ☀️ 데이 모드 전면 가독성 보정 — 다크 표면이 남아 있던 컴포넌트 전부를 밝은 표면 + 진한 글자로 */
+  [data-theme="day"] .mstatus{
+    background:#F3EDE3; border-color:var(--line2); color:var(--fg2);
+  }
+  [data-theme="day"] .mkt-toggle{
+    background:#FAF7F2; border-color:var(--line2); color:var(--muted);
+  }
+  [data-theme="day"] .mkt-toggle:hover{
+    background:#F2EBDF; color:var(--fg); border-color:var(--fg2);
+  }
+  [data-theme="day"] .mkt-toggle.open{
+    background:#EEF3FA; color:#2F5584; border-color:rgba(62,111,168,.45);
+  }
+  [data-theme="day"] .kpi{
+    background:#FFFFFF; border-color:var(--line);
+  }
+  [data-theme="day"] .pos{
+    background:#FBF9F4; border-color:rgba(62,111,168,.35);
+  }
+  [data-theme="day"] .sym{
+    background:#FBF9F4;
+  }
+  [data-theme="day"] .sym .state{
+    background:#F3EDE3; border-color:var(--line2); color:var(--fg2);
+  }
+  [data-theme="day"] .guard{
+    background:#FBF9F4; border-color:var(--line);
+  }
+  [data-theme="day"] details.fold{
+    background:#FFFFFF; border-color:var(--line2); box-shadow:var(--shadow-sm);
+  }
+  [data-theme="day"] details.fold[open]{
+    background:#FFFFFF; border-color:rgba(62,111,168,.38);
+  }
+  [data-theme="day"] details.fold > summary{
+    color:var(--fg2);
+  }
+  [data-theme="day"] details.fold > summary > span:last-child{
+    background:#E7EFFA; border-color:rgba(62,111,168,.35); color:#2F5584;
+  }
+  [data-theme="day"] ul.log li{
+    border-bottom-color:var(--line);
+  }
+  [data-theme="day"] .preview{
+    background:#FBF9F4; border-color:rgba(62,111,168,.26);
+  }
+  [data-theme="day"] .preview div{
+    border-bottom-color:var(--line);
+  }
+  [data-theme="day"] .preview b{
+    color:#2C6A44;
+  }
+  [data-theme="day"] .dev-badge{
+    background:#EAF1FA; color:#335C91; border-color:rgba(62,111,168,.32);
+  }
+  [data-theme="day"] .modal-bg{
+    background:rgba(64,54,44,.40);
+  }
+  [data-theme="day"] .modal input{
+    background:#FBF9F4; border-color:var(--line2); color:var(--fg);
+  }
+  [data-theme="day"] .qchip{
+    background:#F3EDE3; border-color:var(--line2); color:var(--fg2);
+  }
+  [data-theme="day"] .toast{
+    background:#FFFFFF; border-color:var(--line2); color:var(--fg);
+    box-shadow:0 14px 36px rgba(110,95,75,.22);
+  }
+  [data-theme="day"] .toast.bad{
+    background:#FDECEE; border-color:rgba(214,66,83,.45); color:#A82A39;
+  }
+  [data-theme="day"] .toast.good{
+    background:#E9F3EC; border-color:rgba(61,123,82,.45); color:#2C6A44;
+  }
+  [data-theme="day"] .gauge-track{
+    background:linear-gradient(90deg,rgba(214,66,83,.45) 0%,rgba(135,120,100,.22) 42%,rgba(61,123,82,.45) 100%);
+  }
+  [data-theme="day"] .gauge-dot{
+    background:#2C2621; border-color:var(--green);
+    box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 8px rgba(61,123,82,.5);
+  }
+  [data-theme="day"] button.go{
+    background:linear-gradient(135deg,#3D7B52,#2A5A3C); border-color:#4D9668; color:#fff;
+  }
+  [data-theme="day"] button.stop{
+    background:linear-gradient(135deg,#B82C3D,#8E1F2D); border-color:#D64253; color:#fff;
+  }
+  [data-theme="day"] .theme-toggle{
+    background:#FFFFFF; border-color:var(--line2); color:var(--fg2);
+    box-shadow:0 2px 8px rgba(120,105,85,.08);
   }
   /* 테마 전환 버튼 */
   .theme-toggle{
@@ -643,7 +734,7 @@ PAGE = r"""<!doctype html>
         <p class="foot" id="krformula" style="margin-top:0">–</p>
         <div class="controls" style="margin-top:10px">
           <input id="krCalc" type="number" min="0" step="100000" value="0" inputmode="numeric"
-            style="font:inherit;font-size:15px;font-weight:800;padding:8px 12px;border-radius:10px;background:#070c17;border:1px solid var(--line2);color:var(--fg);max-width:200px">
+            style="font:inherit;font-size:15px;font-weight:800;padding:8px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);color:var(--fg);max-width:200px">
           <button class="ghost" data-krw="1000000">100만원</button>
           <button class="ghost" data-krw="3000000">300만원</button>
           <button class="ghost" data-krw="10000000">1,000만원</button>

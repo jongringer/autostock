@@ -66,15 +66,31 @@
       --line: rgba(135, 120, 100, .14);
       --line2: rgba(135, 120, 100, .22);
       --fg: #2C2621;
-      --fg2: #574F46;
-      --muted: #847C72;
-      --muted2: #A79F93;
+      --fg2: #4E463D;
+      --muted: #6E665C;
+      --muted2: #8B8377;
       --red: #D64253;
       --red2: #B82C3D;
       --blue: #3E6FA8;
       --green: #3D7B52;
       --amber: #B8721D;
       --violet: #7354A8;
+      /* 데이 모드 표면·액센트 토큰 (전 컴포넌트 공통) */
+      --dy-surf: #FFFFFF;
+      --dy-surf2: #FBF9F4;
+      --dy-surf3: #F3EDE3;
+      --dy-surf4: #EFE8DC;
+      --dy-line: rgba(135, 120, 100, .20);
+      --dy-red-bg: #FCEBED;
+      --dy-red-fg: #A82A39;
+      --dy-blue-bg: #EAF1FA;
+      --dy-blue-fg: #335C91;
+      --dy-green-bg: #E9F3EC;
+      --dy-green-fg: #2C6A44;
+      --dy-violet-bg: #F3EDFC;
+      --dy-violet-fg: #6A4A9C;
+      --dy-amber-bg: #FCF2DF;
+      --dy-amber-fg: #8A5A12;
       --shadow: 0 14px 34px -10px rgba(120, 105, 85, .10), 0 2px 8px rgba(120, 105, 85, .04), inset 0 1px 0 0 rgba(255, 255, 255, .9);
       --shadow-sm: 0 8px 20px -6px rgba(120, 105, 85, .08), 0 1px 4px rgba(120, 105, 85, .03), inset 0 1px 0 0 rgba(255, 255, 255, .9);
     }
@@ -223,7 +239,7 @@
     }
 
     [data-theme="day"] .mstatus.closed {
-      color: #7E766D;
+      color: #665E55;
       border-color: var(--line2);
       background: #F3EDE3;
     }
@@ -3278,6 +3294,512 @@
         align-items: center;
         justify-content: space-between
       }
+    }
+
+    /* ==========================================================
+       ☀️ 데이 모드 전면 가독성 보정 (Day Mode full contrast pass)
+       - 위쪽 데이 모드 규칙에서 빠져 있던 컴포넌트 전부를 밝은 표면 + 진한 글자로 통일
+       - 나이트 모드 규칙은 그대로 유지 (이 블록은 [data-theme="day"] 에만 적용)
+       ========================================================== */
+
+    /* 1. 상단 헤더 · 스티키 콕핏 바 / 마켓 도크 */
+    [data-theme="day"] nav.cockpit-bar {
+      background: linear-gradient(180deg, rgba(250, 247, 242, .97) 0%, rgba(250, 247, 242, .90) 100%);
+      border-bottom: 1px solid var(--dy-line);
+      box-shadow: 0 10px 20px -18px rgba(110, 95, 75, .55);
+    }
+
+    [data-theme="day"] .brand .eyebrow {
+      color: #857A69;
+    }
+
+    [data-theme="day"] .logo::after {
+      background: linear-gradient(145deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .06));
+    }
+
+    [data-theme="day"] .mkt small {
+      color: var(--muted);
+    }
+
+    [data-theme="day"] .mkt-toggle {
+      background: var(--dy-surf2);
+      border-color: rgba(135, 120, 100, .45);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .mkt-toggle:hover {
+      background: #F2EBDF;
+      border-color: var(--fg2);
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .mkt-toggle.open {
+      background: var(--dy-blue-bg);
+      border-color: rgba(62, 111, 168, .5);
+      color: var(--dy-blue-fg);
+    }
+
+    [data-theme="day"] .install {
+      background: var(--dy-blue-bg);
+      border-color: rgba(62, 111, 168, .45);
+      color: var(--dy-blue-fg);
+    }
+
+    [data-theme="day"] .live.offline .dot {
+      background: #9A9184;
+      box-shadow: 0 0 0 4px rgba(135, 120, 100, .16);
+    }
+
+    /* 2. 봇 상태 바 · 설정 드로어 */
+    [data-theme="day"] .bot-gear {
+      background: #EAF3FB;
+      border-color: rgba(62, 111, 168, .35);
+      color: var(--dy-blue-fg);
+    }
+
+    [data-theme="day"] .bot-gear:hover {
+      background: #DFECF9;
+    }
+
+    [data-theme="day"] .bot-gear.fast {
+      background: var(--dy-amber-bg);
+      border-color: rgba(184, 114, 29, .45);
+      color: var(--dy-amber-fg);
+    }
+
+    [data-theme="day"] .bot-err {
+      color: var(--dy-red-fg);
+    }
+
+    /* 파란 그라데이션 버튼: 데이 모드에서 흰 글씨가 묻히지 않도록 더 진한 블루로 */
+    [data-theme="day"] .bot-ctrl-btn,
+    [data-theme="day"] .bot-iv-save {
+      background: linear-gradient(135deg, #3E77C4 0%, #2C5691 100%);
+      border-color: #3E6FA8;
+      color: #FFFFFF;
+    }
+
+    [data-theme="day"] .bot-ctrl-btn:disabled {
+      background: #EFE8DC;
+      border-color: rgba(135, 120, 100, .38);
+      color: #6E665C;
+      opacity: 1;
+    }
+
+    [data-theme="day"] .bot-ctrl-btn.stop,
+    [data-theme="day"] .bot-ctrl-btn.stop:hover {
+      background: linear-gradient(135deg, #C2324A 0%, #9A1F33 100%);
+      border-color: #C2324A;
+      color: #FFFFFF;
+    }
+
+    [data-theme="day"] .bot-dot {
+      background: #8B8377;
+    }
+
+    [data-theme="day"] .bot-iv-panel {
+      background: var(--dy-sur2);
+      border-color: var(--dy-line);
+    }
+
+    [data-theme="day"] .bot-iv-input::placeholder {}
+
+    [data-theme="day"] .connform input {
+      background: var(--dy-sur2);
+      border-color: var(--line2);
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .connform input::placeholder {
+      color: var(--muted2);
+    }
+
+    /* 3. 웰스 카드 · 시드 블록 · 필 · 버튼 */
+    [data-theme="day"] .badge {
+      background: var(--dy-sur3);
+      color: var(--fg2);
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .kchip {
+      background: #E7EFFA;
+      border-color: rgba(62, 111, 168, .35);
+      color: #2F5584;
+    }
+
+    [data-theme="day"] .kline {
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .bar {
+      background: #E7E0D3;
+    }
+
+    [data-theme="day"] .b-pill .bar {
+      background: #E7E0D3;
+    }
+
+    [data-theme="day"] .btn {
+      background: #F5F0E7;
+      border-color: var(--line2);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .btn:hover {
+      background: #EFE8DC;
+      border-color: var(--fg2);
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .btn.xs {
+      background: var(--dy-sur3);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .btn.primary,
+    [data-theme="day"] .btn.primary:hover {
+      background: linear-gradient(135deg, #C93A4B, #A82434);
+      border-color: #B82C3D;
+      color: #FFFFFF;
+    }
+
+    [data-theme="day"] .btn.blue,
+    [data-theme="day"] .btn.blue:hover {
+      background: linear-gradient(135deg, #416EA8, #2C4F7F);
+      border-color: #3E6FA8;
+      color: #FFFFFF;
+    }
+
+    /* 4. 슬롯 · 태그 · 라이브 게이지 */
+    [data-theme="day"] .tag {
+      background: var(--dy-green-bg);
+      color: var(--dy-green-fg);
+      border-color: rgba(61, 123, 82, .32);
+    }
+
+    [data-theme="day"] .tag.red {
+      background: var(--dy-red-bg);
+      color: var(--dy-red-fg);
+      border-color: #F1C3C8;
+    }
+
+    [data-theme="day"] .gauge-box {
+      background: #F7F3EA;
+      border-color: var(--dy-line);
+    }
+
+    [data-theme="day"] .gauge-track {
+      background: linear-gradient(90deg, rgba(62, 111, 168, .38) 0%, rgba(135, 120, 100, .22) 42%, rgba(61, 123, 82, .34) 68%, rgba(214, 66, 83, .45) 100%);
+    }
+
+    [data-theme="day"] .gauge-mark {
+      background: rgba(90, 80, 68, .45);
+    }
+
+    [data-theme="day"] .gauge-dot {
+      background: #2C2621;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 0 10px rgba(214, 66, 83, .45);
+    }
+
+    [data-theme="day"] .gauge-dot.neg {
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 0 10px rgba(62, 111, 168, .45);
+    }
+
+    /* 5. 종목 레이더 (유니버스 카드) */
+    [data-theme="day"] .ucard .ch {
+      background: var(--dy-sur3);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .ucard .ch.up {
+      background: var(--dy-red-bg);
+      color: var(--dy-red-fg);
+    }
+
+    [data-theme="day"] .ucard .ch.down {
+      background: var(--dy-blue-bg);
+      color: var(--dy-blue-fg);
+    }
+
+    [data-theme="day"] .ucard .st-badge {
+      background: var(--dy-sur3);
+      color: var(--fg2);
+      border-color: var(--line2);
+    }
+
+    [data-theme="day"] .ucard .st-badge.ready {
+      background: var(--dy-green-bg);
+      color: var(--dy-green-fg);
+      border-color: rgba(61, 123, 82, .35);
+    }
+
+    [data-theme="day"] .ucard .st-badge.breakout {
+      background: var(--dy-violet-bg);
+      color: var(--dy-violet-fg);
+      border-color: rgba(115, 84, 168, .35);
+    }
+
+    [data-theme="day"] .ucard .st-badge.warn {
+      background: var(--dy-amber-bg);
+      color: var(--dy-amber-fg);
+      border-color: rgba(184, 114, 29, .35);
+    }
+
+    [data-theme="day"] .ucard .st-badge.block {
+      background: var(--dy-red-bg);
+      color: var(--dy-red-fg);
+      border-color: rgba(214, 66, 83, .32);
+    }
+
+    [data-theme="day"] .ucard .rvol-pill {
+      background: var(--dy-blue-bg);
+      color: var(--dy-blue-fg);
+    }
+
+    [data-theme="day"] .ucard .rvol-pill.hot {
+      background: var(--dy-violet-bg);
+      color: var(--dy-violet-fg);
+    }
+
+    [data-theme="day"] .ucard .detail {
+      border-color: var(--dy-line);
+    }
+
+    [data-theme="day"] .prox-bar {
+      background: #E9E2D5;
+    }
+
+    [data-theme="day"] .radar-dot {
+      box-shadow: 0 0 0 5px rgba(62, 111, 168, .14);
+    }
+
+    /* 6. 누적 수익 그래프 툴팁 */
+    [data-theme="day"] .tip {
+      background: rgba(255, 255, 255, .97);
+      border-color: var(--line2);
+      color: var(--fg);
+      box-shadow: 0 12px 28px rgba(120, 105, 85, .18);
+    }
+
+    /* 7. 접이식 아코디언 (리스크 / 시드 계산기 · 전략 표) — 스크린샷 문제 지점 */
+    [data-theme="day"] details.fold {
+      background: var(--dy-surf);
+      border-color: var(--line2);
+      box-shadow: var(--shadow-sm);
+    }
+
+    [data-theme="day"] details.fold[open] {
+      background: var(--dy-surf);
+      border-color: rgba(62, 111, 168, .38);
+    }
+
+    [data-theme="day"] details.fold>summary {
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] details.fold>summary:hover {
+      background: var(--dy-sur2);
+      color: var(--fg);
+    }
+
+    [data-theme="day"] details.fold>summary .sum-title {
+      color: var(--fg);
+    }
+
+    [data-theme="day"] details.fold>summary .sum-pill {
+      background: var(--dy-sur3);
+      border-color: var(--line2);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] details.fold>summary .chev {
+      background: #E7EFFA;
+      border-color: rgba(62, 111, 168, .35);
+      color: #2F5584;
+    }
+
+    [data-theme="day"] details.fold>.fold-body {
+      border-top-color: var(--dy-line);
+      background: var(--dy-surf);
+    }
+
+    [data-theme="day"] .card.flat {
+      background: var(--dy-sur2);
+      border: 1px solid var(--dy-line);
+    }
+
+    [data-theme="day"] .mddv {
+      color: var(--blue);
+    }
+
+    [data-theme="day"] .mddsub {
+      color: var(--muted);
+    }
+
+    [data-theme="day"] .rrow {
+      background: var(--dy-surf);
+      border-color: var(--dy-line);
+    }
+
+    [data-theme="day"] .rno {
+      background: var(--dy-sur3);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .rname {
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .rsub {
+      color: var(--muted);
+    }
+
+    [data-theme="day"] .rval {
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .empty {
+      color: var(--muted);
+    }
+
+    [data-theme="day"] .formula {
+      background: var(--dy-surf);
+      border-color: rgba(62, 111, 168, .24);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .formula b {
+      color: var(--dy-red-fg);
+    }
+
+    [data-theme="day"] .formula b.brk {
+      color: var(--dy-green-fg);
+    }
+
+    [data-theme="day"] .calc input {
+      background: var(--dy-surf);
+      border-color: var(--line2);
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .calcout {
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .exbtn {
+      background: var(--dy-sur3);
+      border-color: var(--line2);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .exbtn:hover {
+      background: #EAE3D5;
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .rule-row {
+      border-bottom-color: var(--dy-line);
+    }
+
+    [data-theme="day"] .rule-k {
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .rule-v {
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .check {
+      color: var(--fg2);
+      border-bottom-color: var(--dy-line);
+    }
+
+    [data-theme="day"] .rule-k .ok,
+    [data-theme="day"] .check .ok {
+      background: var(--dy-green-bg);
+      color: var(--dy-green-fg);
+    }
+
+    [data-theme="day"] .rule-k .no,
+    [data-theme="day"] .check .no {
+      background: var(--dy-amber-bg);
+      color: var(--dy-amber-fg);
+    }
+
+    /* 8. 모달 · 바텀 시트 · 입금 컨펌 */
+    [data-theme="day"] .backdrop {
+      background: rgba(64, 54, 44, .40);
+    }
+
+    [data-theme="day"] .sheet-handle,
+    [data-theme="day"] html[data-device="mobile"] .sheet-handle {
+      background: rgba(120, 105, 85, .32);
+    }
+
+    [data-theme="day"] .dev-badge {
+      background: var(--dy-blue-bg);
+      color: var(--dy-blue-fg);
+      border-color: rgba(62, 111, 168, .3);
+    }
+
+    [data-theme="day"] .modal input {
+      background: var(--dy-sur2);
+      border-color: var(--line2);
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .modal input::placeholder {
+      color: var(--muted2);
+    }
+
+    [data-theme="day"] .qchip {
+      background: var(--dy-sur3);
+      border-color: var(--line2);
+      color: var(--fg2);
+    }
+
+    [data-theme="day"] .qchip:hover {
+      background: #E7EFFA;
+      border-color: rgba(62, 111, 168, .45);
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .preview {
+      background: var(--dy-sur2);
+      border-color: rgba(62, 111, 168, .26);
+    }
+
+    [data-theme="day"] .preview .line {
+      border-color: var(--dy-line);
+    }
+
+    [data-theme="day"] .preview .line.big b {
+      color: var(--dy-green-fg);
+    }
+
+    [data-theme="day"] .flowrow {
+      border-bottom-color: var(--dy-line);
+    }
+
+    /* 9. 토스트 · 푸터 */
+    [data-theme="day"] .toast {
+      background: #FFFFFF;
+      border-color: var(--line2);
+      color: var(--fg);
+      box-shadow: 0 16px 38px rgba(110, 95, 75, .22);
+    }
+
+    [data-theme="day"] .foot a {
+      color: var(--blue);
+    }
+
+    /* 10. 안전망: 데이 모드에서 다크 표면이 남는 커스텀 인라인 배경 보정 */
+    [data-theme="day"] .bot-iv-chip:hover {
+      color: var(--fg);
+    }
+
+    [data-theme="day"] .pill:hover {
+      color: var(--fg);
     }
   </style>
 </head>
