@@ -28,7 +28,7 @@ PAGE = r"""<!doctype html>
   :root, [data-theme="night"]{
     --bg:#050811; --bg2:#090f1d;
     --card:rgba(17,24,40,.84); --card2:rgba(22,31,52,.88); --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.15);
-    --fg:#f6f9ff; --fg2:#c9d5ea; --muted:#8c9bb8;
+    --fg:#f6f9ff; --fg2:#d5dfef; --muted:#adb9cd;
     --green:#26e6a6; --red:#ff526d; --amber:#ffc44d; --blue:#4e8cff; --violet:#b88eff;
     --shadow:0 20px 50px -15px rgba(0,0,0,.66), inset 0 1px 0 0 rgba(255,255,255,.09);
     --shadow-sm:0 10px 26px -10px rgba(0,0,0,.5), inset 0 1px 0 0 rgba(255,255,255,.06);
@@ -37,7 +37,7 @@ PAGE = r"""<!doctype html>
   [data-theme="day"]{
     --bg:#FAF7F2; --bg2:#F3ECE1;
     --card:#FFFFFF; --card2:#FBF9F4; --line:rgba(135,120,100,.14); --line2:rgba(135,120,100,.22);
-    --fg:#2C2621; --fg2:#574F46; --muted:#847C72;
+    --fg:#2C2621; --fg2:#4A423A; --muted:#665F55;
     --green:#3D7B52; --red:#D64253; --amber:#B8721D; --blue:#3E6FA8; --violet:#7354A8;
     --shadow:0 14px 34px -10px rgba(120,105,85,.10), 0 2px 8px rgba(120,105,85,.04), inset 0 1px 0 0 rgba(255,255,255,.9);
     --shadow-sm:0 8px 20px -6px rgba(120,105,85,.08), 0 1px 4px rgba(120,105,85,.03), inset 0 1px 0 0 rgba(255,255,255,.9);
@@ -250,7 +250,7 @@ PAGE = r"""<!doctype html>
     display:inline-flex; align-items:center; gap:6px; cursor:pointer;
     border:1px solid var(--line2); background:rgba(17,24,40,.88);
     backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-    border-radius:999px; padding:6px 12px; font-size:12.5px;
+    border-radius:999px; padding:6px 12px; font-size:14px;
     color:var(--fg2); font-weight:800; box-shadow:var(--shadow-sm);
     transition:all .2s cubic-bezier(.2,.8,.2,1); font-family:inherit; user-select:none;
   }
@@ -264,7 +264,7 @@ PAGE = r"""<!doctype html>
   [data-theme="day"] .theme-toggle:hover{
     border-color:var(--fg2); color:var(--fg); background:#FDFBF7;
   }
-  .theme-toggle .theme-icon{font-size:13.5px;line-height:1;display:inline-block;transition:transform .25s ease}
+  .theme-toggle .theme-icon{font-size:14.7px;line-height:1;display:inline-block;transition:transform .25s ease}
   .theme-toggle:hover .theme-icon{transform:rotate(18deg) scale(1.1)}
   *{box-sizing:border-box;word-break:keep-all}
   html,body{margin:0;padding:0}
@@ -277,7 +277,7 @@ PAGE = r"""<!doctype html>
     background-attachment:fixed;
     color:var(--fg);
     font-family:Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
-    font-size:15.8px; line-height:1.56; -webkit-text-size-adjust:100%;
+    font-size:17px; font-weight:500; line-height:1.56; -webkit-text-size-adjust:100%;
     padding-bottom:48px;
     font-variant-numeric:tabular-nums;
     letter-spacing:-.012em;
@@ -293,13 +293,13 @@ PAGE = r"""<!doctype html>
   .logo{
     width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
     background:conic-gradient(from 210deg,#3b82f6,#06b6d4 35%,#8b5cf6 70%,#3b82f6);
-    color:#fff;font-size:19px;font-weight:900;
+    color:#fff;font-size:20px;font-weight:900;
     box-shadow:0 10px 26px -6px rgba(59,130,246,.45), inset 0 1px 1px rgba(255,255,255,.35);
   }
-  .brand h1{margin:0;font-size:20.5px;letter-spacing:.02em;font-weight:900}
-  .brand p{margin:1px 0 0;color:var(--muted);font-size:12.5px;font-weight:600}
+  .brand h1{margin:0;font-size:22.5px;letter-spacing:.02em;font-weight:900}
+  .brand p{margin:1px 0 0;color:var(--muted);font-size:14px;font-weight:700}
   .topmeta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-  #clock{color:var(--fg2);font-size:13.8px;font-weight:700;display:none}
+  #clock{color:var(--fg2);font-size:15px;font-weight:800;display:none}
   main{max-width:1220px;margin:0 auto;padding:16px clamp(12px,3vw,26px) 0}
 
   /* 듀얼 시각 & 미장/국장 자동 점등 보드 */
@@ -312,19 +312,19 @@ PAGE = r"""<!doctype html>
     box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   }
   .tc-left{display:flex;flex-direction:column;gap:3px}
-  .tc-label{color:var(--muted);font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:7px}
+  .tc-label{color:var(--muted);font-size:14.7px;font-weight:800;display:flex;align-items:center;gap:7px}
   .tc-clock{
-    font-size:clamp(26px,4.2vw,36px);font-weight:900;letter-spacing:-.03em;line-height:1.05;
+    font-size:clamp(28px,4.2vw,38px);font-weight:900;letter-spacing:-.03em;line-height:1.05;
     background:linear-gradient(180deg,#ffffff 35%,#b8c6e0 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .tc-date{color:var(--fg2);font-size:13.5px;font-weight:700}
+  .tc-date{color:var(--fg2);font-size:14.7px;font-weight:800}
   .tc-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-  .idx-mini{font-size:12.5px;font-weight:800;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+  .idx-mini{font-size:14px;font-weight:800;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
   .idx-mini b{font-weight:900}
   .mstatus{
     display:inline-flex;align-items:center;gap:10px;border-radius:14px;padding:10px 16px;
-    font-size:clamp(16px,2.2vw,19px);font-weight:900;letter-spacing:-.015em;
+    font-size:clamp(17px,2.2vw,20px);font-weight:900;letter-spacing:-.015em;
     border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--fg2);white-space:nowrap;
   }
   /* 장 상태 LED 공통 — 10px 원 + 바깥 링 확산(::after) */
@@ -373,10 +373,10 @@ PAGE = r"""<!doctype html>
   @media (max-width:720px){
     .time-board{grid-template-columns:1fr;gap:9px}
     .time-card{padding:12px 15px}
-    .mstatus{padding:8px 13px;font-size:15.5px}
+    .mstatus{padding:8px 13px;font-size:16.7px}
   }
   section{margin-bottom:15px}
-  h2{font-size:16.5px;font-weight:900;margin:0 0 11px;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  h2{font-size:17.5px;font-weight:900;margin:0 0 11px;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 
   .panel{
     background:linear-gradient(165deg,rgba(20,29,48,.86) 0%,rgba(12,17,30,.93) 100%);
@@ -400,7 +400,7 @@ PAGE = r"""<!doctype html>
   }
   [hidden]{display:none !important}
   .mkt{
-    font:inherit;font-weight:800;font-size:14px;padding:8px 16px;border-radius:12px;
+    font:inherit;font-weight:800;font-size:15.2px;padding:8px 16px;border-radius:12px;
     border:0;background:transparent;color:var(--muted);cursor:pointer;min-height:38px;
   }
   .mkt.on{
@@ -408,7 +408,7 @@ PAGE = r"""<!doctype html>
     box-shadow:0 6px 18px -6px rgba(14,165,233,.5);
   }
   .mkt-toggle{
-    font:inherit;font-weight:700;font-size:12px;padding:6px 11px;border-radius:11px;
+    font:inherit;font-weight:800;font-size:13.5px;padding:6px 11px;border-radius:11px;
     border:1px dashed var(--line2);background:rgba(255,255,255,.03);color:var(--muted);
     cursor:pointer;min-height:34px;white-space:nowrap;
   }
@@ -416,7 +416,7 @@ PAGE = r"""<!doctype html>
   .mkt-toggle.open{border-style:solid;color:var(--sky);border-color:rgba(56,189,248,.4)}
   .depositrow{display:flex;gap:8px;flex-wrap:wrap}
   .pay{
-    font:inherit;font-weight:800;font-size:13.8px;padding:8px 15px;border-radius:13px;
+    font:inherit;font-weight:800;font-size:15px;padding:8px 15px;border-radius:13px;
     cursor:pointer;border:1px solid;display:inline-flex;align-items:center;gap:7px;min-height:42px;
     box-shadow:var(--shadow-sm);
   }
@@ -429,7 +429,7 @@ PAGE = r"""<!doctype html>
   }
   .chip{
     display:inline-flex;align-items:center;gap:7px;border-radius:999px;
-    padding:4px 11px;font-size:12.5px;font-weight:800;border:1px solid var(--line2);
+    padding:4px 11px;font-size:14px;font-weight:800;border:1px solid var(--line2);
     background:var(--card2);color:var(--fg2);white-space:nowrap;
   }
   .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
@@ -455,16 +455,16 @@ PAGE = r"""<!doctype html>
   button.ghost{background:rgba(255,255,255,.04);box-shadow:none}
 
   .modebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-  .modebig{font-size:15.5px;font-weight:900;margin-right:4px}
+  .modebig{font-size:16.7px;font-weight:900;margin-right:4px}
 
   .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
   .kpi{
     background:linear-gradient(165deg,rgba(21,30,50,.86) 0%,rgba(13,19,33,.92) 100%);
     border:1px solid var(--line);border-radius:18px;padding:13px 15px;box-shadow:var(--shadow-sm);
   }
-  .kpi .label{color:var(--muted);font-size:12.5px;font-weight:700}
-  .kpi .value{font-size:23px;font-weight:900;margin-top:3px;letter-spacing:-.02em}
-  .kpi .sub{color:var(--fg2);font-size:12px;font-weight:600;margin-top:3px}
+  .kpi .label{color:var(--muted);font-size:14px;font-weight:800}
+  .kpi .value{font-size:25px;font-weight:900;margin-top:3px;letter-spacing:-.02em}
+  .kpi .sub{color:var(--fg2);font-size:13.5px;font-weight:700;margin-top:3px}
   .up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--fg2)} .brk{color:#d8bfff}
 
   /* 보유 슬롯: 라이브 타겟 게이지 */
@@ -473,8 +473,8 @@ PAGE = r"""<!doctype html>
     border:1px solid rgba(96,165,250,.35);border-radius:18px;padding:14px 16px;margin-bottom:10px;
   }
   .pos .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-  .pos .tick{font-size:18.5px;font-weight:900;display:flex;align-items:center;gap:8px}
-  .pos .pnl{font-size:18.5px;font-weight:900}
+  .pos .tick{font-size:19.5px;font-weight:900;display:flex;align-items:center;gap:8px}
+  .pos .pnl{font-size:19.5px;font-weight:900}
   .gauge-track{
     position:relative;height:8px;border-radius:99px;margin:10px 0 6px;
     background:linear-gradient(90deg,rgba(255,82,109,.45) 0%,rgba(255,255,255,.12) 42%,rgba(38,230,166,.45) 100%);
@@ -484,7 +484,7 @@ PAGE = r"""<!doctype html>
     transform:translate(-50%,-50%);background:#fff;border:3px solid var(--green);
     box-shadow:0 0 10px rgba(38,230,166,.8);
   }
-  .pos .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px;margin-top:8px;font-size:12.8px;color:var(--fg2)}
+  .pos .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px;margin-top:8px;font-size:14.3px;color:var(--fg2)}
 
   /* 스마트 시그널 보드 (타점 임박순 + 근접도 게이지 + 클릭 시 상세) */
   .symgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
@@ -498,27 +498,27 @@ PAGE = r"""<!doctype html>
   .sym.breakout{border-color:rgba(184,142,255,.6);box-shadow:0 10px 26px -10px rgba(184,142,255,.3), 0 0 0 1px rgba(184,142,255,.22) inset}
   .sym.held{border-color:rgba(78,140,255,.5)}
   .sym .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px}
-  .sym .tick{font-size:17.5px;font-weight:900;display:flex;align-items:center;gap:6px}
-  .sym .mode-pill{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(78,140,255,.15);color:#a8c7ff;border:1px solid rgba(78,140,255,.3)}
+  .sym .tick{font-size:18.5px;font-weight:900;display:flex;align-items:center;gap:6px}
+  .sym .mode-pill{font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(78,140,255,.15);color:#a8c7ff;border:1px solid rgba(78,140,255,.3)}
   .sym .mode-pill.brk{background:rgba(184,142,255,.18);color:#e2ccff;border-color:rgba(184,142,255,.4)}
-  .sym .px{font-size:17px;font-weight:900;text-align:right}
+  .sym .px{font-size:18px;font-weight:900;text-align:right}
   .prox-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin:6px 0}
   .prox-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3b82f6,#26e6a6)}
   .sym.breakout .prox-bar i{background:linear-gradient(90deg,#8b5cf6,#ec4899)}
   .sym .core-line{
     display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
-    font-size:12.2px;color:var(--muted);font-weight:700;
+    font-size:13.7px;color:var(--muted);font-weight:800;
   }
   .sym .core-line b{color:var(--fg);font-weight:800}
   .sym .kv{
-    display:none;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12.2px;color:var(--fg2);
+    display:none;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13.7px;color:var(--fg2);
     margin-top:8px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.12);
   }
   .sym.open .kv{display:grid}
   .kv div{display:flex;justify-content:space-between;gap:8px}
   .kv b{color:var(--fg);font-weight:800}
   .sym .state{
-    font-size:11.5px;font-weight:800;
+    font-size:13px;font-weight:800;
     display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:7px;
     background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
   }
@@ -536,10 +536,10 @@ PAGE = r"""<!doctype html>
   details.fold > summary{
     list-style:none;cursor:pointer;padding:12px 16px;
     display:flex;align-items:center;justify-content:space-between;gap:10px;
-    font-size:14px;font-weight:800;color:var(--fg2);user-select:none;
+    font-size:15.2px;font-weight:800;color:var(--fg2);user-select:none;
   }
   details.fold > summary > span:last-child{
-    font-size:12px;font-weight:800;color:#a8c3ff;
+    font-size:13.5px;font-weight:800;color:#a8c3ff;
     padding:3px 10px;border-radius:999px;background:rgba(78,140,255,.14);border:1px solid rgba(78,140,255,.3);
     white-space:nowrap;flex:0 0 auto;
   }
@@ -548,7 +548,7 @@ PAGE = r"""<!doctype html>
   details.fold > .fold-body{padding:14px 18px 18px;border-top:1px solid var(--line)}
 
   .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
-  .hint{color:var(--muted);font-size:12.8px;font-weight:600;margin:8px 0 0;line-height:1.55}
+  .hint{color:var(--muted);font-size:14.3px;font-weight:700;margin:8px 0 0;line-height:1.55}
   .guardgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px}
   .guard{
     background:rgba(18,26,45,.88);border:1px solid var(--line);border-radius:14px;
@@ -559,18 +559,18 @@ PAGE = r"""<!doctype html>
   .guard.unknown{border-left-color:#b89714}
   .guard.armed{border-left-color:#3b76e6}
   .guard.boost{border-left-color:#a855f7}
-  .guard h3{margin:0 0 4px;font-size:14.5px;font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center}
-  .guard .st{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(8,14,25,.85);border:1px solid var(--line2);color:var(--fg2)}
-  .guard .num{font-size:17px;font-weight:900;margin:2px 0}
-  .guard .desc{color:var(--muted);font-size:12.2px;line-height:1.45}
+  .guard h3{margin:0 0 4px;font-size:15.7px;font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .guard .st{font-size:13px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(8,14,25,.85);border:1px solid var(--line2);color:var(--fg2)}
+  .guard .num{font-size:18px;font-weight:900;margin:2px 0}
+  .guard .desc{color:var(--muted);font-size:13.7px;line-height:1.45}
 
-  ul.log{list-style:none;margin:0;padding:0;font-size:13.2px}
+  ul.log{list-style:none;margin:0;padding:0;font-size:14.4px}
   ul.log li{display:grid;grid-template-columns:122px 64px 1fr;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.06);align-items:baseline}
-  ul.log li .t{color:var(--muted);font-size:12px}
+  ul.log li .t{color:var(--muted);font-size:13.5px}
   ul.log li .m{color:var(--fg2)}
-  ul.log li .s{font-weight:800;font-size:12px}
-  .empty{color:var(--muted);font-size:13.2px;font-weight:600;padding:4px 2px}
-  .foot{color:var(--muted);font-size:12.2px;margin:9px 0 0;line-height:1.55}
+  ul.log li .s{font-weight:800;font-size:13.5px}
+  .empty{color:var(--muted);font-size:14.4px;font-weight:700;padding:4px 2px}
+  .foot{color:var(--muted);font-size:13.7px;margin:9px 0 0;line-height:1.55}
 
   /* PC / 스마트폰 자동 감지 모달 & 바텀 시트 */
   .modal-bg{
@@ -604,33 +604,33 @@ PAGE = r"""<!doctype html>
     .cockpit-dock{flex-direction:column;align-items:stretch}
     .marketbar{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
     [hidden]{display:none !important}
-  .mkt{text-align:center;padding:8px 4px;font-size:13px}
+  .mkt{text-align:center;padding:8px 4px;font-size:14.2px}
     .depositrow{width:100%;display:grid;grid-template-columns:1fr 1fr}
-    .pay{justify-content:center;font-size:13px;padding:9px 8px;white-space:nowrap}
+    .pay{justify-content:center;font-size:14.2px;padding:9px 8px;white-space:nowrap}
     .symgrid{grid-template-columns:1fr}
     .pos .head{flex-direction:column;align-items:flex-start;gap:4px}
     .pos .kv{grid-template-columns:1fr}
   }
-  .modal h3{margin:0 0 4px;font-size:19.5px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .dev-badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(78,140,255,.15);color:#a8c7ff;border:1px solid rgba(78,140,255,.32)}
+  .modal h3{margin:0 0 4px;font-size:20.5px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .dev-badge{font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(78,140,255,.15);color:#a8c7ff;border:1px solid rgba(78,140,255,.32)}
   .modal .hint{margin:0 0 12px}
-  .modal label{display:block;color:var(--muted);font-size:12.5px;font-weight:800;margin:6px 0 5px}
+  .modal label{display:block;color:var(--muted);font-size:14px;font-weight:800;margin:6px 0 5px}
   .modal input{
-    width:100%;font:inherit;font-size:20px;font-weight:900;padding:11px 14px;border-radius:13px;
+    width:100%;font:inherit;font-size:22px;font-weight:900;padding:11px 14px;border-radius:13px;
     background:#070c17;border:1px solid var(--line2);color:var(--fg);
   }
   .quick-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
   .qchip{
     border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--fg2);
-    font:inherit;font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;cursor:pointer;min-height:32px;
+    font:inherit;font-size:13.5px;font-weight:800;padding:5px 11px;border-radius:999px;cursor:pointer;min-height:32px;
   }
   .preview{margin-top:0;padding:13px;border:1px solid rgba(78,140,255,.28);border-radius:15px;background:#070c17}
-  .preview div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;font-weight:700;color:var(--muted)}
+  .preview div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px;font-weight:800;color:var(--muted)}
   @media (min-width:520px){
-    .preview div{flex-direction:row;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.2px;color:var(--fg2)}
+    .preview div{flex-direction:row;justify-content:space-between;align-items:baseline;gap:8px;font-size:14.4px;color:var(--fg2)}
   }
   .preview div:last-child{border-bottom:0}
-  .preview b{color:#a8fbd9;font-size:14.5px}
+  .preview b{color:#a8fbd9;font-size:15.7px}
 
   .toast{
     pointer-events:none;
@@ -643,7 +643,7 @@ PAGE = r"""<!doctype html>
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.bad{border-color:rgba(255,82,109,.45);background:rgba(46,18,28,.96)}
   .toast.good{border-color:rgba(38,230,166,.45);background:rgba(14,44,35,.96)}
-  footer{max-width:1220px;margin:0 auto;padding:8px clamp(14px,3vw,26px) 28px;color:var(--muted);font-size:12px;line-height:1.7}
+  footer{max-width:1220px;margin:0 auto;padding:8px clamp(14px,3vw,26px) 28px;color:var(--muted);font-size:13.5px;line-height:1.7}
 
   @media (max-width:860px){
     .panel.two{grid-template-columns:1fr}
@@ -720,12 +720,12 @@ PAGE = r"""<!doctype html>
     </section>
 
     <section class="panel">
-      <h2><span>보유 슬롯 (최대 2)</span><span class="muted" style="font-size:12px">눌림 50%+50% / 돌파 80%(손절 -3%) · +3% 조기 트레일링</span></h2>
+      <h2><span>보유 슬롯 (최대 2)</span><span class="muted" style="font-size:13.5px">눌림 50%+50% / 돌파 80%(손절 -3%) · +3% 조기 트레일링</span></h2>
       <div id="positions"></div>
     </section>
 
     <section class="panel">
-      <h2><span>10종목 유니버스 판정</span><span class="muted" style="font-size:12px">타점 임박순 자동 정렬 · 카드 클릭 시 상세</span></h2>
+      <h2><span>10종목 유니버스 판정</span><span class="muted" style="font-size:13.5px">타점 임박순 자동 정렬 · 카드 클릭 시 상세</span></h2>
       <div class="symgrid" id="universe"></div>
       <p class="foot" id="universeFoot">–</p>
     </section>
@@ -733,7 +733,7 @@ PAGE = r"""<!doctype html>
     <details class="fold">
       <summary>
         <span>⚙️ 🇺🇸 미국장 운용 제어 & 다중 방어막 (8대 가드)</span>
-        <span style="font-size:12px;color:var(--muted)">▾ 펼치기</span>
+        <span style="font-size:13.5px;color:var(--muted)">▾ 펼치기</span>
       </summary>
       <div class="fold-body">
         <div class="controls">
@@ -757,12 +757,12 @@ PAGE = r"""<!doctype html>
     </section>
 
     <section class="panel">
-      <h2><span>코스피 슬롯 (최대 2)</span><span class="muted" style="font-size:12px">정수 1주 · 눌림 50% / 돌파 80%</span></h2>
+      <h2><span>코스피 슬롯 (최대 2)</span><span class="muted" style="font-size:13.5px">정수 1주 · 눌림 50% / 돌파 80%</span></h2>
       <div id="krpositions"></div>
     </section>
 
     <section class="panel">
-      <h2><span>코스피 10종목 판정</span><span class="muted" style="font-size:12px">타점 임박순 자동 정렬 · 카드 클릭 시 상세</span></h2>
+      <h2><span>코스피 10종목 판정</span><span class="muted" style="font-size:13.5px">타점 임박순 자동 정렬 · 카드 클릭 시 상세</span></h2>
       <div class="symgrid" id="kruniverse"></div>
       <p class="foot" id="kruniverseFoot">–</p>
     </section>
@@ -770,13 +770,13 @@ PAGE = r"""<!doctype html>
     <details class="fold">
       <summary>
         <span>📐 🇰🇷 원화 동적 시드 계산기 & 세션 규칙</span>
-        <span style="font-size:12px;color:var(--muted)">▾ 펼치기</span>
+        <span style="font-size:13.5px;color:var(--muted)">▾ 펼치기</span>
       </summary>
       <div class="fold-body">
         <p class="foot" id="krformula" style="margin-top:0">–</p>
         <div class="controls" style="margin-top:10px">
           <input id="krCalc" type="number" min="0" step="100000" value="0" inputmode="numeric"
-            style="font:inherit;font-size:15px;font-weight:800;padding:8px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);color:var(--fg);max-width:200px">
+            style="font:inherit;font-size:16.2px;font-weight:800;padding:8px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);color:var(--fg);max-width:200px">
           <button class="ghost" data-krw="1000000">100만원</button>
           <button class="ghost" data-krw="3000000">300만원</button>
           <button class="ghost" data-krw="10000000">1,000만원</button>
@@ -790,7 +790,7 @@ PAGE = r"""<!doctype html>
   <details class="fold">
     <summary>
       <span>📋 최근 주문 & 알림·판정 로그</span>
-      <span style="font-size:12px;color:var(--muted)">▾ 펼치기</span>
+      <span style="font-size:13.5px;color:var(--muted)">▾ 펼치기</span>
     </summary>
     <div class="fold-body">
       <div class="panel two" style="padding:0;background:none;border:0;box-shadow:none">
@@ -816,7 +816,7 @@ PAGE = r"""<!doctype html>
         <label for="depAmount" id="depLabel">금액 (USD)</label>
         <input id="depAmount" type="number" min="0" step="10" placeholder="0" inputmode="decimal">
         <div class="quick-chips" id="depQuickChips"></div>
-        <input id="depNote" type="text" placeholder="메모 (선택, 예: 11월 추가 입금)" style="font-size:13.5px;font-weight:700;margin-top:4px">
+        <input id="depNote" type="text" placeholder="메모 (선택, 예: 11월 추가 입금)" style="font-size:14.7px;font-weight:700;margin-top:4px">
       </div>
       <div>
         <div class="preview" id="depPreview"></div>
@@ -1496,11 +1496,11 @@ PAGE = r"""<!doctype html>
     var mins = Number(k.hour)*60 + Number(k.minute);
     var weekend = k.weekday === "Sat" || k.weekday === "Sun";
     if (weekend) return {text:"🇰🇷 국장 휴장", cls:"closed"};
+    if (mins >= 7*60 && mins < 8*60) return {text:"🇰🇷 국장 시작전", cls:"closed"};
     if (mins >= 8*60 && mins < 9*60) return {text:"🇰🇷 국장 프리마켓", cls:"ext"};
     if (mins >= 9*60 && mins < 15*60+30) return {text:"🇰🇷 국장 장중", cls:"open"};
     if (mins >= 15*60+30 && mins < 20*60) return {text:"🇰🇷 국장 애프터마켓", cls:"ext"};
-    if (mins >= 20*60) return {text:"🇰🇷 국장 장마감", cls:"closed"};
-    return {text:"🇰🇷 국장 시작전", cls:"closed"};
+    return {text:"🇰🇷 국장 장마감", cls:"closed"};
   }
   function usSessionState(e){
     var mins = Number(e.hour)*60 + Number(e.minute);
