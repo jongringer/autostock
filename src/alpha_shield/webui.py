@@ -423,6 +423,10 @@ PAGE = r"""<!doctype html>
   .pay.usd{background:linear-gradient(145deg,#147557,#0b4735);border-color:rgba(38,230,166,.45);color:#e0fff3}
   .pay.krw{background:linear-gradient(145deg,#43489e,#262a66);border-color:rgba(129,140,248,.48);color:#eef0ff}
 
+  @keyframes botPulse{
+    0%,100%{transform:scale(1);opacity:1}
+    50%{transform:scale(1.22);opacity:.72}
+  }
   .chip{
     display:inline-flex;align-items:center;gap:7px;border-radius:999px;
     padding:4px 11px;font-size:12.5px;font-weight:800;border:1px solid var(--line2);
@@ -430,7 +434,7 @@ PAGE = r"""<!doctype html>
   }
   .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
   .chip.ok{color:#b4fce1;border-color:rgba(38,230,166,.38);background:rgba(14,52,40,.85)}
-  .chip.ok .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .chip.ok .dot{background:var(--green);box-shadow:0 0 8px var(--green);animation:botPulse 1.6s infinite}
   .chip.warn{color:#ffe7ae;border-color:rgba(255,196,77,.38);background:rgba(56,42,14,.85)}
   .chip.warn .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
   .chip.bad{color:#ffd3da;border-color:rgba(255,82,109,.4);background:rgba(58,20,32,.85)}

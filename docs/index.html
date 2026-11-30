@@ -635,19 +635,46 @@
       border-color: rgba(255, 255, 255, .28)
     }
 
+    /* 봇 연결 도트 = 봇 상태 전용
+       연결 대기 = 호박색 은은한 점멸 / 실행 중 = 민트색 점멸 / 연결됨·정지 = 회색 정지 / 오류 = 빨강 정지 */
     .live .dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 0 4px rgba(38, 230, 166, .18), 0 0 12px rgba(38, 230, 166, .65);
-      animation: pulseDot 2.2s infinite ease-in-out;
+      position: relative;
+      flex: 0 0 auto;
+      background: #9CA3AF;
+      box-shadow: 0 0 0 3px rgba(156, 163, 175, .14);
+      animation: none;
     }
 
+    .live .dot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 연결 대기(봇 미연결) = 주황/호박색 은은한 점멸 */
+    .live.wait .dot,
     .live.offline .dot {
-      background: var(--muted);
-      box-shadow: 0 0 0 4px rgba(140, 151, 173, .12);
-      animation: none
+      background: #D97706;
+      animation: botWait 2.4s infinite ease-in-out;
+    }
+
+    /* 연결됨 · 실행 중 = 민트(초록) 점멸 — 장중 녹색(#22C55E)과 다른 민트 계열 */
+    .live.run .dot {
+      --mk-glow: rgba(38, 230, 166, .85);
+      --mk-ring: rgba(38, 230, 166, .45);
+      background: radial-gradient(circle at 32% 28%, #d6fff0 0%, #26E6A6 60%, #0FA97A 100%);
+      animation: mkGlow 1.6s infinite cubic-bezier(.4, 0, .6, 1);
+    }
+
+    .live.run .dot::after {
+      border: 2px solid #26E6A6;
+      animation: mkRing 1.6s infinite ease-out;
     }
 
     @keyframes pulseDot {
@@ -1031,23 +1058,66 @@
       color: var(--fg);
     }
 
+    /* 봇 상태 도트 — 연결 대기 = 호박색 점멸 / 실행 중 = 민트 점멸 / 정지 = 회색 / 오류 = 빨강 */
     .bot-dot {
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      background: #64748b;
+      background: #9CA3AF;
+      box-shadow: 0 0 0 3px rgba(156, 163, 175, .14);
       flex-shrink: 0;
+      animation: none;
     }
 
+    /* 봇 미연결 · 연결 대기 = 주황/호박색 은은한 점멸 */
+    .bot-dot.wait {
+      background: #D97706;
+      animation: botWait 2.4s infinite ease-in-out;
+    }
+
+    /* 자동매매 실행 중 = 초록(민트) 점멸 */
     .bot-dot.on {
-      background: #26e6a6;
+      background: #26E6A6;
       box-shadow: 0 0 10px rgba(38, 230, 166, .8);
-      animation: pulse 1.8s infinite;
+      animation: botPulse 1.6s infinite;
     }
 
+    /* 오류 · 연결 끊김 = 빨간색 정지 */
     .bot-dot.err {
-      background: #ff5d78;
-      box-shadow: 0 0 10px rgba(255, 93, 120, .8);
+      background: #F43F5E;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, .2), 0 0 10px rgba(244, 63, 94, .5);
+      animation: none;
+    }
+
+    /* 호박색 은은한 점멸(연결 대기) */
+    @keyframes botWait {
+
+      0%,
+      100% {
+        transform: scale(.94);
+        box-shadow: 0 0 0 2px rgba(217, 119, 6, .12), 0 0 5px 0 rgba(217, 119, 6, .3);
+        opacity: .72;
+      }
+
+      50% {
+        transform: scale(1.14);
+        box-shadow: 0 0 0 5px rgba(217, 119, 6, .26), 0 0 13px 3px rgba(217, 119, 6, .62);
+        opacity: 1;
+      }
+    }
+
+    @keyframes botPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1
+      }
+
+      50% {
+        transform: scale(1.22);
+        opacity: .72
+      }
     }
 
     .bot-gear {
@@ -1283,14 +1353,17 @@
     }
 
     .cstat .dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      background: var(--amber)
+      background: #D97706;
+      animation: botWait 2.4s infinite ease-in-out;
     }
 
     .cstat.live .dot {
-      background: var(--green)
+      background: #26E6A6;
+      box-shadow: 0 0 8px rgba(38, 230, 166, .7);
+      animation: botPulse 1.6s infinite;
     }
 
     .cstat small {
@@ -3443,9 +3516,24 @@
       color: var(--dy-blue-fg);
     }
 
-    [data-theme="day"] .live.offline .dot {
+    [data-theme="day"] .live .dot {
       background: #9A9184;
-      box-shadow: 0 0 0 4px rgba(135, 120, 100, .16);
+      box-shadow: 0 0 0 3px rgba(135, 120, 100, .16);
+    }
+
+    [data-theme="day"] .live.wait .dot,
+    [data-theme="day"] .live.offline .dot {
+      background: #B45309;
+    }
+
+    [data-theme="day"] .live.run .dot {
+      --mk-glow: rgba(14, 159, 110, .55);
+      --mk-ring: rgba(14, 159, 110, .30);
+      background: radial-gradient(circle at 32% 28%, #dcfff4 0%, #10B981 60%, #0E9F6E 100%);
+    }
+
+    [data-theme="day"] .live.run .dot::after {
+      border-color: #0E9F6E;
     }
 
     /* 2. 봇 상태 바 · 설정 드로어 */
@@ -3493,6 +3581,20 @@
 
     [data-theme="day"] .bot-dot {
       background: #8B8377;
+    }
+
+    [data-theme="day"] .bot-dot.wait {
+      background: #B45309;
+    }
+
+    [data-theme="day"] .bot-dot.on {
+      background: #0E9F6E;
+      box-shadow: 0 0 9px rgba(14, 159, 110, .7);
+    }
+
+    [data-theme="day"] .bot-dot.err {
+      background: #D64253;
+      box-shadow: 0 0 0 3px rgba(214, 66, 83, .2), 0 0 9px rgba(214, 66, 83, .45);
     }
 
     [data-theme="day"] .bot-iv-panel {
@@ -5087,7 +5189,7 @@
       $("connStat").className = "cstat" + (conn ? " live" : "");
       $("connLabel").textContent = conn ? `봇 연결됨 · ${runState}` : "봇 미연결 · 시작 전";
       if ($("liveLabel")) $("liveLabel").textContent = conn ? (isRunning ? `실행 중 · ${activeMode}` : "대기 중") : "봇 미연결";
-      if ($("livePill")) $("livePill").className = "live" + (conn ? "" : " offline");
+      if ($("livePill")) $("livePill").className = "live" + (conn ? (isRunning ? " run" : "") : " wait");
       $("connNote").textContent = conn
         ? `${state.botUrl} · 실데이터 표시`
         : (state.lastFetchOk === false ? "봇에 연결하지 못해 0(시작 전) 상태로 표시합니다" : "모든 수치 0에서 시작합니다");
@@ -5096,8 +5198,9 @@
       const dot = $("botDot"), title = $("botStatusTitle"), gear = $("botGear"), meta = $("botMeta"), errBox = $("botErr"), btn = $("botToggleBtn");
       if (dot && title && meta && btn) {
         if (!conn) {
-          dot.className = "bot-dot err";
-          title.textContent = "봇 연결 끊김";
+          const lost = state.lastFetchOk === false;
+          dot.className = "bot-dot" + (lost ? " err" : " wait");
+          title.textContent = lost ? "봇 연결 끊김" : "봇 미연결 · 연결 대기";
           if (gear) gear.hidden = true;
           meta.textContent = "Termux에서 bash run_phone.sh start 를 실행해 주세요";
           if (errBox) errBox.hidden = true;
@@ -5476,18 +5579,18 @@
           if (us.status === "fulfilled") state.boards.us = us.value;
           if (kr.status === "fulfilled" && kr.value) state.boards.kr = kr.value;
           state.lastFetchOk = us.status === "fulfilled";
-          $("livePill").classList.remove("offline");
+          $("livePill").className = "live";
           $("liveLabel").textContent = "봇 연결됨";
           if (showToast) toast(state.lastFetchOk ? "봇에 연결했습니다 — 실데이터로 표시합니다" : "일부 시장만 연결됐습니다");
         } catch (err) {
           state.lastFetchOk = false;
-          $("livePill").classList.add("offline");
+          $("livePill").className = "live wait";
           $("liveLabel").textContent = "봇 미연결";
           if (showToast) toast(`봇 연결 실패(${err.message}) — 0 상태로 표시합니다`);
         }
       } else {
         applyLocalToBoard("us"); applyLocalToBoard("kr");
-        $("livePill").classList.add("offline");
+        $("livePill").className = "live wait";
         $("liveLabel").textContent = "봇 미연결";
       }
       renderPerf(); renderLive();
@@ -5822,7 +5925,7 @@
       state.boards = { us: null, kr: null };
       ensureBoards();
       applyLocalToBoard("us"); applyLocalToBoard("kr");
-      $("livePill").classList.add("offline");
+      $("livePill").className = "live wait";
       $("liveLabel").textContent = "봇 미연결";
       renderPerf(); renderLive();
       toast("0(시작 전) 상태로 되돌렸습니다");
