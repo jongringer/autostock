@@ -31,6 +31,8 @@ TRADE_EPS = Decimal("0.000001")
 AUTO_FLOW_TOLERANCE_USD = Decimal("1.00")
 KV_CASH_ANCHOR = "cash_flow_anchor"
 KV_INITIAL_DEPOSIT = "initial_deposit_recorded"
+KV_BASELINE_RESET = "capital_baseline_reset"
+KV_DAY_OPEN_FLOW = "day_open_flow"
 
 
 # ====================================================================== 입출금
@@ -98,6 +100,104 @@ def ensure_initial_deposit(
         )
     repo.kv_set(key, at.isoformat())
     return deposit
+
+
+def _baseline_key(currency: str) -> str:
+    code = (currency or "USD").upper()
+    return KV_BASELINE_RESET if code == "USD" else f"{KV_BASELINE_RESET}:{code}"
+
+
+def reset_capital_basis(
+    repo: Repo,
+    *,
+    at: datetime,
+    equity_usd: Decimal,
+    currency: str = "USD",
+    note: str = "",
+) -> dict[str, object]:
+    """원금(수익률 분모)의 기준을 **지금 계좌 잔고**로 다시 잡는다.
+
+    봇을 처음 연결했거나, 지난 테스트·구버전 기록 때문에 원금이 실제 잔고와 어굴나
+    '누적 손익 -$1,700' 처럼 보일 때 쓴다. 입출금 기록을 비우고 지금 잔고를 최초 입금
+    1 건으로 다시 남기며, 자산 괕선도 비운다 — 그래서 누적 손익이 정확히 0(0.00%)에서
+    시작한다. 체결(주문) 원장은 건드리지 않는다.
+    """
+    code = (currency or "USD").upper()
+    equity = money(dec(equity_usd))
+    if equity < ZERO:
+        raise ValueError("기준 잔고는 0보다 작을 수 없습니다")
+    removed_flows = repo.clear_cashflows(currency=code)
+    baseline: Cashflow | None = None
+    if equity > ZERO:
+        baseline = record_cashflow(
+            repo,
+            at=at,
+            kind="DEPOSIT",
+            amount_usd=equity,
+            note=note or "지금 잔고 기준(원금 다시 잡음)",
+            source="initial",
+            currency=code,
+        )
+    removed_points = repo.clear_equity_history()
+    # 당일 기준 자산(일손실 가드 분모)도 지운다 — 옛 원금으로 잡혀 있으면
+    # 첫날부터 가짜 -80% 손실로 Kill Switch 가 멈춰 설 수 있다.
+    cleared_days = repo.clear_day_state()
+    # 자동 감지 기준점(예수금 앵커·당일 기준 자산)도 새로 잡는다 —
+    # 옛 기준으로 남아 있으면 다음 사이클에 가짜 입금/출금이 생긴다.
+    repo.kv_set(KV_CASH_ANCHOR, "{}")
+    repo.kv_set(KV_DAY_OPEN_FLOW, "{}")
+    repo.kv_set(_baseline_key(code), at.isoformat())
+    return {
+        "currency": code,
+        "equity_usd": str(equity),
+        "removed_flows": removed_flows,
+        "removed_points": removed_points,
+        "cleared_days": cleared_days,
+        "baseline_id": baseline.id if baseline is not None else None,
+    }
+
+
+def reconcile_capital_basis(
+    repo: Repo,
+    *,
+    at: datetime,
+    equity_usd: Decimal,
+    currency: str = "USD",
+    tolerance: Decimal = AUTO_FLOW_TOLERANCE_USD,
+    mode: str = "",
+) -> dict[str, object] | None:
+    """연결된 실제 계좌와 원장의 원금이 어굴나 있으면 **한 번만** 기준을 잔고로 다시 잡는다.
+
+    조건은 좀게 잡는다 — 매매 이력이 전혀 없는데(체결 0건) 원금과 잔고가 $1 넘게 다를 때만.
+    매매가 없었다면 그 차이는 손익일 수 없으므로, 지난 테스트·구버전 기록이 섞인 것으로 본다.
+    체결 원장이 한 건이라도 있으면 손대지 않는다(사용자가 직접 매도한 기록도 보존).
+    """
+    code = (currency or "USD").upper()
+    equity = money(dec(equity_usd))
+    if equity <= ZERO:
+        return None
+    key = _baseline_key(code)
+    if repo.kv_get(key):
+        return None  # 이미 한 번 맞췄다 — 이후의 실제 손익은 그대로 둔다
+    orders = repo.filled_orders()
+    if mode == "live":
+        orders = [record for record in orders if (record.mode or "") == "live"]
+    if orders:
+        return None
+    known = money(repo.net_cashflow(currency=code))
+    if abs(equity - known) <= tolerance:
+        repo.kv_set(key, at.isoformat())
+        return None
+    result = reset_capital_basis(
+        repo,
+        at=at,
+        equity_usd=equity,
+        currency=code,
+        note="연결 시 잔고 기준(지난 테스트 기록 정리)",
+    )
+    result["previous_net_usd"] = str(known)
+    result["reason"] = "no-trade-history"
+    return result
 
 
 def _order_cash_effect(record: OrderRecord) -> Decimal:

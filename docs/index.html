@@ -3283,6 +3283,20 @@
       font-weight: 800
     }
 
+    .flowsum {
+      display: block;
+      padding: 10px 0 2px;
+      border-top: 1px solid var(--line2);
+      font-size: 13.4px;
+      font-weight: 800;
+      line-height: 1.65;
+      color: var(--muted)
+    }
+
+    .flowsum b {
+      color: var(--fg)
+    }
+
     .toast {
       pointer-events: none;
       position: fixed;
@@ -4982,9 +4996,14 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="listTitle">
       <div class="sheet-handle"></div>
       <h3 id="listTitle">입출금 내역</h3>
-      <p class="sub">순입금이 수익률·MDD의 기준입니다 (입출금으로 인한 Kill Switch 오작동 방지 적용).</p>
+      <p class="sub">순입금이 수익률·MDD의 기준입니다 (입출금으로 인한 Kill Switch 오작동 방지 적용).<br>
+        처음 연결했는데 지난 기록이 남아 원금이 실제 잔고와 다르면 <b>원금 기준 리셋</b>을 누르세요.</p>
       <div class="flowlist" id="flowRows"></div>
-      <div class="actions"><button class="btn" data-close>닫기</button></div>
+      <div class="flowsum" id="flowSum"></div>
+      <div class="actions">
+        <button class="btn xs" id="flowResetBtn" style="min-height:44px;font-size:14px">원금 기준 리셋</button>
+        <button class="btn" data-close>닫기</button>
+      </div>
     </div>
   </div>
 
@@ -5139,6 +5158,21 @@
     }
     function saveLocal() {
       try { localStorage.setItem("ts_local_flows", JSON.stringify(state.local)); } catch (e) { }
+    }
+    /* 봇이 연결되면 화면 시뮬레이션(오프라인) 입출금 기록은 더 이상 쓰지 않는다.
+       사용자가 적어 둔 값은 지우지 않고 ts_local_flows_archive 에 보관(백업)한 뒤 비운다.
+       → 실제 봇 원금에 옛 테스트 입금이 섞여 누적 수익이 틀어지는 일을 막는다. */
+    function archiveLocalFlows(reason) {
+      const usdRows = state.local.USD || [], krwRows = state.local.KRW || [];
+      if (!usdRows.length && !krwRows.length) return false;
+      try {
+        localStorage.setItem("ts_local_flows_archive", JSON.stringify({
+          at: new Date().toISOString(), reason, flows: state.local
+        }));
+      } catch (e) { }
+      state.local = { USD: [], KRW: [] };
+      saveLocal();
+      return true;
     }
     function localTotals(currency) {
       const rows = state.local[currency] || [];
@@ -5351,8 +5385,11 @@
       const hasData = a.curve.length > 0 || a.trades.total > 0 || Math.abs(a.net) > 0;
       $("totalPnl").textContent = a.pnl === 0 ? moneyText(0, cur, state.unit) : (a.pnl > 0 ? "+" : "−") + moneyText(Math.abs(a.pnl), cur, state.unit);
       $("totalPnl").className = "big " + (a.pnl > 0 ? "" : a.pnl < 0 ? "blue" : "norm");
-      $("totalPct").textContent = hasData ? pct(a.pnlPct) : "0.00%";
-      $("totalPct").className = "pct " + (a.pnl > 0 ? "" : a.pnl < 0 ? "blue" : "norm");
+      // 누적(lifetime) 기간이면 손익률도 누적 기준으로 — 금액과 %가 서로 다른 기준이 되지 않게
+      const pctShown = (state.period === "all" && state.market !== "all" && a.perf && a.perf.lifetime_pnl_pct != null)
+        ? Number(a.perf.lifetime_pnl_pct) : a.pnlPct;
+      $("totalPct").textContent = hasData ? pct(pctShown) : "0.00%";
+      $("totalPct").className = "pct " + (pctShown > 0 ? "" : pctShown < 0 ? "blue" : "norm");
       const wr = a.trades.win_rate_pct == null ? "—" : a.trades.win_rate_pct + "%";
       $("tradeMeta").textContent = `${a.tradingDays}거래일 · ${a.trades.total}건 · 승률 ${wr} (${a.trades.wins}승 ${a.trades.losses}패)`;
       $("rangeText").textContent = rangeLabel(a);
@@ -5371,8 +5408,10 @@
       const acctErr = acctInfo.error
         ? ` · ⚠️ 실계좌 조회 오류: ${acctInfo.error}`
         : (seedNative === 0 && acctInfo.note ? ` · ℹ️ ${acctInfo.note}` : "");
+      const flows = a.cashflows || [];
+      const onlyBaseline = flows.length === 1 && flows[0].source === "initial";
       $("seedAsOf").textContent = (a.net > 0
-        ? `원금 ${nativeAmt(a.net, nativeCur)}${conv} · 입금 확인 반영`
+        ? `원금 ${nativeAmt(a.net, nativeCur)}${conv} · ${onlyBaseline ? "연결 시 잔고 기준" : "입금 확인 반영"}`
         : "아직 입금 없음 · 원금 0") + acctErr;
       $("withdrawVal").textContent = nativeAmt(a.withdrawals, nativeCur);
       $("sizingBadge").textContent = seedCur === "KRW" ? "원화 동적 시드 · 정수 1주" : "달러 동적 시드 · 투트랙";
@@ -6231,6 +6270,8 @@
           state.lastFetchOk = us.status === "fulfilled";
           $("livePill").className = "live";
           $("liveLabel").textContent = "봇 연결됨";
+          // 봇에 실제 계좌가 잡혔으면 오프라인 시뮬레이션 입출금 기록을 정리한다
+          archiveLocalFlows("봇 연결 — 화면 시뮬레이션 기록 보관");
           if (showToast) toast(state.lastFetchOk ? "봇에 연결했습니다 — 실데이터로 표시합니다" : "일부 시장만 연결됐습니다");
         } catch (err) {
           state.lastFetchOk = false;
@@ -6342,6 +6383,39 @@
       state.market = currency === "USD" ? "us" : "kr";
       syncMarketButtons(); renderPerf(); renderLive();
     }
+    /* 원금 기준 리셋 — 지금 계좌 잔고를 원금으로 다시 잡는다(누적 손익 0, 0.00%).
+       봇 연결: 봇 원장의 지난 입출금 기록을 정리 · 화면 시뮬레이션: 이 통화 기록을 비운다. */
+    async function resetCapitalBasis() {
+      const targets = state.market === "all" ? ["us", "kr"] : [state.market === "kr" ? "kr" : "us"];
+      if (state.mode !== "live") {
+        targets.forEach((m) => { state.local[m === "kr" ? "KRW" : "USD"] = []; });
+        saveLocal();
+        applyLocalToBoard("us"); applyLocalToBoard("kr");
+        renderPerf(); renderLive(); openList();
+        toast("화면 시뮬레이션 입출금 기록을 비웠습니다 — 시드 0 에서 다시 시작합니다");
+        return;
+      }
+      for (const m of targets) {
+        const cur = m === "kr" ? "KRW" : "USD";
+        const board = m === "kr" ? state.boards.kr : state.boards.us;
+        const equity = Number(board && board.performance ? board.performance.equity_usd : 0);
+        const body = { action: "reset_baseline", currency: cur };
+        if (equity > 0) body.amount = String(cur === "KRW" ? Math.round(equity) : r2(equity));
+        try {
+          const base = state.botUrl.replace(/\/+$/, "");
+          const headers = { ...botHeaders(), "Content-Type": "application/json" };
+          const res = await fetch(`${base}/api/cashflows`, { method: "POST", headers, body: JSON.stringify(body) });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json.ok) throw new Error(json.detail || json.error || ("HTTP " + res.status));
+        } catch (err) {
+          toast(`원금 기준 리셋 실패(${cur}): ${err.message}`);
+          return;
+        }
+      }
+      toast("원금 기준을 지금 잔고로 다시 잡았습니다 — 누적 손익 0, 0.00%");
+      await load(false);
+      openList();
+    }
     function openList() {
       const a = aggregate();
       const rows = a.cashflows || [];
@@ -6358,6 +6432,21 @@
       </div>
     </div>`;
       }).join("") : `<div class="muted" style="padding:10px 0;font-size:15.2px">기록이 없습니다.</div>`;
+      // 합계 — 원금(순입금)이 지금 시드와 맞는지 바로 보이게
+      const byCur = {};
+      rows.forEach(r => {
+        const c = r.currency || a.currency;
+        byCur[c] = byCur[c] || { dep: 0, wd: 0 };
+        if (r.kind === "DEPOSIT") byCur[c].dep += Number(r.amount_usd); else byCur[c].wd += Number(r.amount_usd);
+      });
+      const sums = [`원금(순입금) <b>${a.net < 0 ? "−" : ""}${moneyText(a.net, a.currency, state.unit)}</b>`];
+      Object.entries(byCur).forEach(([c, v]) => {
+        const m = c === "KRW" ? krw : usd;
+        sums.push(`${c} 입금 <b>${m(v.dep)}</b> · 출금 <b>${m(v.wd)}</b>`);
+      });
+      $("flowSum").innerHTML = rows.length
+        ? sums.join(" · ")
+        : "기록이 없습니다 — 아래 <b>원금 기준 리셋</b>을 누르면 지금 잔고를 원금으로 잡습니다.";
       $("flowRows").querySelectorAll("[data-del-flow]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const id = Number(btn.dataset.delFlow);
@@ -6539,6 +6628,7 @@
     document.querySelectorAll("[data-deposit]").forEach(b => b.addEventListener("click", () => openDeposit(b.dataset.deposit, "DEPOSIT")));
     document.querySelectorAll("[data-flow]").forEach(b => b.addEventListener("click", () => openFlow(b.dataset.flow)));
     $("flowListBtn").addEventListener("click", openList);
+    if ($("flowResetBtn")) $("flowResetBtn").addEventListener("click", resetCapitalBasis);
     $("depAmount").addEventListener("input", updateLiveDepositPreview);
     $("depNext").addEventListener("click", depNext);
     $("depConfirm").addEventListener("click", depConfirm);

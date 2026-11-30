@@ -398,6 +398,11 @@ class Repo:
             updated_at=datetime.fromisoformat(row["updated_at"]),
         )
 
+    def clear_day_state(self) -> int:
+        """당일 기준 자산(일손실 가드의 분모)을 비운다 — 원금 기준을 다시 잡을 때 쓴다."""
+        cursor = self.conn.execute("DELETE FROM day_state")
+        return int(cursor.rowcount or 0)
+
     def ensure_day_state(self, trade_date: date, equity_open: Decimal, now: datetime) -> DayState:
         existing = self.day_state(trade_date)
         if existing is not None:
@@ -527,6 +532,14 @@ class Repo:
         cursor = self.conn.execute("DELETE FROM cashflows WHERE id=?", (flow_id,))
         return cursor.rowcount > 0
 
+    def clear_cashflows(self, currency: str | None = None) -> int:
+        """입출금 기록을 비운다(`currency` 를 주면 그 통화만). 지운 건수를 돌려준다."""
+        if currency is None:
+            cursor = self.conn.execute("DELETE FROM cashflows")
+        else:
+            cursor = self.conn.execute("DELETE FROM cashflows WHERE currency=?", (str(currency).upper(),))
+        return int(cursor.rowcount or 0)
+
     # --------------------------------------------------------------- 자산 곡선
     def record_equity_point(
         self,
@@ -573,6 +586,11 @@ class Repo:
             )
             for row in rows
         ]
+
+    def clear_equity_history(self) -> int:
+        """자산 곡선을 비운다(원금 기준을 다시 잡을 때). 지운 건수를 돌려준다."""
+        cursor = self.conn.execute("DELETE FROM equity_history")
+        return int(cursor.rowcount or 0)
 
     def last_equity_point(self) -> EquityPoint | None:
         row = self.conn.execute("SELECT * FROM equity_history ORDER BY at DESC LIMIT 1").fetchone()

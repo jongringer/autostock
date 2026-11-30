@@ -526,6 +526,34 @@ def test_cashflow_endpoint_validates(harness):
     assert status == 404
 
 
+def test_cashflow_reset_baseline_clears_stale_test_records(harness):
+    # 첫 조회에서 기존 잔고 $380 이 원금으로 잡힌다
+    _s, first = harness.request("GET", "/api/performance")
+    assert Decimal(first["performance"]["net_contributed_usd"]) == Decimal("380")
+    # 예전에 남은 테스트 입금 $1,700 이 원금에 같이 들어가 있는 상태
+    harness.request("POST", "/api/cashflow", body={"kind": "DEPOSIT", "amount_usd": "1700"})
+    _s, perf = harness.request("GET", "/api/performance")
+    assert Decimal(perf["performance"]["net_contributed_usd"]) == Decimal("2080")
+    status, body = harness.request("POST", "/api/cashflows", body={"action": "reset_baseline", "amount": "380"})
+    assert status == 200
+    assert body["ok"] is True
+    assert body["reset"]["currency"] == "USD"
+    _s, perf = harness.request("GET", "/api/performance")
+    assert Decimal(perf["performance"]["net_contributed_usd"]) == Decimal("380")
+    assert Decimal(perf["performance"]["pnl_usd"]) == Decimal("0")
+    assert Decimal(perf["performance"]["lifetime_pnl_usd"]) == Decimal("0")
+    assert len(perf["performance"]["cashflows"]) == 1
+    assert perf["performance"]["cashflows"][0]["source"] == "initial"
+
+
+def test_cashflow_reset_baseline_rejects_zero_and_bad_currency(harness):
+    status, body = harness.request("POST", "/api/cashflows", body={"action": "reset_baseline", "amount": "0"})
+    assert status == 409
+    assert body["error"] == "no-equity"
+    status, _body = harness.request("POST", "/api/cashflows", body={"action": "reset_baseline", "amount": "10", "currency": "EUR"})
+    assert status == 400
+
+
 def test_cashflow_blocks_unknown_origin(harness):
     # 남의 사이트에서 온 요청은 토큰이 없으면 거부한다 (같은 출처·본인 Pages 는 허용)
     status, body = harness.request("POST", "/api/cashflow", token=None, origin="https://evil.example",
@@ -669,6 +697,46 @@ def test_live_mode_with_no_account_defaults_to_zero_not_paper_cash(tmp_path):
     assert perf["mode"] == "live"
     assert perf["equity_usd"] == "0.00"
     assert perf["cash_usd"] == "0.00"
+
+
+def test_live_first_connect_rebases_stale_capital(tmp_path):
+    """처음 토스 계좌를 연결했는데 지난 테스트 입금이 원금에 남아 누적 수익이 -$1,700 으로 보이던 문제."""
+    from datetime import datetime
+
+    from alpha_shield.reporting.performance import record_cashflow
+    from alpha_shield.web import performance_view
+
+    state_dir = tmp_path / "state"
+    settings = load_settings(env={"ALPHA_MODE": "live"}, root=ROOT, mode="live", data_dir=str(state_dir))
+    _s, strategy, guards = load_all(root=ROOT, mode="live", data_dir=str(state_dir))
+    app = WebApp(
+        settings=settings,
+        strategy=strategy,
+        guards=guards,
+        repo_factory=lambda: Repo(Database(settings.db_path)),
+        market_data=build_market(),
+        engine_factory=lambda m: StubEngine(m),
+        token=TOKEN,
+    )
+    now = datetime.now(tz=ET)
+    repo = Repo(Database(settings.db_path))
+    try:
+        record_cashflow(repo, at=now, kind="DEPOSIT", amount_usd=dec("1700"), note="지난 테스트")
+        record_cashflow(repo, at=now, kind="DEPOSIT", amount_usd=dec("425.44"), source="initial")
+    finally:
+        repo.close()
+    app._account_view = lambda repo, snapshot, mode: {  # type: ignore[method-assign]
+        "equity_usd": "425.44", "cash_usd": "425.44", "positions_value": "0",
+        "buffer_usd": "63.82", "spendable_usd": "361.62", "source": "live",
+    }
+    perf = performance_view(app)["performance"]
+    assert perf["mode"] == "live"
+    assert perf["equity_usd"] == "425.44"
+    assert perf["net_contributed_usd"] == "425.44"
+    assert perf["pnl_usd"] == "0.00"
+    assert perf["lifetime_pnl_usd"] == "0.00"
+    assert perf["lifetime_pnl_pct"] == "0.00"
+    assert len(perf["cashflows"]) == 1
 
 
 def test_app_auto_start_uses_runner_start(tmp_path):

@@ -38,7 +38,14 @@ from .guards.account import AccountRegulationGuard
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
 from .models import Bar, CycleReport, Position, Quote
 from .numeric import ZERO, dec, pct4
-from .reporting.performance import ensure_initial_deposit, record_cashflow, summarize as performance_summary, sync_equity
+from .reporting.performance import (
+    ensure_initial_deposit,
+    reconcile_capital_basis,
+    record_cashflow,
+    reset_capital_basis,
+    summarize as performance_summary,
+    sync_equity,
+)
 from .safety import AccountKillSwitch, HaltSwitch, LiveOrdersDisabled, SafetyLock
 from .state.repo import Repo
 from .strategy.entry import SymbolInputs, entry_threshold_pct, evaluate_entry
@@ -1508,7 +1515,24 @@ class WebApp:
 
     def kr_cashflow(self, payload: Mapping[str, Any]) -> tuple[int, dict[str, Any]]:
         """원화 입출금 기록 — 코스피 원장(`KRW`)에 남긴다."""
-        return self._record_flow(payload, currency="KRW", repo_factory=self.kr_repo_factory)
+        return self._record_flow(
+            payload,
+            currency="KRW",
+            repo_factory=self.kr_repo_factory,
+            equity_reader=lambda: self._account_equity("KRW"),
+        )
+
+    def _account_equity(self, currency: str) -> Decimal:
+        """실계좌 총자산 — 원금 기준을 다시 잡을 때 쓰는 값(읽지 못하면 0)."""
+        try:
+            if (currency or "USD").upper() == "KRW":
+                account = (self.kr_status() or {}).get("account") or {}
+            else:
+                account = (self.status() or {}).get("account") or {}
+            value = account.get("equity_usd")
+            return dec(value) if value not in (None, "") else ZERO
+        except Exception:  # noqa: BLE001 - 잔고를 못 읽으면 0으로 두고 사용자 입력을 받는다
+            return ZERO
 
     def _record_flow(
         self,
@@ -1516,12 +1540,39 @@ class WebApp:
         *,
         currency: str,
         repo_factory: Callable[[], Repo] | None,
+        equity_reader: Callable[[], Decimal] | None = None,
     ) -> tuple[int, dict[str, Any]]:
         if repo_factory is None:
             return 503, {"ok": False, "error": "market-disabled", "detail": "코스피 원장이 설정되지 않았습니다"}
         action = str(payload.get("action") or "add").strip().lower()
         repo = repo_factory()
         try:
+            if action in ("reset_baseline", "reset-baseline", "rebaseline", "reset_capital", "reset"):
+                # 지금 잔고를 원금 기준으로 다시 잡는다 — 지난 테스트 기록으로 인한 가짜 손익 정리
+                raw = payload.get("amount")
+                if raw in (None, ""):
+                    raw = payload.get("amount_usd")
+                try:
+                    equity = dec(raw) if raw not in (None, "") else (equity_reader() if equity_reader else ZERO)
+                except Exception:  # noqa: BLE001
+                    return 400, {"ok": False, "error": "bad-amount", "detail": "기준 잔고 숫자가 필요합니다"}
+                if equity <= ZERO:
+                    return 409, {
+                        "ok": False,
+                        "error": "no-equity",
+                        "detail": "실계좌 잔고를 읽지 못했습니다 — 기준으로 잡을 금액을 직접 입력해 주세요",
+                    }
+                try:
+                    result = reset_capital_basis(repo, at=self.clock(), equity_usd=equity, currency=currency)
+                except ValueError as exc:
+                    return 400, {"ok": False, "error": "bad-amount", "detail": str(exc)}
+                unit = "원" if currency == "KRW" else "$"
+                shown = f"{int(equity):,}{unit}" if currency == "KRW" else f"${equity}"
+                return 200, {
+                    "ok": True,
+                    "message": f"원금 기준을 지금 잔고 {shown} 로 다시 잡았습니다 — 누적 손익 0 으로 시작합니다.",
+                    "reset": result,
+                }
             if action == "delete":
                 try:
                     flow_id = int(payload.get("id"))
@@ -1687,7 +1738,12 @@ class WebApp:
         if currency not in ("USD", "KRW"):
             return 400, {"ok": False, "error": "bad-currency", "detail": "currency 는 USD 또는 KRW 입니다"}
         factory = self.repo_factory if currency == "USD" else self.kr_repo_factory
-        return self._record_flow(payload, currency=currency, repo_factory=factory)
+        return self._record_flow(
+            payload,
+            currency=currency,
+            repo_factory=factory,
+            equity_reader=lambda: self._account_equity(currency),
+        )
 
 # ====================================================================== 성과판 API
 def _query(query: str, key: str) -> str | None:
@@ -1732,6 +1788,9 @@ def performance_view(app: "WebApp", period: str = "all", market: str = "us") -> 
         # 첫 기록: 지금 계좌 자산을 '기존 잔고'로 잡아야 이후 수익률·MDD 의 분모가 선다
         if has_real_account or mode != "live":
             ensure_initial_deposit(repo, at=now, equity_usd=equity)
+        # 처음 연결했는데 지난 테스트 기록으로 원금이 잔고와 어긋나 있으면 한 번만 다시 잡는다
+        if has_real_account and not readonly_live:
+            reconcile_capital_basis(repo, at=now, equity_usd=equity, mode=mode)
         last = repo.last_equity_point()
         stale = last is None or (now - last.at).total_seconds() >= 120
         if mode != "dry-run" and has_real_account and not readonly_live and stale:
@@ -1765,6 +1824,8 @@ def _kr_performance_view(app: "WebApp", period: str) -> dict[str, Any]:
     repo = app.kr_repo_factory()  # type: ignore[misc]
     try:
         ensure_initial_deposit(repo, at=now, equity_usd=equity, tolerance=dec("100"), currency="KRW")
+        if equity > ZERO:
+            reconcile_capital_basis(repo, at=now, equity_usd=equity, currency="KRW", tolerance=dec("100"), mode="kr")
         board = performance_summary(repo, equity_usd=equity, cash_usd=cash, now=now, period=period, currency="KRW")
     finally:
         repo.close()

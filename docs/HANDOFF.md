@@ -73,12 +73,22 @@
   - `src/alpha_shield/web.py`: `/performance` 요청 시 세션 토큰(`__ALPHA_TOKEN__`) 자동 주입, `POST /api/control`의 `action: "set-interval"` 지원(`1초~3600초` 스캔 / `1초~300초` 방어, `_wakeup`으로 즉시 반영 + SQLite `runner_intervals` 영구 저장).
   - `docs/index.html`: 시계 보드 바로 아래에 컴팩트 **봇 실시간 상태 바**(실행 상태 · 최근 체크 `HH:MM:SS` · 사이클 · 보유 슬롯 · 원탭 `▶ 시작/■ 정지` 버튼) 및 **`스캔 300초 ▾`** 클릭 시 열리는 직접 초 입력/프리셋 메뉴(`1초` 포함) 추가.
 
+### ⑧ 첫 연결 시 누적 수익 오계산 수정 · 원금 기준 리셋 (`docs/sw.js` `toss-board-v26`)
+- **증상**: 토스 계좌를 처음 제대로 연결했는데 성과판이 `누적 토탈 수익 −$1,700.00`, `원금 $2,125.44`, `현재 시드 $425.44` 로 표시(거래 0건).
+- **원인**: `cashflows` 원장에 예전 테스트 입금($1,700)이 남아 있고, 최초 연결 시 잔고($425.44)가 `initial` 입금으로 또 기록되어 순입금이 $2,125.44로 부풀었습니다. 매매가 0건이라 그 차이는 손익일 수 없는데도 `투자 손익 = 자산 − 순입금` 이 그대로 −$1,700 을 냈습니다. 화면의 `0.00%` 는 기간 손익률(분모 0)이라 금액과 기준이 달랐습니다.
+- **수정**
+  - `reporting/performance.py`: `reset_capital_basis()`(입출금·자산곡선·당일기준 초기화 후 지금 잔고를 기준 1건으로 기록), `reconcile_capital_basis()`(체결 원장이 **한 건도 없고** 원금과 잔고가 $1 넘게 다를 때 **한 번만** 자동 보정, KV `capital_baseline_reset` 로 재발 방지).
+  - `web.py`: `performance_view`/`_kr_performance_view` 에서 실계좌를 읽었을 때 자동 보정, `POST /api/cashflows {action:"reset_baseline"}` 로 '원금 기준 리셋'(금액 생략 시 실계좌 잔고를 직접 읽음).
+  - `state/repo.py`: `clear_cashflows(currency)`, `clear_equity_history()`, `clear_day_state()` 추가(일손실 가드 분모가 옛 원금으로 남아 첫날 Kill Switch 가 멈춰 서는 것 방지).
+  - `docs/index.html`: 입출금 내역 시트에 **합계(원금·입금·출금)** 행과 **원금 기준 리셋** 버튼 추가, 봇 연결 시 오프라인 시뮬레이션 입출금은 `ts_local_flows_archive` 로 보관 후 비움, 누적 기간 손익률은 `lifetime_pnl_pct` 로 표시(금액과 % 기준 일치), 원금 줄에 `연결 시 잔고 기준` 표기.
+- **검증**: 스크린샷 재현 데이터($1,700 + $425.44, 0건)로 수정 전 `−$1,700.00 / 원금 $2,125.44` → 수정 후 `$0.00 / 0.00% / 원금 $425.44` 확인. `pytest -q` **382 passed**.
+
 ---
 
 ## 2. 현재 운영 환경 및 테스트 상태 (`2026-11-30`)
 
 - **최신 브랜치**: `origin/main` (모든 코드·테스트·PWA 반영 완료)
-- **전체 테스트**: `pytest -q` 기준 **`369 passed, 1 skipped`** (모두 통과)
+- **전체 테스트**: `pytest -q` 기준 **`382 passed`** (모두 통과)
 - **스마트폰(안드로이드 Termux) 운영 및 보안 세팅 완료 (`2026-11-30`)**:
   - 위치: `~/autostock`, `.env`에 `ALPHA_MODE=live`, `LIVE_ORDERS=true`, 신규 재발급 토스 Open API 키 및 `SEC_USER_AGENT` 설정 완료 (`chmod 600 .env` 권한 잠금 + 기존 `state/toss_token.json` 초기화 + `state/ARMED` 이중 잠금 해제).
   - `~/.bash_profile` + `~/.bashrc` 연동으로 **Termux 아이콘 터치 한 번 = 자동 업데이트 + 백그라운드 `live` 시작 + 앱 화면 자동 오픈**, 상단 알림바 **`Exit`** 터치 = 완전 종료 (보유 주식은 유지).

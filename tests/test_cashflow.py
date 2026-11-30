@@ -15,7 +15,9 @@ from alpha_shield.reporting.performance import (
     detect_cashflow,
     ensure_initial_deposit,
     max_drawdown,
+    reconcile_capital_basis,
     record_cashflow,
+    reset_capital_basis,
     summarize,
     sync_equity,
 )
@@ -263,6 +265,90 @@ class MaxDrawdownTests(unittest.TestCase):
         self.assertEqual(current, d("-8.33"))   # 110 / 120 - 1
         self.assertEqual(worst, d("-25.00"))    # 90 / 120 - 1
         self.assertEqual((peak_i, trough_i), (1, 2))
+
+
+class CapitalBaselineTests(unittest.TestCase):
+    """처음 연결했을 때 지난 테스트 기록 때문에 생기는 '가짜 손익'을 지우는 경계."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Repo(Database(Path(self.tmp.name) / "test.db"))
+
+    def tearDown(self):
+        self.repo.close()
+        self.tmp.cleanup()
+
+    def _stale_ledger(self):
+        # 스크린샷 재현: 과거 테스트 입금 $1,700 + 최초 잔고 $425.44 = 원금 $2,125.44, 잔고 $425.44
+        record_cashflow(self.repo, at=at(), kind="DEPOSIT", amount_usd=d("1700"), note="지난 테스트")
+        record_cashflow(self.repo, at=at(), kind="DEPOSIT", amount_usd=d("425.44"),
+                        note="기존 잔고 반영(최초 기록)", source="initial")
+        sync_equity(self.repo, equity_usd=d("2125.44"), cash_usd=d("2125.44"), now=at(1), mode="live")
+        sync_equity(self.repo, equity_usd=d("425.44"), cash_usd=d("425.44"), now=at(2), mode="live")
+
+    def test_stale_ledger_shows_fake_loss_before_fix(self):
+        self._stale_ledger()
+        board = summarize(self.repo, equity_usd=d("425.44"), cash_usd=d("425.44"), now=at(2))
+        self.assertEqual(d(board["net_contributed_usd"]), d("2125.44"))
+        self.assertEqual(d(board["lifetime_pnl_usd"]), d("-1700.00"))
+        self.assertEqual(d(board["pnl_usd"]), d("-1700.00"))
+        self.assertEqual(d(board["pnl_pct"]), d("0.00"))  # 손익 -1700 인데 이자 0% 인 모순
+
+    def test_reconcile_resets_basis_without_trade_history(self):
+        self._stale_ledger()
+        result = reconcile_capital_basis(self.repo, at=at(3), equity_usd=d("425.44"), mode="live")
+        self.assertIsNotNone(result)
+        self.assertEqual(result["previous_net_usd"], "2125.44")
+        board = summarize(self.repo, equity_usd=d("425.44"), cash_usd=d("425.44"), now=at(3))
+        self.assertEqual(d(board["net_contributed_usd"]), d("425.44"))
+        self.assertEqual(d(board["lifetime_pnl_usd"]), d("0.00"))
+        self.assertEqual(d(board["lifetime_pnl_pct"]), d("0.00"))
+        self.assertEqual(d(board["pnl_usd"]), d("0.00"))
+        self.assertEqual(d(board["pnl_pct"]), d("0.00"))
+        self.assertEqual(len(board["cashflows"]), 1)
+        self.assertEqual(d(board["cashflows"][0]["amount_usd"]), d("425.44"))
+
+    def test_reconcile_runs_only_once(self):
+        self._stale_ledger()
+        self.assertIsNotNone(reconcile_capital_basis(self.repo, at=at(3), equity_usd=d("425.44"), mode="live"))
+        # 이후 잔고가 줄면 그건 진짜 손실이다 — 다시 맞추지 않는다
+        self.assertIsNone(reconcile_capital_basis(self.repo, at=at(4), equity_usd=d("300"), mode="live"))
+        board = summarize(self.repo, equity_usd=d("300"), cash_usd=d("300"), now=at(4))
+        self.assertEqual(d(board["net_contributed_usd"]), d("425.44"))
+
+    def test_reconcile_keeps_ledger_when_trades_exist(self):
+        record_cashflow(self.repo, at=at(), kind="DEPOSIT", amount_usd=d("1000"))
+        request = OrderRequest(client_order_id="o1", symbol="NVDA", side="BUY", amount_usd=d("100"), reason="test")
+        result = OrderResult(
+            client_order_id="o1", status="FILLED", broker_order_id="b1",
+            filled_qty=d("1"), avg_price=d("100"), filled_amount=d("100"),
+            commission=Decimal("0"), tax=Decimal("0"), filled_at=at(1),
+        )
+        self.repo.record_order(request, result, mode="live", created_at=at(1))
+        self.assertIsNone(reconcile_capital_basis(self.repo, at=at(2), equity_usd=d("640"), mode="live"))
+        self.assertEqual(self.repo.net_cashflow(), d("1000"))
+
+    def test_reconcile_skips_paper_fills_in_live_mode(self):
+        self._stale_ledger()
+        request = OrderRequest(client_order_id="p1", symbol="NVDA", side="BUY", amount_usd=d("80"), reason="test")
+        result = OrderResult(
+            client_order_id="p1", status="FILLED", broker_order_id="b1",
+            filled_qty=d("0.8"), avg_price=d("100"), filled_amount=d("80"),
+            commission=Decimal("0"), tax=Decimal("0"), filled_at=at(1),
+        )
+        self.repo.record_order(request, result, mode="paper", created_at=at(1))
+        self.assertIsNotNone(reconcile_capital_basis(self.repo, at=at(3), equity_usd=d("425.44"), mode="live"))
+
+    def test_reset_capital_basis_clears_derived_state(self):
+        self._stale_ledger()
+        self.repo.ensure_day_state(at(2).date(), d("2125.44"), at(2))
+        out = reset_capital_basis(self.repo, at=at(3), equity_usd=d("425.44"))
+        self.assertEqual(out["removed_flows"], 2)
+        self.assertEqual(out["removed_points"], 2)
+        self.assertEqual(out["cleared_days"], 1)
+        self.assertIsNone(self.repo.day_state(at(2).date()))
+        self.assertEqual(self.repo.net_cashflow(), d("425.44"))
+        self.assertEqual(self.repo.equity_points(), [])
 
 
 if __name__ == "__main__":
