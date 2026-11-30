@@ -229,7 +229,7 @@
       color: #14683C;
       border-color: rgba(22, 163, 74, .55);
       background: #E9F7EE;
-      box-shadow: 0 6px 18px -6px rgba(22, 163, 74, .45);
+      box-shadow: 0 3px 10px -8px rgba(22, 163, 74, .30);
     }
 
     [data-theme="day"] .mstatus.open .led {
@@ -246,7 +246,7 @@
       color: #1E40AF;
       border-color: rgba(37, 99, 235, .55);
       background: #E8F0FE;
-      box-shadow: 0 6px 18px -6px rgba(37, 99, 235, .42);
+      box-shadow: 0 3px 10px -8px rgba(37, 99, 235, .28);
     }
 
     [data-theme="day"] .mstatus.ext .led {
@@ -267,7 +267,7 @@
 
     [data-theme="day"] .mstatus.closed .led {
       background: #9CA3AF;
-      box-shadow: 0 0 0 3px rgba(156, 163, 175, .22);
+      box-shadow: 0 0 0 1.5px rgba(156, 163, 175, .18);
       animation: none;
     }
 
@@ -298,7 +298,7 @@
 
     [data-theme="day"] .live.offline .dot {
       background: #847C72;
-      box-shadow: 0 0 0 3px rgba(132, 124, 114, .25), 0 0 8px rgba(132, 124, 114, .45);
+      box-shadow: 0 0 0 1.5px rgba(132, 124, 114, .22), 0 0 5px rgba(132, 124, 114, .3);
       animation: pulseStandby 2.4s infinite ease-in-out;
     }
 
@@ -681,33 +681,33 @@
 
     .live.offline .dot {
       background: #94A3B8;
-      box-shadow: 0 0 0 3px rgba(148, 163, 184, .25), 0 0 10px rgba(148, 163, 184, .5);
+      box-shadow: 0 0 0 1.5px rgba(148, 163, 184, .2), 0 0 6px rgba(148, 163, 184, .3);
       animation: pulseStandby 2.4s infinite ease-in-out;
     }
 
     @keyframes pulseStandby {
       0%, 100% {
-        transform: scale(0.9);
-        opacity: 0.65;
-        box-shadow: 0 0 0 2px rgba(148, 163, 184, .2), 0 0 6px rgba(148, 163, 184, .4);
+        transform: scale(0.96);
+        opacity: 0.7;
+        box-shadow: 0 0 0 1.5px rgba(148, 163, 184, .16), 0 0 4px rgba(148, 163, 184, .25);
       }
       50% {
-        transform: scale(1.18);
+        transform: scale(1.06);
         opacity: 1;
-        box-shadow: 0 0 0 4px rgba(148, 163, 184, .35), 0 0 12px rgba(148, 163, 184, .7);
+        box-shadow: 0 0 0 2.5px rgba(148, 163, 184, .22), 0 0 7px rgba(148, 163, 184, .38);
       }
     }
 
     /* 봇 연결 도트 = 봇 상태 전용
        연결 대기 = 호박색 은은한 점멸 / 실행 중 = 민트색 점멸 / 연결됨·정지 = 회색 정지 / 오류 = 빨강 정지 */
     .live .dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       position: relative;
       flex: 0 0 auto;
       background: #9CA3AF;
-      box-shadow: 0 0 0 3px rgba(156, 163, 175, .14);
+      box-shadow: 0 0 0 1.5px rgba(156, 163, 175, .14);
       animation: none;
     }
 
@@ -732,12 +732,12 @@
       --mk-glow: rgba(38, 230, 166, .85);
       --mk-ring: rgba(38, 230, 166, .45);
       background: radial-gradient(circle at 32% 28%, #d6fff0 0%, #26E6A6 60%, #0FA97A 100%);
-      animation: mkGlow 1.6s infinite cubic-bezier(.4, 0, .6, 1);
+      animation: mkGlow 2.4s infinite ease-in-out;
     }
 
     .live.run .dot::after {
-      border: 2px solid #26E6A6;
-      animation: mkRing 1.6s infinite ease-out;
+      border: 1.5px solid #26E6A6;
+      animation: mkRing 2.4s infinite ease-out;
     }
 
     @keyframes pulseDot {
@@ -778,7 +778,7 @@
     .tc-left {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
       min-width: 0;
       flex: 1 1 auto;
     }
@@ -791,6 +791,7 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
+      line-height: 1.15;
     }
 
     .tc-clock {
@@ -805,10 +806,14 @@
       white-space: nowrap;
     }
 
+    /* 날짜 — 좌측 2번째 줄(시각 라벨 아래·시계 위). 좌측 폭을 좁게 유지해 우측 지수 자리를 비운다 */
     .tc-date {
       color: var(--fg2);
-      font-size: inherit;
-      font-weight: 700;
+      font-size: clamp(12px, 3.1vw, 14px);
+      font-weight: 800;
+      letter-spacing: -.01em;
+      line-height: 1.15;
+      white-space: nowrap;
     }
 
     .tc-right {
@@ -822,18 +827,25 @@
     }
 
     .idx-mini {
-      font-size: 15.2px;
-      font-weight: 800;
+      font-size: 17px;
+      font-weight: 900;
       color: var(--muted);
       display: inline-flex;
       align-items: baseline;
       gap: 6px;
-      letter-spacing: -.01em;
+      letter-spacing: -.02em;
       white-space: nowrap;
     }
 
     .idx-mini b {
       font-weight: 900
+    }
+
+    /* 지수 이름은 한 단계 작게 — 숫자·등락률이 더 크고 선명하게 보이도록 */
+    .idx-mini .idx-nm {
+      font-size: .86em;
+      font-weight: 800;
+      letter-spacing: -.01em;
     }
 
     /* 지수 값 · 전일비 색 — 상승 빨강 / 하락 파랑 / 보합 기본색 (밤·낮 모두 선명하게) */
@@ -883,15 +895,15 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
     }
 
-    /* 장 상태 LED 공통 — 10px 원 + 바깥 링 확산(::after) */
+    /* 장 상태 LED 공통 — 8px 원 + 은은한 링(::after). 강한 후광·점멸 금지 */
     .mstatus .led {
-      width: 10px;
-      height: 10px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       flex: 0 0 auto;
       position: relative;
       background: #9CA3AF;
-      box-shadow: 0 0 0 3px rgba(156, 163, 175, .16);
+      box-shadow: 0 0 0 1.5px rgba(156, 163, 175, .14);
       animation: none;
     }
 
@@ -915,22 +927,22 @@
       --mk-ring: rgba(59, 130, 246, .55);
     }
 
-    /* 정규장 개장 = 선명한 녹색 점등 (10px + 링 확산 + 반짝임) */
+    /* 정규장 개장 = 선명한 녹색 점등 (8px + 은은한 숨쉬기) */
     .mstatus.open {
       color: #d9ffe7;
       border-color: rgba(34, 197, 94, .62);
       background: linear-gradient(135deg, rgba(9, 56, 31, .92), rgba(4, 30, 17, .96));
-      box-shadow: 0 8px 24px -8px rgba(34, 197, 94, .55), inset 0 1px 0 rgba(255, 255, 255, .16);
+      box-shadow: 0 4px 12px -8px rgba(34, 197, 94, .35), inset 0 1px 0 rgba(255, 255, 255, .16);
     }
 
     .mstatus.open .led {
       background: radial-gradient(circle at 32% 28%, #b9ffd2 0%, #22C55E 55%, #16A34A 100%);
-      animation: mkGlow 1.5s infinite cubic-bezier(.4, 0, .6, 1);
+      animation: mkGlow 2.4s infinite ease-in-out;
     }
 
     .mstatus.open .led::after {
-      border: 2px solid #22C55E;
-      animation: mkRing 1.5s infinite ease-out;
+      border: 1.5px solid #22C55E;
+      animation: mkRing 2.4s infinite ease-out;
     }
 
     /* 프리마켓 / 애프터마켓 = 선명한 파란색 점등 (같은 크기·같은 세기) */
@@ -938,17 +950,17 @@
       color: #DCE9FF;
       border-color: rgba(59, 130, 246, .62);
       background: linear-gradient(135deg, rgba(17, 45, 98, .92), rgba(9, 25, 58, .96));
-      box-shadow: 0 8px 24px -8px rgba(59, 130, 246, .55), inset 0 1px 0 rgba(255, 255, 255, .16);
+      box-shadow: 0 4px 12px -8px rgba(59, 130, 246, .35), inset 0 1px 0 rgba(255, 255, 255, .16);
     }
 
     .mstatus.ext .led {
       background: radial-gradient(circle at 32% 28%, #c7ddff 0%, #3B82F6 55%, #2563EB 100%);
-      animation: mkGlow 1.5s infinite cubic-bezier(.4, 0, .6, 1);
+      animation: mkGlow 2.4s infinite ease-in-out;
     }
 
     .mstatus.ext .led::after {
-      border: 2px solid #3B82F6;
-      animation: mkRing 1.5s infinite ease-out;
+      border: 1.5px solid #3B82F6;
+      animation: mkRing 2.4s infinite ease-out;
     }
 
     /* 휴장 / 장마감 = 차분한 회색, 점멸 없이 정지 */
@@ -960,7 +972,7 @@
 
     .mstatus.closed .led {
       background: #9CA3AF;
-      box-shadow: 0 0 0 3px rgba(156, 163, 175, .14);
+      box-shadow: 0 0 0 1.5px rgba(156, 163, 175, .12);
       animation: none;
     }
 
@@ -969,36 +981,36 @@
       opacity: 0;
     }
 
-    /* 점등 LED 호흡(크기+글로우) */
+    /* 점등 LED 호흡 — 크기는 ±6%, 테두리 링 1.5~2.5px·글로우 5~8px 수준으로 은은하게 */
     @keyframes mkGlow {
 
       0%,
       100% {
         transform: scale(1);
-        box-shadow: 0 0 0 3px var(--mk-ring), 0 0 10px 1px var(--mk-glow);
+        box-shadow: 0 0 0 1.5px var(--mk-ring), 0 0 5px 0 var(--mk-glow);
         opacity: 1;
       }
 
       50% {
-        transform: scale(1.18);
-        box-shadow: 0 0 0 6px var(--mk-ring), 0 0 20px 5px var(--mk-glow);
-        opacity: .92;
+        transform: scale(1.06);
+        box-shadow: 0 0 0 2.5px var(--mk-ring), 0 0 8px 0 var(--mk-glow);
+        opacity: .9;
       }
     }
 
-    /* 바깥으로 퍼지는 링 */
+    /* 바깥으로 살짝 퍼지는 링 — 8px 점 기준 3px 이내(≈1.75배)까지만 */
     @keyframes mkRing {
       0% {
-        transform: scale(.9);
-        opacity: .9;
+        transform: scale(1);
+        opacity: .32;
       }
 
       70% {
-        opacity: .22;
+        opacity: .10;
       }
 
       100% {
-        transform: scale(2.9);
+        transform: scale(1.75);
         opacity: 0;
       }
     }
@@ -1192,19 +1204,19 @@
       animation: none;
     }
 
-    /* 호박색 은은한 점멸(연결 대기) */
+    /* 호박색 은은한 점멸(연결 대기) — 테두리 1.5~2.5px·글로우 4~7px 수준 */
     @keyframes botWait {
 
       0%,
       100% {
-        transform: scale(.94);
-        box-shadow: 0 0 0 2px rgba(217, 119, 6, .12), 0 0 5px 0 rgba(217, 119, 6, .3);
-        opacity: .72;
+        transform: scale(.97);
+        box-shadow: 0 0 0 1.5px rgba(217, 119, 6, .10), 0 0 4px 0 rgba(217, 119, 6, .22);
+        opacity: .78;
       }
 
       50% {
-        transform: scale(1.14);
-        box-shadow: 0 0 0 5px rgba(217, 119, 6, .26), 0 0 13px 3px rgba(217, 119, 6, .62);
+        transform: scale(1.06);
+        box-shadow: 0 0 0 2.5px rgba(217, 119, 6, .16), 0 0 7px 0 rgba(217, 119, 6, .36);
         opacity: 1;
       }
     }
@@ -3238,7 +3250,15 @@
       header.top {
         padding-top: calc(12px + env(safe-area-inset-top, 0px));
         gap: 8px;
-        flex-wrap: nowrap;
+        /* 브랜드 1줄 + 버튼 1줄 = 2단 고정 (실행 중·LIVE 상태에서 브랜드 가림 방지) */
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      header.top .brand {
+        flex: 1 1 100%;
+        min-width: 0;
       }
 
       .brand .eyebrow {
@@ -3251,14 +3271,22 @@
       }
 
       .head-right {
-        gap: 6px;
+        flex: 1 1 100%;
+        width: 100%;
+        justify-content: flex-end;
+        gap: 8px;
         flex-wrap: nowrap;
       }
 
       .live {
-        padding: 6px 12px;
-        font-size: 12px;
+        padding: 7px 13px;
+        font-size: 12.5px;
         white-space: nowrap;
+      }
+
+      .theme-toggle {
+        padding: 7px 12px;
+        font-size: 13px;
       }
 
       .time-board {
@@ -3286,16 +3314,18 @@
       .tc-label {
         font-size: 11.5px;
         white-space: nowrap;
-        line-height: 1.2;
+        line-height: 1.15;
       }
 
       .tc-date {
-        font-size: 11.5px;
+        font-size: 12px;
+        line-height: 1.15;
       }
 
       .tc-clock {
-        font-size: clamp(21px, 5.8vw, 25px);
+        font-size: clamp(19px, 5.3vw, 22px);
         white-space: nowrap;
+        line-height: 1.02;
       }
 
       .tc-right {
@@ -3310,17 +3340,20 @@
       }
 
       .tc-right .mstatus {
-        font-size: 11px;
+        font-size: 11.5px;
         padding: 4px 8px;
         border-radius: 8px;
         white-space: nowrap;
       }
 
       .tc-right .idx-mini {
-        font-size: 11px;
+        font-size: clamp(18px, 4.95vw, 19px);
+        font-weight: 900;
         text-align: right;
         white-space: nowrap;
         margin-left: 0;
+        gap: 4px;
+        letter-spacing: -.025em;
       }
 
       nav.cockpit-bar {
@@ -4255,8 +4288,8 @@
     <div class="time-board">
       <div class="time-card">
         <div class="tc-left">
-          <span class="tc-label">🇰🇷 한국 시각 (KST) · <span class="tc-date" id="koDate">—</span> <span id="koYear"
-              hidden></span></span>
+          <span class="tc-label">🇰🇷 한국 시각 (KST)<span id="koYear" hidden></span></span>
+          <span class="tc-date" id="koDate">—</span>
           <span class="tc-clock" id="bigClock">--:--:--</span>
         </div>
         <div class="tc-right">
@@ -4269,7 +4302,8 @@
       </div>
       <div class="time-card">
         <div class="tc-left">
-          <span class="tc-label">🇺🇸 미국 동부 (ET) · <span class="tc-date" id="etDate">—</span></span>
+          <span class="tc-label">🇺🇸 미국 동부 (ET)</span>
+          <span class="tc-date" id="etDate">—</span>
           <span class="tc-clock" id="usClock">--:--:--</span>
         </div>
         <div class="tc-right">
@@ -5649,10 +5683,11 @@
 
     function idxHtml(name, px, chg) {
       const hasPx = px != null && isFinite(px) && Number(px) > 0;
-      if (!hasPx && chg == null) return `${name} <span class="muted">전일대비 —</span>`;
+      const nm = `<span class="idx-nm">${name}</span>`;
+      if (!hasPx && chg == null) return `${nm} <span class="muted">전일대비 —</span>`;
       const pxTxt = hasPx ? `<span class="idx-px">${fmt(px, 2)}</span> ` : "";
       const chgTxt = chg == null ? "" : `<b class="${idxTone(chg)}">${pct(chg, 2)}</b>`;
-      return `${name} ${pxTxt}${chgTxt}`;
+      return `${nm} ${pxTxt}${chgTxt}`;
     }
 
     function idxTitle(el, live) {
