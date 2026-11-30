@@ -49,10 +49,46 @@
     - `detectDeviceMode()`로 PC 와이드 화면과 스마트폰 9:16 세로 화면을 실시간 감지해, 입금 모달이 PC에서는 2열 와이드 다이얼로그로, 스마트폰에서는 풀-블리드 바텀 시트로 자동 전환.
     - 투트랙 전략 표·코스피 규칙·펼치기(아코디언) 버튼·입금 프리뷰·스마트 시그널 보드를 모바일 9:16에서 상하(Top-Bottom) 표 구조로 배치해 한글이 세로로 한 글자씩 쪼개지는 현상을 원천 제거.
 - **`src/alpha_shield/web.py` & `src/alpha_shield/marketdata/kr.py`**: 미국장/코스피 `/api/status` 응답에 `breakout_entry_usd`, 포지션별 `entry_mode`, 코스피 포지션 `trailing`, 나스닥(`NQ=F`)·코스피(`^KS11`) 지수 가격 및 전일 대비 등락률 노출 보강.
-- **`docs/sw.js`**: PWA 캐시 버전 `toss-board-v12`로 범프.
+- **`docs/sw.js`**: PWA 캐시 버전 `toss-board-v17`로 범프.
+
+### ⑤ 메인 스마트폰(Termux) 24시간 원클릭 서버 & 스마트 2단 기어 (`0c3e941`, `ca2ac3a`)
+- **`run_phone.sh` & `docs/PHONE_GUIDE.md`**: 안드로이드 메인 스마트폰(Termux)에서 `termux-wake-lock` + `nohup` 백그라운드로 자동매매와 웹 대시보드를 동시 구동하는 원클릭 런처 및 가이드 작성.
+- **보유 포지션 시 15초 초고속 손절·트레일링 방어 루프(스마트 2단 기어)**:
+  - `src/alpha_shield/engine/loop.py` (`resolve_loop_interval`), `src/alpha_shield/engine/kr.py`, `src/alpha_shield/web.py` (`Runner._loop`) 일괄 적용.
+  - 빈 슬롯/장 마감/휴장일에는 `interval_seconds`(기본 300초)로 저전력 스캔, 장중 + 보유 포지션 1개 이상일 때는 `fast_interval_seconds`(기본 15초)로 자동 변속.
+
+### ⑥ 미장 집중 UI · 다우 가치주 추가 · 매도 보호형 킬스위치 · 푸시 알림 (`9bfa9d4`, `c1d447f`)
+- **코스피 접기/펼치기 토글**: `docs/index.html` 및 `src/alpha_shield/webui.py`에서 기본값은 미장 전용(코스피·통합 탭 및 원화 입금 버튼 숨김), 시장 탭 우측 `🇰🇷 코스피 +` 버튼으로 언제든 펼치기/접기 가능(`localStorage` 저장). 상단 한국 시각·국장 상태·코스피 지수 보드는 유지.
+- **미국장 유니버스 8 → 10종목 확장**: `config/strategy.yaml` 및 `config/guards.yaml`에 다우 대표 가치·굴뚝주 **`JPM`(JP모건, 0.9, CIK `19617`)**, **`CAT`(캐터필러, 0.9, CIK `18230`)** 추가.
+- **매도 보호형 킬 스위치 & 외부 피드 완화**:
+  - `config/guards.yaml`: `kill_switch.halt_sells: false`(킬스위치 발동 시에도 손절·트레일링·익절 매도는 유지, 신규 매수만 정지), `kill_switch.api_error_threshold: 6`, `filings.block_on_error: false`, `news.fail_closed: false`.
+- **스마트폰 푸시 알림 지원**: `src/alpha_shield/engine/alerts.py` (`Alerter._send_webhook`)에서 **Discord 웹훅** 및 **ntfy.sh(`https://ntfy.sh/...`)** 포맷 자동 지원.
+
+### ⑦ 스마트폰 실전 기동 안정화 · 원탭 제어 바 · 1초 직접 주기 설정 (`26d168d`, `28dadfc`, `13fee26`, `050833b`, `9cdb46b`)
+- **0.5초 비동기 `--auto-start` & 헬스체크 대기**:
+  - `src/alpha_shield/cli.py`: `--web --auto-start` 시 HTTP 포트(8080)를 즉시 열고 별도 데몬 스레드에서 `app.runner.start(...)`를 안전 가동.
+  - `run_phone.sh`: `.env`의 `ALPHA_MODE` 자동 감지 + `/api/health` 200 OK 확인 후 브라우저 자동 오픈.
+- **`live` 모드 `$380` 폴백 버그 수정**: `src/alpha_shield/web.py`에서 `mode == "live"`일 때 실계좌 미조회 시 `paper_starting_cash`($380) 대신 `$0.00`으로 표시.
+- **`/performance` 한 화면 통합 제어 & 1초~3600초 직접 주기 설정**:
+  - `src/alpha_shield/web.py`: `/performance` 요청 시 세션 토큰(`__ALPHA_TOKEN__`) 자동 주입, `POST /api/control`의 `action: "set-interval"` 지원(`1초~3600초` 스캔 / `1초~300초` 방어, `_wakeup`으로 즉시 반영 + SQLite `runner_intervals` 영구 저장).
+  - `docs/index.html`: 시계 보드 바로 아래에 컴팩트 **봇 실시간 상태 바**(실행 상태 · 최근 체크 `HH:MM:SS` · 사이클 · 보유 슬롯 · 원탭 `▶ 시작/■ 정지` 버튼) 및 **`스캔 300초 ▾`** 클릭 시 열리는 직접 초 입력/프리셋 메뉴(`1초` 포함) 추가.
 
 ---
 
-## 2. 현재 상태 요약
+## 2. 현재 운영 환경 및 테스트 상태 (`2026-11-30`)
 
-- 백엔드 매매 엔진(미국장 8종목 + 한국 코스피 10종목), 리스크 가드, 웹·PWA 프리미엄 UI 및 테스트 스위트(**`358 passed, 1 skipped`**)까지 모두 완료되었습니다.
+- **최신 브랜치**: `origin/main` (모든 코드·테스트·PWA 반영 완료)
+- **전체 테스트**: `pytest -q` 기준 **`369 passed, 1 skipped`** (모두 통과)
+- **스마트폰(안드로이드 Termux) 운영 세팅 완료**:
+  - 위치: `~/autostock`, `.env`에 `ALPHA_MODE=live`, `LIVE_ORDERS=true`, 토스 Open API 키 및 `SEC_USER_AGENT` 설정, `state/ARMED` 해제 완료.
+  - `~/.bash_profile` + `~/.bashrc` 연동으로 **Termux 아이콘 터치 한 번 = 자동 업데이트 + 백그라운드 `live` 시작 + 앱 화면 자동 오픈**, 상단 알림바 **`Exit`** 터치 = 완전 종료.
+  - 토스 계좌 연결(`TossBroker.account()`) 확인 완료 (달러 예수금 입금 시 바로 실전 매매 가동).
+
+---
+
+## 3. 다른 컴퓨터에서 이어서 작업할 때 안내
+
+1. 새 컴퓨터에서 저장소를 최신화합니다: `git pull origin main`
+2. AI 에이전트(Antigravity 등)에게 아래와 같이 요청하세요:
+   > **`docs/HANDOFF.md 읽고 현재 상태 파악한 뒤, [원하는 수정/업그레이드 내용] 진행해줘`**
+3. 수정 후 `pytest -q`로 전체 테스트 통과 확인 → `git push origin main` 하면, 스마트폰에서는 Termux를 껐다 켜기만 해도(`git pull`) 최신 코드가 자동 반영됩니다.
