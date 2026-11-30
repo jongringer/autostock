@@ -782,4 +782,23 @@ def test_sqlite_connection_works_across_worker_threads(tmp_path):
     assert not errors, f"cross-thread SQLite failed: {errors!r}"
 
 
+def test_http_response_decompresses_gzip_and_deflate():
+    import gzip
+    import zlib
+    from alpha_shield.net import HttpResponse
+
+    raw_json = b'{"result":{"cashBuyingPower":"425.00"}}'
+    gz = HttpResponse(status=200, headers={"Content-Encoding": "gzip"}, body=gzip.compress(raw_json))
+    assert gz.json() == {"result": {"cashBuyingPower": "425.00"}}
+    assert '"425.00"' in gz.text()
+
+    # Content-Encoding 헤더가 없어도 gzip 매직 바이트(\x1f\x8b)면 자동 해제되어야 한다
+    gz_no_header = HttpResponse(status=400, headers={}, body=gzip.compress(b'{"error":{"message":"ok"}}'))
+    assert gz_no_header.json() == {"error": {"message": "ok"}}
+
+    df = HttpResponse(status=200, headers={"Content-Encoding": "deflate"}, body=zlib.compress(raw_json))
+    assert df.json() == {"result": {"cashBuyingPower": "425.00"}}
+
+
+
 

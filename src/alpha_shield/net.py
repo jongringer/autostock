@@ -6,12 +6,14 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import logging
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Protocol
 
@@ -25,6 +27,30 @@ class TransportError(RuntimeError):
     """네트워크 자체 실패 (연결·타임아웃)."""
 
 
+def _decompress_body(body: bytes, headers: Mapping[str, str]) -> bytes:
+    if not body:
+        return body
+    encoding = ""
+    for k, v in headers.items():
+        if k.lower() == "content-encoding":
+            encoding = str(v).lower()
+            break
+    if "gzip" in encoding or body[:2] == b"\x1f\x8b":
+        try:
+            return gzip.decompress(body)
+        except OSError:
+            return body
+    if "deflate" in encoding:
+        try:
+            return zlib.decompress(body)
+        except zlib.error:
+            try:
+                return zlib.decompress(body, -zlib.MAX_WBITS)
+            except zlib.error:
+                return body
+    return body
+
+
 @dataclass(frozen=True)
 class HttpResponse:
     status: int
@@ -36,17 +62,21 @@ class HttpResponse:
     def ok(self) -> bool:
         return 200 <= self.status < 300
 
+    def _decoded_body(self) -> bytes:
+        return _decompress_body(self.body, self.headers)
+
     def json(self) -> Any:
-        if not self.body:
+        raw = self._decoded_body()
+        if not raw:
             return None
-        return json.loads(self.body.decode("utf-8"))
+        return json.loads(raw.decode("utf-8"))
 
     def text(self) -> str:
         charset = "utf-8"
-        content_type = self.headers.get("Content-Type", "")
+        content_type = self.header("Content-Type", "") or ""
         if "charset=" in content_type:
             charset = content_type.split("charset=", 1)[1].split(";")[0].strip() or "utf-8"
-        return self.body.decode(charset, errors="replace")
+        return self._decoded_body().decode(charset, errors="replace")
 
     def header(self, name: str, default: str | None = None) -> str | None:
         for key, value in self.headers.items():
@@ -107,18 +137,20 @@ class UrllibTransport:
         self.calls += 1
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
-                body = response.read()
+                resp_headers = dict(response.headers.items())
+                body = _decompress_body(response.read(), resp_headers)
                 return HttpResponse(
                     status=response.status,
-                    headers=dict(response.headers.items()),
+                    headers=resp_headers,
                     body=body,
                     url=url,
                 )
         except urllib.error.HTTPError as exc:  # 4xx/5xx 도 응답으로 돌려준다
-            body = exc.read() if exc.fp else b""
+            resp_headers = dict(exc.headers.items()) if exc.headers else {}
+            body = _decompress_body(exc.read() if exc.fp else b"", resp_headers)
             return HttpResponse(
                 status=exc.code,
-                headers=dict(exc.headers.items()) if exc.headers else {},
+                headers=resp_headers,
                 body=body,
                 url=url,
             )

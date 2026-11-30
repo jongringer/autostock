@@ -52,12 +52,32 @@ start_bot() {
     pip install --quiet PyYAML tzdata
   fi
 
-  # 3. GitHub 최신 버전 자동 동기화
+  # 3. GitHub 최신 버전 자동 동기화 (새 커밋이 반영되면 기존 파이썬 봇도 자동 재시작)
+  local updated=0
   if [ -d "$DIR/.git" ]; then
     echo "🔄 GitHub 최신 버전 확인 중..."
+    local old_head new_head
+    old_head="$(git rev-parse HEAD 2>/dev/null || true)"
     if ! git pull --ff-only origin main; then
       echo "⚠️  git pull을 건너뛰었습니다 (로컬 변경 또는 오프라인 상태)"
     fi
+    new_head="$(git rev-parse HEAD 2>/dev/null || true)"
+    if [ -n "$old_head" ] && [ -n "$new_head" ] && [ "$old_head" != "$new_head" ]; then
+      updated=1
+    fi
+  fi
+
+  if is_running && [ "$updated" -eq 1 ]; then
+    echo "♻️  최신 코드가 반영되어 기존 백그라운드 봇을 재시작합니다..."
+    local old_pid
+    old_pid="$(cat "$PID_FILE")"
+    kill "$old_pid" 2>/dev/null || true
+    for _ in 1 2 3 4 5; do
+      kill -0 "$old_pid" 2>/dev/null || break
+      sleep 0.5
+    done
+    kill -9 "$old_pid" 2>/dev/null || true
+    rm -f "$PID_FILE"
   fi
 
   if is_running; then
