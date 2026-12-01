@@ -541,6 +541,74 @@ class TC813AccountKillSwitch(unittest.TestCase):
         self.assertIn("kill-switch:api-errors", report.blocked)
         self.assertIn("Kill Switch", self.h.alerts_text())
 
+    def test_api_errors_outside_window_do_not_trip(self):
+        """5분 창을 넘겨 드문드문 실패하면(순간 장애) 발동하지 않는다."""
+        kill = self.h.engine.kill_switch
+        window = kill.config.api_error_window_seconds
+        threshold = kill.config.api_error_threshold
+        for _ in range(threshold):
+            self.h.clock.advance(window + 10)
+            kill.note_api_error(self.h.clock.now())
+
+        self.assertFalse(kill.active)
+        self.assertEqual(kill.api_error_streak(), 1)
+
+    def test_api_success_breaks_the_streak(self):
+        kill = self.h.engine.kill_switch
+        threshold = kill.config.api_error_threshold
+        for _ in range(threshold - 1):
+            kill.note_api_error(self.h.now)
+        self.assertFalse(kill.active)
+        kill.note_api_success(self.h.now)
+        self.assertEqual(kill.api_error_streak(), 0)
+        kill.note_api_error(self.h.now)
+        self.assertFalse(kill.active)
+
+    def test_api_errors_auto_recover_after_quiet_window(self):
+        kill = self.h.engine.kill_switch
+        for _ in range(kill.config.api_error_threshold):
+            kill.note_api_error(self.h.now)
+        self.assertTrue(kill.active)
+        self.assertEqual(kill.reason(), "api-errors")
+
+        # 10분만 조용하면 아직 해제하지 않는다
+        self.h.clock.advance(600)
+        kill.note_api_success(self.h.clock.now())
+        self.assertFalse(kill.auto_recover(self.h.clock.now()))
+        self.assertTrue(kill.active)
+
+        # 30분 넘게 오류 없이 정상 응답이 이어지면 자동 해제 + 기록
+        for _ in range(3):
+            self.h.clock.advance(650)
+            kill.note_api_success(self.h.clock.now())
+        self.assertTrue(kill.auto_recover(self.h.clock.now()))
+        self.assertFalse(kill.active)
+        self.assertIsNotNone(kill.last_recovery())
+        self.assertEqual(kill.last_recovery()["reason"], "api-errors")
+
+    def test_api_errors_never_auto_recover_while_errors_persist(self):
+        kill = self.h.engine.kill_switch
+        for _ in range(kill.config.api_error_threshold):
+            kill.note_api_error(self.h.now)
+        self.assertTrue(kill.active)
+
+        # 토큰 무효처럼 계속 실패하면 last_success 가 갱신되지 않는다
+        for _ in range(5):
+            self.h.clock.advance(900)
+            kill.note_api_error(self.h.clock.now())
+        self.h.clock.advance(3600)
+        self.assertFalse(kill.auto_recover(self.h.clock.now()))
+        self.assertTrue(kill.active)
+
+    def test_non_api_halt_is_not_auto_recovered(self):
+        kill = self.h.engine.kill_switch
+        kill.trip("daily-loss", self.h.now, {"pct": "-4.1"})
+        kill.note_api_success(self.h.now)
+        self.h.clock.advance(7200)
+        kill.note_api_success(self.h.clock.now())
+        self.assertFalse(kill.auto_recover(self.h.clock.now()))
+        self.assertTrue(kill.active)
+
     def test_alerter_discord_and_ntfy_formats(self):
         sent = []
 

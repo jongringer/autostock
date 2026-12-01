@@ -32,7 +32,9 @@ kill_switch:
   daily_loss_pct: 4.0            # 일일 손실(실현+미실현) -4.0% 도달 -> Safe Halt
   mdd_pct: 12.0                  # 누적 최고 자산 대비 -12.0% 돌파 -> Safe Halt
   duplicate_window_seconds: 300  # 5분 내 동일 종목·방향 중복 주문 시도 -> Safe Halt
-  api_error_threshold: 6         # API 6회 연속 오류 -> Safe Halt (모바일/야간 일시 끊김 완화)
+  api_error_threshold: 6         # API 6회 오류 -> Safe Halt (모바일/야간 일시 끊김 완화)
+  api_error_window_seconds: 300  # 위 6회는 최근 5분 안에서만 센다 — 1분 순간 장애로 밤새 매수가 잠기지 않게
+  api_error_recovery_minutes: 30 # api-errors 잠금은 30분 이상 오류 없이 정상 응답이 이어지면 자동 해제 (실제 장애 지속 시 해제 안 됨)
   halt_on_mismatch: true         # 장부·실잔고 불일치 감지 -> Safe Halt
   halt_sells: false              # 킬스위치 발동 시에도 손절·트레일링·익절 매도는 유지 (매수만 정지)
 

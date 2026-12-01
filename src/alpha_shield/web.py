@@ -681,6 +681,7 @@ class WebApp:
             session = self.session_guard.evaluate(now)
             guards_view = self._guards_view(snapshot, session, today, repo, equity)
             universe = self._universe_view(snapshot, now, positions, today)
+            kill_view = self._kill_switch_view(repo)
             return {
                 "ok": True,
                 "version": __version__,
@@ -721,7 +722,8 @@ class WebApp:
                     },
                 },
                 "safety": self._safety_view(repo),
-                "kill_switch": self._kill_switch_view(repo),
+                "kill_switch": kill_view,
+                "buy_halt": self._buy_halt_view(kill_view),
                 "account_rules": self._account_rules_view(repo, today, equity),
                 "session": self._session_view(session, now),
                 "guards": guards_view,
@@ -843,9 +845,42 @@ class WebApp:
             "at": _kst(datetime.fromisoformat(str(view["at"]))) if view.get("at") else None,
             "detail": view["detail"],
             "api_error_streak": view["api_error_streak"],
+            "api_error_window_seconds": view.get("api_error_window_seconds"),
+            "api_last_error_at": _kst(datetime.fromisoformat(str(view["api_last_error_at"])))
+            if view.get("api_last_error_at")
+            else None,
+            "api_last_success_at": _kst(datetime.fromisoformat(str(view["api_last_success_at"])))
+            if view.get("api_last_success_at")
+            else None,
+            "auto_recovery_minutes": view.get("auto_recovery_minutes"),
+            "last_recovery": view.get("last_recovery"),
             "peak_equity": _money(dec(view["peak_equity"])) if view.get("peak_equity") else None,
             "mdd_pct": _num(dec(view["mdd_pct"]), 2) if view.get("mdd_pct") else None,
         }
+
+    def _buy_halt_view(self, kill_view: Mapping[str, Any]) -> dict[str, Any]:
+        """이번 사이클 매수 정지 배너 — Kill Switch·수동 정지를 시그널 보드 상단에 명시한다."""
+        if kill_view.get("active"):
+            reason = str(kill_view.get("reason") or "unknown")
+            return {
+                "halted": True,
+                "kind": "kill-switch",
+                "reason": reason,
+                "label": f"이번 사이클 매수 정지 중 (Kill Switch: {reason})",
+                "since": kill_view.get("at"),
+                "detail": kill_view.get("detail") or {},
+            }
+        if self.halt.halted:
+            reason = self.halt.reason()
+            return {
+                "halted": True,
+                "kind": "halt",
+                "reason": reason,
+                "label": f"이번 사이클 매수 정지 중 (수동 정지: {reason})",
+                "since": None,
+                "detail": {},
+            }
+        return {"halted": False, "kind": None, "reason": None, "label": "", "since": None, "detail": {}}
 
     def _account_rules_view(self, repo: Repo, today: date, equity: Decimal) -> dict[str, Any]:
         guard = AccountRegulationGuard(repo, self.guards.account, self.calendar)
@@ -1263,6 +1298,7 @@ class WebApp:
             plan = strategy.capital.sizing(equity)
             session = self.kr_session_guard.evaluate(now) if self.kr_session_guard else None
             universe = self._kr_universe_view(snapshot, now, positions)
+            kr_kill = self._kill_switch_view(repo)
             examples = {
                 label: strategy.capital.sizing(dec(value)).as_dict()
                 for label, value in (("1000000", "1000000"), ("3000000", "3000000"), ("10000000", "10000000"))
@@ -1298,7 +1334,8 @@ class WebApp:
                     "entry_window": strategy.session.describe(),
                     "order_unit": "정수 1주 (floor(금액/현재가)) — 1주도 못 사면 차순위 시그널",
                 },
-                "kill_switch": "",
+                "kill_switch": kr_kill,
+                "buy_halt": self._buy_halt_view(kr_kill),
                 "safety": {
                     "halted": False,
                     "live_allowed": self.live_block_reason() is None,
@@ -2033,7 +2070,7 @@ class _Handler(BaseHTTPRequestHandler):
                 LOG.exception("성과판 조회 실패")
                 self._json(500, {"ok": False, "error": "performance-failed", "detail": str(exc)})
             return
-        if path == "/api/status":
+        if path in ("/api/status", "/api/board"):
             if not self._token_ok():
                 self._json(401, {"ok": False, "error": "unauthorized", "detail": "X-Alpha-Token 헤더가 필요합니다"})
                 return

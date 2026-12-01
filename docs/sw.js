@@ -5,7 +5,7 @@
 */
 /* v27: 로컬 서버의 "/" 가 콕핏(PAGE) 대신 이 성과판을 내보내도록 바뀌었다.
    예전 캐시에 남은 구버전 화면("/index.html")을 지우고 새 화면으로 다시 채운다. */
-const VERSION = "toss-board-v27";
+const VERSION = "toss-board-v28";
 const SHELL = [
   "./",
   "./index.html",

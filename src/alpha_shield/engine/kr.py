@@ -145,7 +145,7 @@ class KrEngine:
         data_error: str | None = None
         try:
             quotes = dict(self.market_data.quotes(symbols))
-            self.kill_switch.note_api_success()
+            self.kill_switch.note_api_success(now)
         except Exception as exc:  # noqa: BLE001 - 시세 실패 -> 매수 보류
             data_error = str(exc)
             self.alerter.notify("error", "국내 시세 조회 실패 — 매수 보류", error=data_error)
@@ -245,6 +245,8 @@ class KrEngine:
             LOG.warning("국내 성과 기록 실패: %s", exc)
 
     def _kill_switch_gate(self, now: datetime, today: date, equity: Decimal, blocked: list[str]) -> bool:
+        if self.kill_switch.auto_recover(now):
+            self.alerter.notify("info", "국내 계좌 Kill Switch 자동 해제 — 30분 이상 API 정상 응답")
         if self.kill_switch.active:
             blocked.append(f"kill-switch:{self.kill_switch.reason()}")
             return True

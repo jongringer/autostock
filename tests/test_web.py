@@ -499,6 +499,56 @@ def test_halt_off_also_resets_account_kill_switch(harness):
         repo.close()
 
 
+def test_status_exposes_buy_halt_banner_when_kill_switch_trips(harness):
+    """Kill Switch 발동 중이면 /api/status(및 /api/board) 최상단 배너 정보가 내려온다."""
+    status, body = harness.request("GET", "/api/status")
+    assert status == 200
+    assert body["buy_halt"] == {
+        "halted": False, "kind": None, "reason": None, "label": "",
+        "since": None, "detail": {},
+    }
+
+    repo = harness.repo()
+    try:
+        kill = AccountKillSwitch(repo, harness.guards.kill_switch)
+        kill.trip("api-errors", datetime.now(tz=ET), {"streak": 6})
+    finally:
+        repo.close()
+
+    for path in ("/api/status", "/api/board"):
+        status, body = harness.request("GET", path)
+        assert status == 200
+        halt = body["buy_halt"]
+        assert halt["halted"] is True
+        assert halt["kind"] == "kill-switch"
+        assert halt["reason"] == "api-errors"
+        assert halt["label"] == "이번 사이클 매수 정지 중 (Kill Switch: api-errors)"
+        assert body["kill_switch"]["active"] is True
+
+
+def test_kill_switch_view_reports_api_error_window(harness):
+    status, body = harness.request("GET", "/api/status")
+    assert status == 200
+    view = body["kill_switch"]
+    assert view["api_error_window_seconds"] == 300
+    assert view["auto_recovery_minutes"] == 30
+    assert view["api_error_streak"] == 0
+
+
+def test_board_html_renders_kill_switch_halt_banner(harness):
+    """시그널 보드 최상단 매수 정지 배너가 화면·스크립트에 실려 있어야 한다."""
+    status, html = _get_html(harness, "/")
+    assert status == 200
+    assert 'id="haltBanner-us"' in html
+    assert 'id="haltBanner-kr"' in html
+    assert "function renderHaltBanner" in html
+    assert "이번 사이클 매수 정지 중" in html
+
+    status, sw = _get_html(harness, "/sw.js")
+    assert status == 200
+    assert "toss-board-v28" in sw
+
+
 def test_cli_exposes_web_options():
     args = build_parser().parse_args(["--web", "--host", "0.0.0.0", "--port", "9090", "--web-refresh", "30"])
     assert args.web is True

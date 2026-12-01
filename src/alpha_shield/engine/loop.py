@@ -197,7 +197,7 @@ class Engine:
         today = et_date(now)
         try:
             account = self.broker.account()
-            self.kill_switch.note_api_success()
+            self.kill_switch.note_api_success(now)
         except Exception as exc:  # noqa: BLE001
             self.alerter.notify("error", "계좌 조회 실패 — 매수 중단", error=str(exc))
             self._note_api_failure(now, "bootstrap-account", exc)
@@ -268,7 +268,7 @@ class Engine:
         data_error: str | None = None
         try:
             quotes = dict(self.market_data.quotes(quote_symbols))
-            self.kill_switch.note_api_success()
+            self.kill_switch.note_api_success(now)
         except Exception as exc:  # noqa: BLE001 - 시세 실패 -> 매수 보류
             data_error = str(exc)
             self._note_api_failure(now, "quotes", exc)
@@ -281,7 +281,7 @@ class Engine:
         try:
             self.broker.update_prices({symbol: quote.last_price for symbol, quote in quotes.items()})
             account = self.broker.account()
-            self.kill_switch.note_api_success()
+            self.kill_switch.note_api_success(now)
         except Exception as exc:  # noqa: BLE001
             self._note_api_failure(now, "account", exc)
             self.alerter.notify("error", "계좌 조회 실패 — 이번 사이클 건너뜀", error=str(exc))
@@ -319,7 +319,7 @@ class Engine:
             try:
                 account = self.broker.account()
                 equity, cash = account.equity_usd, account.cash_usd
-                self.kill_switch.note_api_success()
+                self.kill_switch.note_api_success(now)
             except Exception as exc:  # noqa: BLE001
                 LOG.warning("매도 후 잔고 재조회 실패: %s", exc)
 
@@ -431,6 +431,16 @@ class Engine:
 
     def _kill_switch_gate(self, now: datetime, today: date, equity: Decimal, blocked: list[str]) -> bool:
         """발동 중이면 True — 신규 주문(매수·매도) 전면 정지."""
+        if self.kill_switch.auto_recover(now):
+            # api-errors 로 잠긴 경우에만, 30분 이상 오류 없이 정상 응답이 이어지면 스스로 풀린다.
+            self.alerter.notify(
+                "info",
+                "계좌 Kill Switch 자동 해제 — 30분 이상 API 정상 응답",
+                reason="api-errors",
+                detail=self.kill_switch.last_recovery(),
+                quiet_minutes=self.guards_config.kill_switch.api_error_recovery_minutes,
+            )
+            LOG.info("Kill Switch 자동 해제(api-errors) — 정상 응답 %s분 이상", self.guards_config.kill_switch.api_error_recovery_minutes)
         if self.kill_switch.active:
             blocked.append(f"kill-switch:{self.kill_switch.reason()}")
             return True
@@ -488,7 +498,7 @@ class Engine:
         quotes: dict[str, Quote] = {}
         try:
             quotes = dict(self.market_data.quotes(sorted(positions)))
-            self.kill_switch.note_api_success()
+            self.kill_switch.note_api_success(now)
         except Exception as exc:  # noqa: BLE001
             self._note_api_failure(now, "premarket-quotes", exc)
             self.alerter.notify("error", "개장 전 시세 조회 실패 — 예약 매도 판정 불가", error=str(exc))
@@ -645,7 +655,7 @@ class Engine:
                 continue
             try:
                 result = self.broker.get_order(record.broker_order_id)
-                self.kill_switch.note_api_success()
+                self.kill_switch.note_api_success(now)
             except Exception as exc:  # noqa: BLE001
                 LOG.warning("미체결 주문 조회 실패 %s: %s", record.broker_order_id, exc)
                 self._note_api_failure(now, "order-sync", exc)
@@ -1349,7 +1359,7 @@ class Engine:
             )
         try:
             result = self.broker.place_order(request)
-            self.kill_switch.note_api_success()
+            self.kill_switch.note_api_success(now)
         except LiveOrdersDisabled:
             raise
         except Exception as exc:  # noqa: BLE001 - 브로커 오류는 주문 거부로 기록

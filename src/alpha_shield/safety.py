@@ -8,7 +8,7 @@
   - 일일 손실(실현+미실현) -4.0% 도달
   - 누적 최고 자산(MDD) 대비 -12.0% 돌파
   - 5분 내 동일 종목·방향 중복 주문 시도
-  - API 3회 연속 오류
+  - 최근 5분 안에 API 6회 오류(그 사이 성공 응답이 없을 때) — 30분 이상 정상 응답이 이어지면 자동 해제
   - 장부·실잔고 불일치 감지
 """
 
@@ -127,6 +127,10 @@ KV_EQUITY_PEAK = "equity_peak"
 KV_EQUITY_PEAK_FLOW = "equity_peak_flow"
 KV_MDD = "mdd_state"
 KV_API_ERRORS = "api_error_streak"
+KV_API_ERROR_TIMES = "api_error_times"
+KV_API_LAST_ERROR_AT = "api_error_last_at"
+KV_API_LAST_SUCCESS_AT = "api_last_success_at"
+KV_KILL_SWITCH_RECOVERY = "kill_switch_recovery"
 
 
 class AccountKillSwitch:
@@ -178,6 +182,7 @@ class AccountKillSwitch:
         # 연속 오류 횟수도 같이 지운다. 남겨 두면 해제 직후 한 번만 더 실패해도
         # 기준(기본 6회)을 넘겨 곧바로 다시 Safe Halt 가 걸린다.
         self.repo.kv_set(KV_API_ERRORS, "0")
+        self.repo.kv_set_json(KV_API_ERROR_TIMES, [])
 
     # ------------------------------------------------------------------ 점검
     def check_daily_loss(self, equity, equity_open, now: datetime, *, trade_date=None) -> bool:
@@ -241,16 +246,95 @@ class AccountKillSwitch:
         except ValueError:
             return 0
 
+    def api_error_times(self, now: datetime | None = None) -> list[datetime]:
+        """최근 `api_error_window_seconds` 안의 API 오류 시각(오래된 순)."""
+        raw = self.repo.kv_get_json(KV_API_ERROR_TIMES)
+        times: list[datetime] = []
+        if isinstance(raw, list):
+            for item in raw:
+                try:
+                    times.append(datetime.fromisoformat(str(item)))
+                except ValueError:
+                    continue
+        if now is not None:
+            cutoff = now - timedelta(seconds=self.config.api_error_window_seconds)
+            times = [stamp for stamp in times if stamp >= cutoff]
+        return sorted(times)
+
     def note_api_error(self, now: datetime) -> bool:
-        streak = self.api_error_streak() + 1
-        self.repo.kv_set(KV_API_ERRORS, str(streak))
-        if streak >= self.config.api_error_threshold:
-            return self.trip("api-errors", now, {"streak": streak})
+        """API 오류 1회 기록 — 최근 창(기본 5분) 안에서 기준 횟수(6회)를 넘을 때만 발동한다.
+
+        단순 '연속 6회'는 10초 루프에서 약 1분 장애로도 발동해 밤새 매수가 잠겼다.
+        오류가 창 밖으로 밀려나거나 성공 응답이 한 번이라도 오면 연속이 끊긴 것으로 본다.
+        """
+        window = timedelta(seconds=self.config.api_error_window_seconds)
+        times = self.api_error_times(now)
+        times.append(now)
+        times = sorted(stamp for stamp in times if stamp >= now - window)
+        self.repo.kv_set_json(KV_API_ERROR_TIMES, [stamp.isoformat() for stamp in times])
+        self.repo.kv_set(KV_API_ERRORS, str(len(times)))
+        self.repo.kv_set(KV_API_LAST_ERROR_AT, now.isoformat())
+        if len(times) >= self.config.api_error_threshold:
+            return self.trip(
+                "api-errors",
+                now,
+                {
+                    "streak": len(times),
+                    "window_seconds": self.config.api_error_window_seconds,
+                    "first_at": times[0].isoformat(),
+                },
+            )
         return False
 
-    def note_api_success(self) -> None:
-        if self.api_error_streak():
+    def note_api_success(self, now: datetime | None = None) -> None:
+        """정상 응답 1회 — 연속 오류를 끊고 마지막 정상 시각을 남긴다(자동 해제 판정 근거)."""
+        if now is not None:
+            self.repo.kv_set(KV_API_LAST_SUCCESS_AT, now.isoformat())
+        if self.api_error_streak() or self.api_error_times():
             self.repo.kv_set(KV_API_ERRORS, "0")
+            self.repo.kv_set_json(KV_API_ERROR_TIMES, [])
+
+    def last_recovery(self) -> Mapping[str, object] | None:
+        value = self.repo.kv_get_json(KV_KILL_SWITCH_RECOVERY)
+        return value if isinstance(value, Mapping) else None
+
+    def auto_recover(self, now: datetime) -> bool:
+        """`api-errors` Safe Halt 자동 해제 — 30분 이상 오류 없이 정상 응답이 이어질 때만.
+
+        - 토큰 무효·계좌 오류처럼 계속 실패하면 `last_success` 가 갱신되지 않아 풀리지 않는다(fail-closed).
+        - 일손실·MDD·불일치·중복주문으로 걸린 잠금은 사람이 원인을 확인해야 하므로 대상이 아니다.
+        """
+        state = self.state()
+        if not state.get("active") or str(state.get("reason") or "") != "api-errors":
+            return False
+        last_error_raw = self.repo.kv_get(KV_API_LAST_ERROR_AT)
+        last_success_raw = self.repo.kv_get(KV_API_LAST_SUCCESS_AT)
+        if not last_error_raw or not last_success_raw:
+            return False
+        try:
+            last_error = datetime.fromisoformat(last_error_raw)
+            last_success = datetime.fromisoformat(last_success_raw)
+        except ValueError:
+            return False
+        if last_success <= last_error:
+            return False  # 오류 이후 정상 응답이 아직 없다
+        quiet = now - last_error
+        if quiet < timedelta(minutes=self.config.api_error_recovery_minutes):
+            return False  # 무오류 시간 미충족
+        if now - last_success > timedelta(seconds=max(self.config.api_error_window_seconds, 60)):
+            return False  # 정상 응답이 끊겼다 — 장애가 계속되는 중일 수 있다
+        self.repo.kv_set_json(
+            KV_KILL_SWITCH_RECOVERY,
+            {
+                "at": now.isoformat(),
+                "reason": "api-errors",
+                "last_error_at": last_error.isoformat(),
+                "last_success_at": last_success.isoformat(),
+                "quiet_minutes": int(quiet.total_seconds() // 60),
+            },
+        )
+        self.reset(now)
+        return True
 
     # ------------------------------------------------------------------ 중복·불일치
     def note_order_attempt(self, symbol: str, side: str, now: datetime) -> GuardDecision:
@@ -280,12 +364,19 @@ class AccountKillSwitch:
 
     def describe(self) -> dict[str, object]:
         state = self.state()
+        times = self.api_error_times()
         return {
             "active": bool(state.get("active")),
             "reason": state.get("reason") or "",
             "at": state.get("at"),
             "detail": state.get("detail") or {},
             "api_error_streak": self.api_error_streak(),
+            "api_error_window_seconds": self.config.api_error_window_seconds,
+            "api_error_first_at": None if not times else times[0].isoformat(),
+            "api_last_error_at": self.repo.kv_get(KV_API_LAST_ERROR_AT),
+            "api_last_success_at": self.repo.kv_get(KV_API_LAST_SUCCESS_AT),
+            "auto_recovery_minutes": self.config.api_error_recovery_minutes,
+            "last_recovery": self.repo.kv_get_json(KV_KILL_SWITCH_RECOVERY),
             "peak_equity": self.peak_equity(),
             "mdd_pct": self.mdd_pct(),
         }

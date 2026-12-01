@@ -479,6 +479,8 @@ class KillSwitchConfig:
     api_error_threshold: int
     halt_on_mismatch: bool
     halt_sells: bool = True
+    api_error_window_seconds: int = 300
+    api_error_recovery_minutes: int = 30
 
 
 @dataclass(frozen=True)
@@ -846,9 +848,15 @@ def load_guards(path: Path | None = None) -> GuardsConfig:
         api_error_threshold=int(kill_raw.get("api_error_threshold", 3)),
         halt_on_mismatch=_bool(kill_raw, "halt_on_mismatch", True),
         halt_sells=_bool(kill_raw, "halt_sells", True),
+        api_error_window_seconds=int(kill_raw.get("api_error_window_seconds", 300)),
+        api_error_recovery_minutes=int(kill_raw.get("api_error_recovery_minutes", 30)),
     )
     if kill_switch.api_error_threshold < 1:
         raise ConfigError(f"{where}: kill_switch.api_error_threshold 는 1 이상이어야 합니다")
+    if kill_switch.api_error_window_seconds < 1:
+        raise ConfigError(f"{where}: kill_switch.api_error_window_seconds 는 1 이상이어야 합니다")
+    if kill_switch.api_error_recovery_minutes < 0:
+        raise ConfigError(f"{where}: kill_switch.api_error_recovery_minutes 는 0 이상이어야 합니다")
 
     events_raw = _require(raw, "events", where)
     events = EventsGuardConfig(

@@ -2407,6 +2407,66 @@
       flex-wrap: wrap
     }
 
+    /* 매수 정지 배너 — Kill Switch 발동 시 시그널 보드 최상단에 경고 */
+    .halt-banner {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 12px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 106, 106, .55);
+      background: linear-gradient(135deg, rgba(120, 22, 30, .92), rgba(64, 12, 20, .94));
+      color: #ffe7e7;
+      font-size: 14.5px;
+      font-weight: 900;
+      line-height: 1.35;
+      letter-spacing: -.2px
+    }
+
+    .halt-banner[hidden] {
+      display: none
+    }
+
+    .halt-banner .hb-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ff5a5a;
+      box-shadow: 0 0 0 4px rgba(255, 90, 90, .22);
+      flex: 0 0 auto;
+      animation: hbPulse 1.6s ease-in-out infinite
+    }
+
+    .halt-banner .hb-sub {
+      display: block;
+      margin-top: 3px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: rgba(255, 231, 231, .82)
+    }
+
+    @keyframes hbPulse {
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .45
+      }
+    }
+
+    [data-theme="day"] .halt-banner {
+      background: linear-gradient(135deg, #ffe3e3, #ffd0d0);
+      border-color: #e2564f;
+      color: #8c1d18
+    }
+
+    [data-theme="day"] .halt-banner .hb-sub {
+      color: #a5322b
+    }
+
     .uni {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4702,6 +4762,10 @@
             <span>📡 미국장 10종목 스마트 시그널 보드</span>
             <span class="muted" style="font-size:13.5px" id="uniNote">타점 임박순 자동 정렬 · 클릭 시 상세</span>
           </div>
+          <div class="halt-banner" id="haltBanner-us" hidden>
+            <span class="hb-dot"></span>
+            <span><span id="haltLabelUs">이번 사이클 매수 정지 중</span><span class="hb-sub" id="haltSubUs"></span></span>
+          </div>
           <div class="uni" id="universe-us"></div>
         </div>
       </div>
@@ -4745,6 +4809,10 @@
           <div class="h2">
             <span>📡 코스피 대형주 10종목 스마트 시그널 보드</span>
             <span class="muted" style="font-size:13.5px" id="krUniNote">타점 임박순 자동 정렬 · 클릭 시 상세</span>
+          </div>
+          <div class="halt-banner" id="haltBanner-kr" hidden>
+            <span class="hb-dot"></span>
+            <span><span id="haltLabelKr">이번 사이클 매수 정지 중</span><span class="hb-sub" id="haltSubKr"></span></span>
           </div>
           <div class="uni" id="universe-kr"></div>
         </div>
@@ -5978,6 +6046,31 @@
       }
     }
 
+    function renderHaltBanner(market, st) {
+      const box = $("haltBanner-" + market);
+      if (!box) return;
+      const halt = (st && st.buy_halt) || {};
+      const us = market === "us";
+      const active = !!halt.halted;
+      const label = $(us ? "haltLabelUs" : "haltLabelKr");
+      const sub = $(us ? "haltSubUs" : "haltSubKr");
+      box.hidden = !active;
+      if (!active) return;
+      if (label) label.textContent = halt.label || "이번 사이클 매수 정지 중";
+      if (sub) {
+        const bits = [];
+        if (halt.kind === "kill-switch") {
+          bits.push("발동 시각 " + (halt.since || "확인 중"));
+          bits.push("보유 손절·트레일링은 계속 동작");
+          const ks = st.kill_switch || {};
+          if (ks.reason === "api-errors" && ks.api_last_error_at) bits.push("마지막 API 오류 " + ks.api_last_error_at);
+        } else if (halt.kind === "halt") {
+          bits.push("state/halt.flag — 원인 확인 후 해제하세요");
+        }
+        sub.textContent = bits.length ? " · " + bits.join(" · ") : "";
+      }
+    }
+
     function renderUs(board) {
       const st = board.status || zeroStatus("us");
       const acc = st.account || {};
@@ -6008,6 +6101,7 @@
       updateCalcUs();
       renderSlots("slots-us", st, "us");
       renderUniverse("universe-us", st, "us");
+      renderHaltBanner("us", st);
       $("uniNote").textContent = st.universe_note || "타점 임박순 자동 정렬 · 클릭 시 상세";
     }
     function updateCalcUs() {
@@ -6047,6 +6141,7 @@
       updateCalcKr();
       renderSlots("slots-kr", st, "kr");
       renderUniverse("universe-kr", st, "kr");
+      renderHaltBanner("kr", st);
       $("krUniNote").textContent = st.universe_note || "타점 임박순 자동 정렬 · 클릭 시 상세";
     }
     function updateCalcKr() {
