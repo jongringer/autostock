@@ -6448,8 +6448,9 @@
         const extCh = u.ext_change_pct == null ? null : Number(u.ext_change_pct);
         const extTag = u.ext_session === "pre" ? "PRE" : u.ext_session === "post" ? "POST" : (u.ext_session === "overnight" ? "NIGHT" : "");
         const extTxt = extCh == null ? null : `${extCh >= 0 ? "+" : ""}${extCh.toFixed(2)}%`;
+        const extPx = u.ext_price == null ? "" : (isKr ? krw(u.ext_price) : usd(u.ext_price));
         const extPill = (extTag && extTxt)
-          ? `<span class="ext-pill ${extCh >= 0 ? 'up' : 'down'}" title="${extTag === "PRE" ? "프리마켓" : extTag === "POST" ? "애프터마켓" : "야간장"} ${isKr ? "" : "$"}${u.ext_price || ""} · 정규장 종가 대비"><span class="tag">${extTag}</span>${extTxt}</span>`
+          ? `<span class="ext-pill ${extCh >= 0 ? 'up' : 'down'}" title="${extTag === "PRE" ? "프리마켓" : extTag === "POST" ? "애프터마켓" : "야간장"} ${extPx} · 정규장 종가 대비 ${extTxt}"><span class="tag">${extTag}</span>${extPx ? extPx + " " : ""}${extTxt}</span>`
           : "";
         const gapPill = u.gap_blocked
           ? `<span class="gap-pill" title="프리·애프터 갭 급락 — 개장 직후 일정 시간 신규 매수 금지">갭차단</span>`
@@ -6474,6 +6475,7 @@
         <span>ATR <b>${u.atr_pct ? u.atr_pct + "%" : "—"}</b></span>
         <span>SMA200 <b>${smaTxt}</b></span>
         <span>점수 <b>${u.score ?? "—"}</b></span>
+        ${extPill || u.gap_blocked ? `<span>${extTag || "프리·애프터"} <b>${extPx || "—"}</b></span><span>${u.gap_blocked ? "갭 가드 <b>차단</b>" : "갭 가드 <b>통과</b>"}</span>` : ""}
       </div>
     </div>`;
       }).join("");
