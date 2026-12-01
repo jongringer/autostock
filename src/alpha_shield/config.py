@@ -384,8 +384,9 @@ class EntryConfig:
     breakout_volume_multiple: dec = dec("2.5")
     breakout_min_surge_pct: dec = dec("0.8")
     breakout_near_hod_pct: dec = dec("0.35")
-    breakout_rsi_max: dec = dec("88")
+    breakout_rsi_max: dec = dec("95")
     breakout_max_daily_gain_pct: dec = dec("5.0")
+    breakout_latest_entry_et: str = "14:00"
 
     def fallback_threshold_pct(self, symbol: str) -> dec:
         return self.atr_fallback_pct.get(symbol, self.fallback_default_pct)
@@ -653,8 +654,9 @@ def _parse_entry(raw: Mapping[str, Any], where: str) -> EntryConfig:
         breakout_volume_multiple=dec(entry_raw.get("breakout_volume_multiple", "2.5")),
         breakout_min_surge_pct=dec(entry_raw.get("breakout_min_surge_pct", "0.8")),
         breakout_near_hod_pct=dec(entry_raw.get("breakout_near_hod_pct", "0.35")),
-        breakout_rsi_max=dec(entry_raw.get("breakout_rsi_max", "88")),
+        breakout_rsi_max=dec(entry_raw.get("breakout_rsi_max", "95")),
         breakout_max_daily_gain_pct=dec(entry_raw.get("breakout_max_daily_gain_pct", "5.0")),
+        breakout_latest_entry_et=str(entry_raw.get("breakout_latest_entry_et", "14:00")),
     )
     if entry.rsi_max >= entry.chase_rsi_block:
         raise ConfigError(f"{where}: rsi_max 는 chase_rsi_block 보다 작아야 합니다")

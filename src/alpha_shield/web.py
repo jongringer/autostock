@@ -56,7 +56,7 @@ from .reporting.performance import (
 )
 from .safety import AccountKillSwitch, HaltSwitch, LiveOrdersDisabled, SafetyLock
 from .state.repo import Repo
-from .strategy.entry import SymbolInputs, entry_threshold_pct, evaluate_entry
+from .strategy.entry import SymbolInputs, breakout_window_open, entry_threshold_pct, evaluate_entry
 from .strategy.exit import hold_days, stop_loss_pct
 from .strategy.slots import free_slots
 from .webui import PAGE
@@ -67,6 +67,7 @@ STATUS_REASONS = {
     "ok": "진입 조건 충족",
     "breakout": "거래량 돌파 충족",
     "breakout-overextended": "당일 과열(+5% 초과) 돌파 차단",
+    "breakout-window-closed": "돌파 진입 시한(14:00 ET) 경과",
     "volume-dump-block": "대량음봉 급락 차단",
     "no-dip": "눌림 부족",
     "rsi-too-high": "RSI(2) 높음",
@@ -1126,7 +1127,9 @@ class WebApp:
                 surge_pct=surge_pct,
                 daily_change_pct=daily_change_pct,
             )
-            evaluation = evaluate_entry(inputs, entry_cfg, self.strategy.universe)
+            evaluation = evaluate_entry(
+                inputs, entry_cfg, self.strategy.universe, breakout_time_ok=breakout_window_open(now, entry_cfg)
+            )
             threshold, _fallback = entry_threshold_pct(inputs, entry_cfg)
             gap = None
             if sma200 is not None and sma200 > ZERO:

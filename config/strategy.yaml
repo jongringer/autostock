@@ -71,7 +71,8 @@ entry:
   breakout_volume_multiple: 2.5  # 평소 대비 거래량 2.5배 이상 폭증 시 돌파 후보
   breakout_min_surge_pct: 0.8    # 최근 5분(또는 전일 대비) 최소 +0.8% 이상 양봉 상승
   breakout_near_hod_pct: 0.35    # 장중 고점(HOD) 대비 0.35% 이내 밀착 돌파 (위꼬리 차단)
-  breakout_rsi_max: 88           # 극단적 단기 과열(RSI2 > 88) 추격 차단
+  breakout_rsi_max: 95           # 극단적 단기 과열(RSI2 > 95)만 추격 차단 — 강한 상승일 오탐 제거(88→95)
+  breakout_latest_entry_et: "14:00" # 돌파 진입 시한 (ET) — 장 후반 돌파 추격은 다음 날 갭으로 되돌리는 경우가 많아 14:00까지만
   breakout_max_daily_gain_pct: 5.0 # 전일 종가 대비 당일 +5.0% 초과 급등 과열주는 돌파 추격 차단
 
 add:

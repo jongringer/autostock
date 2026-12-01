@@ -98,6 +98,24 @@ def entry_threshold_pct(inputs: SymbolInputs, entry: EntryConfig, extra_pct: Dec
     return pct4(inputs.atr_pct * entry.atr_drawdown_multiple + extra_pct), False
 
 
+def breakout_window_open(now: datetime | None, entry: EntryConfig) -> bool:
+    """상승 거래량 돌파 트랙의 진입 시한(ET) 이내인가.
+
+    장 후반 돌파 추격은 다음 날 갭으로 되돌리는 경우가 많아, 세션 마감(15:45 ET)보다
+    이른 `breakout_latest_entry_et`(기본 14:00 ET)까지만 돌파 진입을 허용한다.
+    시각을 모르면 막지 않는다(다른 게이트가 그대로 동작).
+    """
+    limit_text = (entry.breakout_latest_entry_et or "").strip()
+    if now is None or not limit_text:
+        return True
+    try:
+        hour, minute = (int(part) for part in limit_text.split(":"))
+    except ValueError:
+        return True
+    local = to_et(now)
+    return (local.hour * 60 + local.minute) < (hour * 60 + minute)
+
+
 def crash_threshold_pct(inputs: SymbolInputs, entry: EntryConfig) -> Decimal | None:
     """비정상 급락 가드 임계(%). ATR 결측이면 판정하지 않는다."""
     if inputs.atr_pct is None or inputs.atr_pct <= ZERO:
@@ -132,6 +150,7 @@ def evaluate_entry(
     universe: Universe,
     *,
     extra_drawdown_pct: Decimal = ZERO,
+    breakout_time_ok: bool = True,
 ) -> EntryEvaluation:
     """신규 진입(Hark 1 눌림목 + 거래량 보강 / 거래량 상승 돌파) 판정.
 
@@ -174,6 +193,22 @@ def evaluate_entry(
         and inputs.rsi2 is not None
         and inputs.rsi2 <= entry.breakout_rsi_max
     ):
+        if not breakout_time_ok:
+            return EntryEvaluation(
+                symbol=inputs.symbol,
+                allowed=False,
+                reason="breakout-window-closed",
+                reasons=("breakout-window-closed",),
+                drawdown_pct=drawdown,
+                threshold_pct=threshold,
+                score=ZERO,
+                used_fallback=used_fallback,
+                crash_pct=crash_limit,
+                entry_mode="breakout",
+                rvol=inputs.rvol,
+                surge_pct=inputs.surge_pct,
+                daily_change_pct=inputs.daily_change_pct,
+            )
         if (
             inputs.daily_change_pct is not None
             and inputs.daily_change_pct > entry.breakout_max_daily_gain_pct
@@ -310,5 +345,15 @@ def evaluate_entries(
     universe: Universe,
     *,
     extra_drawdown_pct: Decimal = ZERO,
+    breakout_time_ok: bool = True,
 ) -> list[EntryEvaluation]:
-    return [evaluate_entry(item, entry, universe, extra_drawdown_pct=extra_drawdown_pct) for item in inputs]
+    return [
+        evaluate_entry(
+            item,
+            entry,
+            universe,
+            extra_drawdown_pct=extra_drawdown_pct,
+            breakout_time_ok=breakout_time_ok,
+        )
+        for item in inputs
+    ]

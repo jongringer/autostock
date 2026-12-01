@@ -73,7 +73,7 @@ entry:
   breakout_volume_multiple: 2.5
   breakout_min_surge_pct: 0.8
   breakout_near_hod_pct: 0.35
-  breakout_rsi_max: 88
+  breakout_rsi_max: 95
   breakout_max_daily_gain_pct: 5.0
 
 add:

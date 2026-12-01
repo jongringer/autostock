@@ -48,7 +48,13 @@ from ..numeric import ZERO, dec, qty6
 from ..safety import AccountKillSwitch, DailyRiskGuard, HaltSwitch, LiveOrdersDisabled, OrderRateGuard
 from ..state.repo import Repo
 from ..strategy.cooldown import REASON_STOP_LOSS_EOD, CooldownBook
-from ..strategy.entry import EntryEvaluation, SymbolInputs, evaluate_add, evaluate_entry
+from ..strategy.entry import (
+    EntryEvaluation,
+    SymbolInputs,
+    breakout_window_open,
+    evaluate_add,
+    evaluate_entry,
+)
 from ..strategy.exit import (
     evaluate_exit,
     hold_days,
@@ -358,6 +364,7 @@ class Engine:
                     self.strategy.entry,
                     self.strategy.universe,
                     extra_drawdown_pct=extra_drawdown,
+                    breakout_time_ok=breakout_window_open(now, self.strategy.entry),
                 )
                 evaluations[symbol] = evaluation
                 if evaluation.abnormal_crash:

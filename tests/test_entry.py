@@ -1,6 +1,7 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from helpers import ROOT, d, et
 
@@ -9,6 +10,7 @@ from alpha_shield.indicators import live_closes, volume_metrics
 from alpha_shield.models import Bar, Position
 from alpha_shield.strategy.entry import (
     SymbolInputs,
+    breakout_window_open,
     drawdown_from_high,
     entry_threshold_pct,
     evaluate_add,
@@ -268,8 +270,22 @@ class EntryTests(unittest.TestCase):
         )
         self.assertFalse(wick.allowed)
 
-        # 극단 과열(RSI 92 > 88)은 돌파 거절
+        # 극단 과열(RSI 96 > 95)은 돌파 거절 — 88 → 95 완화
         overbought = evaluate_entry(
+            self.inputs(
+                last_price=d("101.80"),
+                hod=d("102.00"),
+                rsi2=d("96.00"),
+                rvol=d("3.20"),
+                surge_pct=d("1.25"),
+            ),
+            self.entry,
+            self.universe,
+        )
+        self.assertFalse(overbought.allowed)
+
+        # RSI 92 는 이제 돌파 허용 (강한 상승일 AVGO 형 차단 해소)
+        relaxed = evaluate_entry(
             self.inputs(
                 last_price=d("101.80"),
                 hod=d("102.00"),
@@ -280,7 +296,38 @@ class EntryTests(unittest.TestCase):
             self.entry,
             self.universe,
         )
-        self.assertFalse(overbought.allowed)
+        self.assertTrue(relaxed.allowed)
+        self.assertEqual(relaxed.entry_mode, "breakout")
+
+    def test_breakout_time_window_closes_at_1400_et(self):
+        # 시한 이전 — 발주
+        before = evaluate_entry(
+            self.inputs(last_price=d("101.80"), hod=d("102.00"), rsi2=d("92.00"), rvol=d("3.20"), surge_pct=d("1.25")),
+            self.entry,
+            self.universe,
+            breakout_time_ok=breakout_window_open(et(2026, 12, 1, 13, 59), self.entry),
+        )
+        self.assertTrue(before.allowed)
+        # 14:00 ET 이후 — 돌파 신호 자체는 서지만 진입은 보류
+        after = evaluate_entry(
+            self.inputs(last_price=d("101.80"), hod=d("102.00"), rsi2=d("92.00"), rvol=d("3.20"), surge_pct=d("1.25")),
+            self.entry,
+            self.universe,
+            breakout_time_ok=breakout_window_open(et(2026, 12, 1, 14, 0), self.entry),
+        )
+        self.assertFalse(after.allowed)
+        self.assertEqual(after.reason, "breakout-window-closed")
+        self.assertEqual(after.entry_mode, "breakout")
+
+    def test_breakout_window_open_helper(self):
+        self.assertTrue(breakout_window_open(None, self.entry))
+        self.assertTrue(breakout_window_open(et(2026, 12, 1, 9, 45), self.entry))
+        self.assertTrue(breakout_window_open(et(2026, 12, 1, 13, 59, 59), self.entry))
+        self.assertFalse(breakout_window_open(et(2026, 12, 1, 14, 0), self.entry))
+        self.assertFalse(breakout_window_open(et(2026, 12, 1, 15, 30), self.entry))
+        # 다른 시간대 입력도 ET 로 변환해 같은 결론
+        kst_afternoon = et(2026, 12, 1, 14, 30).astimezone(ZoneInfo("Asia/Seoul"))
+        self.assertFalse(breakout_window_open(kst_afternoon, self.entry))
 
     def test_volume_metrics_intraday_surge_and_zero_fallback(self):
         t0 = et(2026, 12, 1, 9, 40)
