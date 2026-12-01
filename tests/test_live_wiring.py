@@ -227,6 +227,12 @@ class LiveWiringTests(unittest.TestCase):
         self.assertEqual(window.regular_end.hour, 16)
 
     def test_live_sell_after_take_profit(self):
+        from dataclasses import replace as _replace
+
+        self.engine.strategy = _replace(
+            self.engine.strategy,
+            exit=_replace(self.engine.strategy.exit, early_trailing_on_profit=False),
+        )
         self.engine.run_cycle()
         self.clock.advance(300)
         self.price = d("103.68")

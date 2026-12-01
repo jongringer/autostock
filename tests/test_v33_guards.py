@@ -214,6 +214,10 @@ class TC806StopLossEODCooldown(unittest.TestCase):
         self.assertIsNotNone(self.h.repo.position("NVDA"))
 
     def test_take_profit_keeps_15_minute_cooldown(self):
+        self.h.engine.strategy = replace(
+            self.h.engine.strategy,
+            exit=replace(self.h.engine.strategy.exit, early_trailing_on_profit=False),
+        )
         self.h.cycle()
         self.h.clock.advance(300)
         self.h.quote("NVDA", 103.68)  # +8%
@@ -442,6 +446,10 @@ class TC812PremarketQueue(unittest.TestCase):
         self.h.close()
 
     def test_premarket_signal_is_queued_not_sent(self):
+        self.h.engine.strategy = replace(
+            self.h.engine.strategy,
+            exit=replace(self.h.engine.strategy.exit, early_trailing_on_profit=False),
+        )
         self.h.seed_position("NVDA", "1", "100", price="108.5")
         self.h.quote("NVDA", 108.5)
 
@@ -456,6 +464,10 @@ class TC812PremarketQueue(unittest.TestCase):
         self.assertEqual(self.h.orders(), [])
 
     def test_queue_is_flushed_right_after_open(self):
+        self.h.engine.strategy = replace(
+            self.h.engine.strategy,
+            exit=replace(self.h.engine.strategy.exit, early_trailing_on_profit=False),
+        )
         self.h.seed_position("NVDA", "1", "100", price="108.5")
         self.h.quote("NVDA", 108.5)
         self.h.cycle()
@@ -471,6 +483,10 @@ class TC812PremarketQueue(unittest.TestCase):
     def test_flag_true_sells_in_premarket(self):
         h = Harness(cash="280", now=et(2026, 12, 1, 8, 0), premarket=True)
         try:
+            h.engine.strategy = replace(
+                h.engine.strategy,
+                exit=replace(h.engine.strategy.exit, early_trailing_on_profit=False),
+            )
             h.seed_position("NVDA", "1", "100", price="108.5")
             h.quote("NVDA", 108.5)
             report = h.cycle()
@@ -733,6 +749,10 @@ class GfvReentryTests(unittest.TestCase):
         self.h.close()
 
     def test_same_day_rebuy_blocked_after_sell(self):
+        self.h.engine.strategy = replace(
+            self.h.engine.strategy,
+            exit=replace(self.h.engine.strategy.exit, early_trailing_on_profit=False),
+        )
         self.h.cycle()  # 10:30 진입
         self.h.clock.advance(300)  # 10:35
         self.h.quote("NVDA", 103.68)  # +8% 익절

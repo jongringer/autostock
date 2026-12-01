@@ -140,6 +140,21 @@ class CrashExitEvaluationTests(unittest.TestCase):
         )
         self.assertFalse(crash.panic_dump)
 
+    def test_panic_dump_ignored_when_position_in_profit(self):
+        """수익권(pnl > 0)에서는 panic-dump-exit 손절이 발동하지 않고 익절·트레일링에 맡긴다."""
+        crash = CrashExit(panic_dump=True)
+        in_profit = evaluate_exit(
+            self.position(avg="100"), d("103.0"), self.cfg, trading_days_held=0, calendar_days_held=0, crash=crash
+        )
+        self.assertFalse(in_profit.should_exit)
+        self.assertEqual(in_profit.reason, "hold")
+        # 본전 이하(pnl <= 0)에서는 즉시 panic-dump-exit 발동
+        at_loss = evaluate_exit(
+            self.position(avg="100"), d("99.5"), self.cfg, trading_days_held=0, calendar_days_held=0, crash=crash
+        )
+        self.assertTrue(at_loss.should_exit)
+        self.assertEqual(at_loss.reason, "panic-dump-exit")
+
     def test_vwap_breakdown_detected_from_bars(self):
         """고점 -3.5% + 손실 -2% + VWAP 아래 3봉 → vwap-breakdown."""
         prices = ["100"] * 20 + ["96.6", "96.5", "96.4"]

@@ -119,6 +119,12 @@ class EnginePaperTests(unittest.TestCase):
         self.assertEqual(self.h.repo.position("NVDA").symbol, "NVDA")
 
     def test_take_profit_sells_and_sets_cooldown(self):
+        from dataclasses import replace as _replace
+
+        self.h.engine.strategy = _replace(
+            self.h.engine.strategy,
+            exit=_replace(self.h.engine.strategy.exit, early_trailing_on_profit=False),
+        )
         self.h.cycle()
         self.h.clock.advance(300)
         self.h.md.set_quote("NVDA", 103.68, at=self.h.clock.now() - timedelta(seconds=10))  # +8%
@@ -458,6 +464,101 @@ class EngineFastLoopTests(unittest.TestCase):
             )
             h.engine.run_forever(interval_seconds=300, max_cycles=2, fast_interval_seconds=15)
             self.assertEqual(sleeps, [300])
+        finally:
+            h.close()
+
+    def test_premarket_queue_or_near_open_switches_to_fast_interval(self):
+        from alpha_shield.engine.loop import KV_PREMARKET_QUEUE, resolve_loop_interval
+
+        # 개장 3분 전(09:27 ET) + 보유 포지션 있음 → 15초 변속
+        h = Harness(now=et(2026, 12, 1, 9, 27))
+        try:
+            h.repo.save_position(
+                Position(
+                    symbol="NVDA",
+                    qty=d("1"),
+                    avg_price=d("100"),
+                    entry_at=h.clock.now() - timedelta(days=1),
+                    first_entry_date=date(2026, 11, 30),
+                    tp_target_pct=d("8"),
+                )
+            )
+            self.assertEqual(resolve_loop_interval(h.engine, 300, 15, skipped="before-open"), 15)
+        finally:
+            h.close()
+
+        # 개장 30분 전(09:00 ET)이라도 예약 매도 큐가 있으면 15초 변속
+        h2 = Harness(now=et(2026, 12, 1, 9, 0))
+        try:
+            h2.repo.kv_set_json(KV_PREMARKET_QUEUE, [{"symbol": "NVDA", "reason": "stop_loss"}])
+            self.assertEqual(resolve_loop_interval(h2.engine, 300, 15, skipped="before-open"), 15)
+        finally:
+            h2.close()
+
+    def test_premarket_queue_respects_atr_stop_loss(self):
+        """ATR이 6%인 종목(정규장 손절 -9%)은 프리마켓 -5.5%에서 예약 매도 큐에 들어가지 않는다."""
+        from alpha_shield.models import Bar
+
+        h = Harness(now=et(2026, 12, 1, 9, 10))
+        try:
+            h.repo.save_position(
+                Position(
+                    symbol="NVDA",
+                    qty=d("1"),
+                    avg_price=d("100"),
+                    entry_at=et(2026, 11, 30, 10, 0),
+                    first_entry_date=date(2026, 11, 30),
+                    tp_target_pct=d("8"),
+                )
+            )
+            # ATR ~ 6% 일봉 구성 (고저폭 6달러 / 종가 100)
+            bars = [
+                Bar(
+                    timestamp=et(2026, 11, 1, 16, 0) + timedelta(days=i),
+                    open=d("100"),
+                    high=d("103"),
+                    low=d("97"),
+                    close=d("100"),
+                    volume=d("100000"),
+                )
+                for i in range(30)
+            ]
+            h.md.set_daily("NVDA", bars)
+            h.md.set_quote("NVDA", 94.5, at=h.clock.now() - timedelta(seconds=10))  # -5.5%
+            report = h.cycle()
+            self.assertEqual(report.notes, ())
+            self.assertEqual(h.engine._premarket_queue(), [])
+        finally:
+            h.close()
+
+    def test_add_blocked_by_abnormal_crash_and_symbol_guard(self):
+        """물타기 시 당일 비정상 급락(abnormal-crash) 및 개별 종목 가드(실적 등)가 차단된다."""
+        from alpha_shield.models import GuardDecision
+
+        h = Harness()
+        try:
+            h.cycle()  # 1차 NVDA 진입
+            self.assertEqual(h.repo.position("NVDA").add_count, 0)
+            h.clock.advance(2 * 60 * 60)
+            closes = falling_closes()
+            closes[-1] = d("94.08")
+            closes[-2] = d("95.5")
+            h.md.set_daily("NVDA", make_daily(closes, last_day=date(2026, 11, 30)))
+            h.md.set_quote("NVDA", 94.08, at=h.clock.now() - timedelta(seconds=10))
+            # (1) 개별 종목 가드(실적 D-1 등)가 차단하면 물타기 불가
+            h.engine._symbol_guards = lambda sym, today: GuardDecision(False, "earnings-block")
+            report1 = h.cycle()
+            self.assertEqual(report1.buys, ())
+            self.assertIn("NVDA:add-earnings-block", report1.blocked)
+            self.assertEqual(h.repo.position("NVDA").add_count, 0)
+
+            # (2) 당일 비정상 급락 목록에 있으면 물타기 불가
+            h.engine._symbol_guards = lambda sym, today: GuardDecision(True, "ok")
+            h.engine._note_crash_guard("NVDA", date(2026, 12, 1))
+            report2 = h.cycle()
+            self.assertEqual(report2.buys, ())
+            self.assertIn("NVDA:add-abnormal-crash", report2.blocked)
+            self.assertEqual(h.repo.position("NVDA").add_count, 0)
         finally:
             h.close()
 

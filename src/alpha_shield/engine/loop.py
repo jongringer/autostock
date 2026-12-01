@@ -60,6 +60,7 @@ from ..strategy.entry import (
     EntryEvaluation,
     SymbolInputs,
     breakout_window_open,
+    drawdown_from_high,
     evaluate_add,
     evaluate_entry,
 )
@@ -112,13 +113,40 @@ def resolve_loop_interval(
     *,
     skipped: str | None = None,
 ) -> int:
-    """보유 포지션이 있고 장이 열려 있으면 초고속 방어 주기(15초)를 반환한다."""
+    """보유 포지션이 있고 장이 열려 있거나 개장 직전 예약 매도 대기 중이면 초고속 주기(15초)를 반환한다."""
     if fast_interval_seconds <= 0 or fast_interval_seconds >= interval_seconds:
-        return interval_seconds
-    if skipped:
         return interval_seconds
     repo = getattr(engine, "repo", None)
     if repo is None or not hasattr(repo, "positions"):
+        return interval_seconds
+    if skipped == "before-open":
+        # 프리마켓 예약 매도 큐가 있거나, 보유 포지션이 있고 개장 5분 이내면 15초로 변속해
+        # 09:30~09:32 ET 예약 매도 집행 창을 놓치지 않게 한다.
+        try:
+            queue = repo.kv_get_json(KV_PREMARKET_QUEUE)
+            if isinstance(queue, list) and queue:
+                return min(interval_seconds, fast_interval_seconds)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            has_positions = bool(repo.positions())
+        except Exception:  # noqa: BLE001
+            has_positions = False
+        if has_positions:
+            session_guard = getattr(engine, "session_guard", None)
+            clock = getattr(engine, "clock", None)
+            if session_guard is not None and clock is not None:
+                try:
+                    now = clock.now()
+                    ev = session_guard.evaluate(now)
+                    if ev.window is not None:
+                        until_open = (ev.window.regular_start - now).total_seconds()
+                        if 0 <= until_open <= 300:
+                            return min(interval_seconds, fast_interval_seconds)
+                except Exception:  # noqa: BLE001
+                    pass
+        return interval_seconds
+    if skipped:
         return interval_seconds
     try:
         has_positions = bool(repo.positions())
@@ -431,7 +459,19 @@ class Engine:
                 for symbol, evaluation in evaluations.items()
                 if evaluation.allowed and symbol in valid
             ]
-            purchases = self._process_buys(candidates, valid, account, quotes, positions, now, today, blocked)
+            purchases = self._process_buys(
+                candidates,
+                valid,
+                account,
+                quotes,
+                positions,
+                now,
+                today,
+                blocked,
+                session=session,
+                intraday_cache=intraday_cache,
+                crashed_today=crashed_today,
+            )
             report = replace(report, buys=purchases)
         else:
             self.signals.housekeeping(now, rsi_map)
@@ -667,6 +707,8 @@ class Engine:
             if quote is None:
                 continue
             trading_days, calendar_days = hold_days(position, today, self.calendar)
+            daily = self._daily_bars(symbol, {})
+            atr = atr_pct(daily, self.strategy.entry.atr_period) if daily else None
             evaluation = evaluate_exit(
                 position,
                 quote.last_price,
@@ -674,6 +716,7 @@ class Engine:
                 trading_days_held=trading_days,
                 calendar_days_held=calendar_days,
                 trail_high=self._trail_high(symbol),
+                atr_pct=atr,
             )
             if not evaluation.should_exit or symbol in known:
                 continue
@@ -944,9 +987,18 @@ class Engine:
             if evaluation.arm_trailing:
                 self._set_trail_high(symbol, max(price, trail_high or ZERO))
                 blocked.append(f"{symbol}:trailing-armed")
+                time_due = (
+                    trading_days >= self.strategy.exit.time_exit_trading_days
+                    or calendar_days >= self.strategy.exit.time_exit_calendar_days
+                )
+                msg = (
+                    "시간청산 만기 — 상승 추세라 트레일링(-2.0%)으로 전환했습니다"
+                    if time_due
+                    else "수익권 도달 — 고정 익절 상한을 풀고 트레일링(-2.0%)으로 전환했습니다"
+                )
                 self.alerter.notify(
                     "info",
-                    "시간청산 만기 — 상승 추세라 트레일링(-2.0%)으로 전환했습니다",
+                    msg,
                     symbol=symbol,
                     pct=str(evaluation.pct),
                     high=str(price),
@@ -1193,6 +1245,10 @@ class Engine:
         now: datetime,
         today: date,
         blocked: list[str],
+        *,
+        session: SessionEvaluation | None = None,
+        intraday_cache: dict[str, list[Bar]] | None = None,
+        crashed_today: set[str] | None = None,
     ) -> tuple[OrderResult, ...]:
         if not candidates and not positions:
             return ()
@@ -1203,8 +1259,26 @@ class Engine:
         results: list[OrderResult] = []
 
         # 물타기: 보유 종목이 대상 (슬롯을 추가로 쓰지 않는다)
+        # 신규 진입과 동일한 6중 방어막(비정상 급락·프리마켓 갭·대량음봉 투매·실적·공시·뉴스)을 적용한다.
+        crashed_set = crashed_today if crashed_today is not None else self._crash_guard_symbols(today)
+        gap_state = self._gap_state
+        cache = intraday_cache if intraday_cache is not None else {}
         for symbol, position in list(positions.items()):
             if symbol not in self.strategy.universe.weights:
+                continue
+            if symbol in crashed_set:
+                blocked.append(f"{symbol}:add-abnormal-crash")
+                continue
+            if (
+                gap_state is not None
+                and session is not None
+                and session.window is not None
+                and in_open_block_window(
+                    now, session.window.regular_start, self.guards_config.extended.block_minutes_after_open
+                )
+                and gap_state.blocks(symbol)
+            ):
+                blocked.append(f"{symbol}:add-premarket-gap")
                 continue
             quote = quotes.get(symbol)
             if quote is None:
@@ -1223,6 +1297,31 @@ class Engine:
             )
             if not evaluation.allowed:
                 blocked.append(f"{symbol}:add-{evaluation.reason}")
+                continue
+            # 장중 비정상 급락(-3×ATR) 및 대량음봉 투매(RVOL≥4.5x 음봉) 물타기 차단
+            intraday = self._intraday_bars_cached(symbol, cache)
+            hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter)
+            if hod is not None and quote.last_price > hod:
+                hod = quote.last_price
+            if atr is not None and atr > ZERO and hod is not None:
+                dd = drawdown_from_high(quote.last_price, hod)
+                crash_limit = atr * self.strategy.entry.crash_atr_multiple
+                if dd <= -crash_limit:
+                    self._note_crash_guard(symbol, today)
+                    blocked.append(f"{symbol}:add-abnormal-crash")
+                    continue
+            rvol, surge = volume_metrics(daily, intraday, quote.last_price)
+            if (
+                rvol is not None
+                and surge is not None
+                and rvol >= self.strategy.entry.volume_dump_block_multiple
+                and surge < ZERO
+            ):
+                blocked.append(f"{symbol}:add-volume-dump-block")
+                continue
+            symbol_decision = self._symbol_guards(symbol, today)
+            if not symbol_decision.allowed:
+                blocked.append(f"{symbol}:add-{symbol_decision.reason}")
                 continue
             if self.cooldowns.is_blocked(symbol, now):
                 blocked.append(f"{symbol}:cooldown")

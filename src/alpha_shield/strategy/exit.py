@@ -103,8 +103,9 @@ def evaluate_exit(
     pct = pct4((last_price - position.avg_price) / position.avg_price * HUNDRED)
 
     crash_on = bool(crash is not None and cfg.crash_exit_enabled)
-    if crash_on and crash is not None and crash.panic_dump:
-        # 단기 투매 — 기본 손절선까지 기다리지 않는다.
+    if crash_on and crash is not None and crash.panic_dump and pct <= ZERO:
+        # 본전 이하(손실권)에서의 단기 투매 — 기본 손절선까지 기다리지 않는다.
+        # 수익권(pct > 0)일 때는 익절·트레일링 규칙에 맡긴다.
         return ExitEvaluation(position.symbol, True, "panic-dump-exit", pct, last_price)
     if crash_on and crash is not None and crash.vwap_breakdown:
         # VWAP 붕괴 — 추세가 꺾였으므로 손절선까지 기다리지 않는다.
@@ -123,20 +124,33 @@ def evaluate_exit(
             position.avg_price * (Decimal(1) - stop_pct / HUNDRED),
         )
 
-    target = position.tp_target_pct
-    if pct >= target:
-        return ExitEvaluation(
-            position.symbol, True, "take_profit", pct, position.avg_price * (Decimal(1) + target / HUNDRED)
-        )
-
     if trail_high is not None and trail_high > 0:
+        # 트레일링이 가동된 상태에서는 고정 익절 상한(+5%/+8%)과 시간청산 만기를 적용하지 않고
+        # 고점 대비 -2.0% 트레일링으로 상승 추세를 끝까지 추적한다.
         trigger = trailing_exit_price(trail_high, cfg)
         if last_price <= trigger:
             return ExitEvaluation(
                 position.symbol, True, "trailing_stop", pct, trigger, trail_high=trail_high
             )
-        # 트레일링 운영 중에는 시간청산 만기를 다시 적용하지 않는다(전환 뒤에는 트레일링이 청산 규칙).
         return ExitEvaluation(position.symbol, False, "trailing_hold", pct, trail_high=trail_high)
+
+    if cfg.early_trailing_on_profit and pct >= cfg.early_trailing_trigger_pct:
+        # +4.5% 이상 수익권에 도달하면 고정 익절로 자르지 않고 즉시 트레일링(-2.0%)을 가동해
+        # 최소 수익을 방어하면서 상승 추세를 끝까지 따라간다.
+        return ExitEvaluation(
+            position.symbol,
+            False,
+            "trailing_armed",
+            pct,
+            trail_high=trail_high,
+            arm_trailing=True,
+        )
+
+    target = position.tp_target_pct
+    if pct >= target:
+        return ExitEvaluation(
+            position.symbol, True, "take_profit", pct, position.avg_price * (Decimal(1) + target / HUNDRED)
+        )
 
     if trading_days_held >= cfg.time_exit_trading_days or calendar_days_held >= cfg.time_exit_calendar_days:
         if cfg.trailing_on_time_exit and pct >= cfg.trailing_trigger_pct:
@@ -150,17 +164,6 @@ def evaluate_exit(
                 arm_trailing=True,
             )
         return ExitEvaluation(position.symbol, True, "time_exit", pct, None, trail_high=trail_high)
-
-    if cfg.early_trailing_on_profit and pct >= cfg.early_trailing_trigger_pct:
-        # 만기 전이라도 +4.5% 이상 수익권에 진입하면 즉시 트레일링을 가동해 장중 수익 반납을 막는다.
-        return ExitEvaluation(
-            position.symbol,
-            False,
-            "trailing_armed",
-            pct,
-            trail_high=trail_high,
-            arm_trailing=True,
-        )
 
     return ExitEvaluation(position.symbol, False, "hold", pct, trail_high=trail_high)
 

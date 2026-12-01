@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -66,24 +67,47 @@ class ExitTests(unittest.TestCase):
         self.assertEqual(crashed.reason, "stop_loss")
 
     def test_take_profit_low_vix_is_eight_percent(self):
-        self.assertEqual(vix_take_profit_pct(d("15"), self.cfg), d("8.0"))
+        cfg_fixed = replace(self.cfg, early_trailing_on_profit=False)
+        self.assertEqual(vix_take_profit_pct(d("15"), cfg_fixed), d("8.0"))
         evaluation = evaluate_exit(
-            self.position(tp_target_pct=d("8")), d("108"), self.cfg, trading_days_held=1, calendar_days_held=1
+            self.position(tp_target_pct=d("8")), d("108"), cfg_fixed, trading_days_held=1, calendar_days_held=1
         )
         self.assertTrue(evaluation.should_exit)
         self.assertEqual(evaluation.reason, "take_profit")
         self.assertFalse(
-            evaluate_exit(self.position(), d("107.9"), self.cfg, trading_days_held=1, calendar_days_held=1).should_exit
+            evaluate_exit(self.position(), d("107.9"), cfg_fixed, trading_days_held=1, calendar_days_held=1).should_exit
         )
 
     def test_take_profit_high_or_unknown_vix_is_five(self):
-        self.assertEqual(vix_take_profit_pct(d("18.0"), self.cfg), d("5.0"))
-        self.assertEqual(vix_take_profit_pct(d("31"), self.cfg), d("5.0"))
-        self.assertEqual(vix_take_profit_pct(None, self.cfg), d("5.0"))
+        cfg_fixed = replace(self.cfg, early_trailing_on_profit=False)
+        self.assertEqual(vix_take_profit_pct(d("18.0"), cfg_fixed), d("5.0"))
+        self.assertEqual(vix_take_profit_pct(d("31"), cfg_fixed), d("5.0"))
+        self.assertEqual(vix_take_profit_pct(None, cfg_fixed), d("5.0"))
         evaluation = evaluate_exit(
-            self.position(tp_target_pct=d("5")), d("105"), self.cfg, trading_days_held=1, calendar_days_held=1
+            self.position(tp_target_pct=d("5")), d("105"), cfg_fixed, trading_days_held=1, calendar_days_held=1
         )
         self.assertEqual(evaluation.reason, "take_profit")
+
+    def test_early_trailing_unlocks_fixed_take_profit_cap(self):
+        """조기 트레일링(+4.5%) 가동 시 +5%/+8% 상한으로 자르지 않고 추세를 끝까지 추적한다."""
+        pos = self.position(tp_target_pct=d("5"))
+        # +5.0% 로 바로 도달해도 고정 익절 대신 트레일링으로 전환
+        armed = evaluate_exit(pos, d("105.0"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertFalse(armed.should_exit)
+        self.assertTrue(armed.arm_trailing)
+        self.assertEqual(armed.reason, "trailing_armed")
+        # 트레일링 가동 중에는 +12% 까지 올라도 고정 익절로 자르지 않고 보유
+        riding = evaluate_exit(
+            pos, d("112.0"), self.cfg, trading_days_held=1, calendar_days_held=1, trail_high=d("112.0")
+        )
+        self.assertFalse(riding.should_exit)
+        self.assertEqual(riding.reason, "trailing_hold")
+        # 고점 112 대비 -2% 이탈(109.76 이하) 시 트레일링 익절
+        exited = evaluate_exit(
+            pos, d("109.7"), self.cfg, trading_days_held=1, calendar_days_held=1, trail_high=d("112.0")
+        )
+        self.assertTrue(exited.should_exit)
+        self.assertEqual(exited.reason, "trailing_stop")
 
     def test_time_exit_trading_days(self):
         evaluation = evaluate_exit(
