@@ -30,10 +30,18 @@ from . import __version__
 from .broker.dryrun import DryRunBroker
 from .broker.paper import PaperBroker, PaperKrBroker, RepoPaperStore
 from .calendar import KrSessionGuard, SessionGuard, StaticKrCalendar, StaticUsCalendar
-from .clock import ET, et_date, now_et, to_kst
+from .clock import ET, KST, et_date, now_et, to_kst
 from .config import ConfigError, GuardsConfig, KrStrategyConfig, Settings, StrategyConfig
 from .engine.loop import DEFAULT_FAST_INTERVAL_SECONDS, resolve_loop_interval
-from .indicators import atr_pct, live_closes, robust_intraday_high, sma, volume_metrics, wilder_rsi
+from .indicators import (
+    KR_AUCTION_WINDOW,
+    atr_pct,
+    live_closes,
+    robust_intraday_high,
+    sma,
+    volume_metrics,
+    wilder_rsi,
+)
 from .guards.account import AccountRegulationGuard
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
 from .models import Bar, CycleReport, Position, Quote
@@ -1403,7 +1411,9 @@ class WebApp:
             hod = robust_intraday_high(intraday, enabled=entry_cfg.hod_outlier_filter) if intraday else None
             if hod is None or hod < price:
                 hod = price
-            rvol, surge_pct = volume_metrics(daily, intraday, price)
+            rvol, surge_pct = volume_metrics(
+                daily, intraday, price, auction_window=KR_AUCTION_WINDOW, bar_tz=KST
+            )
             inputs = SymbolInputs(
                 symbol=symbol, last_price=price, hod=hod, rsi2=rsi2, atr_pct=atr, sma200=sma200,
                 quote_time=quote.timestamp if quote else None,

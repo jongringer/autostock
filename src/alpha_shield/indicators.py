@@ -4,15 +4,28 @@
 - ATR(20): Wilder, 초기 20개 TR 평균 후 `(prev*(n-1)+TR)/n`
 - RSI(2): Wilder
 - SMA(200): 단순이동평균
+- RVOL: 최근 5분 거래량 중앙값 ÷ 직전 60분(상위 10% 절사) 평균, 동시호가·전일 봉 제외
 """
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 from typing import Sequence
+from zoneinfo import ZoneInfo
 
+from .clock import ET
 from .models import Bar
 from .numeric import ZERO, dec, pct4, safe_div
+
+# 마감 동시호가(종가 단일가) 봉 — 거래량이 직전 봉의 수백 배로 튀어 RVOL 을 오염시킨다.
+# (시작, 끝) 시각을 그 시장의 현지 시간으로 적는다. 봉 timestamp 가 봉 종료 시각이므로
+# 16:00 봉(15:59~16:00)까지 포함한다.
+US_AUCTION_WINDOW: tuple[str, str] = ("15:55", "16:00")
+KR_AUCTION_WINDOW: tuple[str, str] = ("15:20", "15:30")
+
+# 장 초반 이만큼의 1분봉이 쌓이기 전에는 RVOL 을 계산하지 않는다(일봉 폴백 금지).
+MIN_INTRADAY_BARS = 15
 
 
 def sma(values: Sequence[Decimal], period: int) -> Decimal | None:
@@ -148,53 +161,115 @@ def decimal_series(values: Sequence[object]) -> list[Decimal]:
     return [dec(value) for value in values]
 
 
+def median(values: Sequence[Decimal]) -> Decimal | None:
+    """Decimal 중앙값(짝수 개면 가운데 두 값의 평균)."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / Decimal(2)
+
+
+def _minutes_of_day(value: str) -> int:
+    hour, minute = (int(part) for part in value.split(":"))
+    return hour * 60 + minute
+
+
+def _bar_minutes(bar: Bar, tz: ZoneInfo) -> int | None:
+    stamp = bar.timestamp
+    if stamp is None:
+        return None
+    local = stamp if stamp.tzinfo is None else stamp.astimezone(tz)
+    return local.hour * 60 + local.minute
+
+
+def current_session_bars(intraday: Sequence[Bar], *, max_gap_minutes: int = 30) -> list[Bar]:
+    """마지막 봉에서 거꾸로 이어진 한 세션의 1분봉만 남긴다.
+
+    피드가 1.5세션(최대 600봉)을 주더라도 전일 오후 봉이 오늘의 고점·거래량 기준에
+    섞이지 않게 한다. 세션 경계(밤사이·주말)는 `max_gap_minutes` 공백으로 끊긴다.
+    """
+    if not intraday:
+        return []
+    ordered = sorted(intraday, key=lambda bar: bar.timestamp)
+    run = [ordered[-1]]
+    limit = timedelta(minutes=max_gap_minutes)
+    for bar in reversed(ordered[:-1]):
+        if run[-1].timestamp - bar.timestamp > limit:
+            break
+        run.append(bar)
+    run.reverse()
+    return run
+
+
+def regular_session_bars(
+    bars: Sequence[Bar],
+    *,
+    auction_window: tuple[str, str] | None = US_AUCTION_WINDOW,
+    bar_tz: ZoneInfo = ET,
+) -> list[Bar]:
+    """마감 동시호가 구간(`auction_window`, 현지 시각 기준 양끝 포함) 봉을 제외한다."""
+    if auction_window is None:
+        return list(bars)
+    start = _minutes_of_day(auction_window[0])
+    end = _minutes_of_day(auction_window[1])
+    out: list[Bar] = []
+    for bar in bars:
+        minutes = _bar_minutes(bar, bar_tz)
+        if minutes is not None and start <= minutes <= end:
+            continue
+        out.append(bar)
+    return out
+
+
 def volume_metrics(
     daily: Sequence[Bar],
     intraday: Sequence[Bar],
     last_price: Decimal,
     *,
-    period: int = 20,
     bucket_bars: int = 5,
     lookback_bars: int = 60,
+    min_intraday_bars: int = MIN_INTRADAY_BARS,
+    auction_window: tuple[str, str] | None = US_AUCTION_WINDOW,
+    bar_tz: ZoneInfo = ET,
+    max_gap_minutes: int = 30,
 ) -> tuple[Decimal | None, Decimal | None]:
     """(상대거래량 배수 RVOL, 최근 구간 등락률 %) 산출.
 
-    - 장중 1분봉 거래량이 충분하면 최근 `bucket_bars`(5분) 평균 거래량을 직전 `lookback_bars`(60분,
-      상위 10% 개장 스파이크 제외) 평균 거래량과 비교한다.
-    - 분봉 거래량이 없거나 부족하면 최근 일봉 거래량을 직전 `period`(20일) 평균 거래량과 비교한다.
+    - 최근 `bucket_bars`(5분) 거래량의 **중앙값**을 직전 `lookback_bars`(60분, 상위 10% 절사)
+      평균과 비교한다. 평균 대신 중앙값을 쓰는 이유는 1분 스파이크 한 봉(수백 배)이
+      가짜 돌파·투매 신호를 만들지 않게 하기 위해서다.
+    - 오늘 세션 봉이 `min_intraday_bars`(15개) 미만이면 RVOL 을 계산하지 않는다(`None`).
+      장 초반의 일봉 부분거래량 폴백(0.03~0.16x)은 착시라 폐기했다.
+    - 마감 동시호가 봉(`auction_window`)과 전일 세션 봉은 분자·분모 모두에서 제외한다.
     - 거래량이 0(미제공)이면 `(None, surge_pct)` 를 돌려주어 기존 가격·RSI 규칙만 동작하게 한다.
     """
-    intraday_rvol: Decimal | None = None
-    intraday_surge: Decimal | None = None
+    session = current_session_bars(intraday, max_gap_minutes=max_gap_minutes)
+    regular = regular_session_bars(session, auction_window=auction_window, bar_tz=bar_tz)
+    window = regular or session
 
-    if intraday and bucket_bars > 0:
-        recent = intraday[-bucket_bars:]
+    surge: Decimal | None = None
+    if window and bucket_bars > 0:
+        recent = window[-bucket_bars:]
         if recent[0].open > ZERO and last_price > ZERO:
-            intraday_surge = pct4((last_price - recent[0].open) / recent[0].open * Decimal(100))
-        prior = intraday[-(bucket_bars + lookback_bars) : -bucket_bars]
+            surge = pct4((last_price - recent[0].open) / recent[0].open * Decimal(100))
+    if surge is None and len(daily) >= 2 and daily[-2].close > ZERO and last_price > ZERO:
+        surge = pct4((last_price - daily[-2].close) / daily[-2].close * Decimal(100))
+
+    rvol: Decimal | None = None
+    if bucket_bars > 0 and len(regular) >= max(min_intraday_bars, bucket_bars + 1):
+        recent = regular[-bucket_bars:]
+        recent_vol = median([bar.volume for bar in recent if bar.volume > ZERO])
+        prior = regular[:-bucket_bars][-lookback_bars:]
         prior_vols = sorted(bar.volume for bar in prior if bar.volume > ZERO)
-        recent_vol = sum((bar.volume for bar in recent), ZERO) / Decimal(len(recent))
-        if len(prior_vols) >= 10 and recent_vol > ZERO:
-            trim_count = max(1, int(len(prior_vols) * 0.9))
-            trimmed = prior_vols[:trim_count]
+        if recent_vol is not None and recent_vol > ZERO and len(prior_vols) >= 10:
+            trimmed = prior_vols[: max(1, int(len(prior_vols) * 0.9))]
             base_vol = sum(trimmed, ZERO) / Decimal(len(trimmed))
             if base_vol > ZERO:
-                intraday_rvol = pct4(recent_vol / base_vol)
+                rvol = pct4(recent_vol / base_vol)
 
-    daily_rvol: Decimal | None = None
-    daily_surge: Decimal | None = None
-    if len(daily) >= 2 and daily[-2].close > ZERO and last_price > ZERO:
-        daily_surge = pct4((last_price - daily[-2].close) / daily[-2].close * Decimal(100))
-    if intraday_rvol is None and len(daily) >= 6:
-        prior_daily = [bar.volume for bar in daily[-(period + 1) : -1] if bar.volume > ZERO]
-        latest_vol = daily[-1].volume
-        if len(prior_daily) >= 5 and latest_vol > ZERO:
-            avg_daily = sum(prior_daily, ZERO) / Decimal(len(prior_daily))
-            if avg_daily > ZERO:
-                daily_rvol = pct4(latest_vol / avg_daily)
-
-    rvol = intraday_rvol if intraday_rvol is not None else daily_rvol
-    surge = intraday_surge if intraday_surge is not None else daily_surge
     return rvol, surge
 
 

@@ -145,6 +145,31 @@ class TossClientTests(unittest.TestCase):
         self.assertEqual(bars[-1].close, __import__("decimal").Decimal("10"))
         self.assertEqual(len(self.http.all("/api/v1/candles")), 2)
 
+    def test_intraday_bars_slice_to_requested_minutes(self):
+        """페이지 한도까지 받아와도 요청한 최근 `minutes` 봉만 돌려준다 (2026-12-01 진단 ⑪)."""
+        candles = []
+        base = datetime(2026, 12, 1, 0, 0)
+        for idx in range(200):
+            stamp = base + timedelta(minutes=idx)
+            candles.append(
+                {
+                    "timestamp": stamp.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+                    "openPrice": "10",
+                    "highPrice": "11",
+                    "lowPrice": "9",
+                    "closePrice": "10",
+                    "volume": str(idx + 1),
+                    "currency": "USD",
+                }
+            )
+        self.http.on("/api/v1/candles", json_response({"result": {"candles": candles, "nextBefore": None}}))
+
+        bars = TossMarketData(self.client).intraday_bars("NVDA", minutes=120)
+
+        self.assertEqual(len(bars), 120)
+        self.assertEqual(bars[-1].volume, __import__("decimal").Decimal("200"))
+        self.assertEqual(bars[0].volume, __import__("decimal").Decimal("81"))
+
     def test_401_token_revoked_triggers_one_reissue(self):
         state = {"price_calls": 0}
 

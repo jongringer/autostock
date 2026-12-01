@@ -26,7 +26,15 @@ from ..calendar import KrSessionEvaluation, KrSessionGuard, MarketCalendar, Stat
 from ..clock import Clock, KST, kst_date, now_kst, to_kst
 from ..config import GuardsConfig, KrStrategyConfig
 from ..guards.data import DataGuard
-from ..indicators import atr_pct, live_closes, robust_intraday_high, sma, volume_metrics, wilder_rsi
+from ..indicators import (
+    KR_AUCTION_WINDOW,
+    atr_pct,
+    live_closes,
+    robust_intraday_high,
+    sma,
+    volume_metrics,
+    wilder_rsi,
+)
 from ..models import (
     ORDER_STATUS_PENDING,
     AccountState,
@@ -630,7 +638,9 @@ class KrEngine:
         hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter) if intraday else None
         if hod is None or hod < quote.last_price:
             hod = quote.last_price
-        rvol, surge_pct = volume_metrics(bars, intraday, quote.last_price)
+        rvol, surge_pct = volume_metrics(
+            bars, intraday, quote.last_price, auction_window=KR_AUCTION_WINDOW, bar_tz=KST
+        )
         return SymbolInputs(
             symbol=symbol,
             last_price=quote.last_price,

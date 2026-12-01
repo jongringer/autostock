@@ -349,7 +349,9 @@ class TossMarketData:
         cached = self.cache.get(key)
         if cached is not None:
             return cached
-        bars = self._candles(symbol, "1m", max(minutes, 200))
+        # 페이지 한도(200봉×3)까지 받아올 수 있으므로 요청한 최근 `minutes` 봉만 정확히 잘라 넘긴다.
+        # (잘라내지 않으면 HOD·낙폭·RVOL 기준 창이 전일 세션까지 넓어진다)
+        bars = self._candles(symbol, "1m", max(minutes, 200))[-max(minutes, 1) :]
         self.cache.set(key, bars, ttl_seconds=30)
         return bars
 
