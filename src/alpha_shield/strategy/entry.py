@@ -211,10 +211,14 @@ def evaluate_entry(
         )
 
     # (B) 과매도 눌림목 트랙 + 거래량 지지 가점 / 대량음봉 투매 차단
-    if inputs.rsi2 is not None and inputs.rsi2 >= entry.chase_rsi_block:
-        failures.append("chase-block")
+    # 사유 표시 우선순위: 눌림 부족 → 추격 차단(RSI≥70) → RSI 과열.
+    #  - 낙폭이 모자란 종목은 RSI 가 아무리 높아도 실제 원인은 '눌림 부족'이다(추격 차단으로 오해 금지).
+    #  - 눌림은 충분한데 RSI 가 70 이상이면 V자 반등을 쫓는 상황이라 '추격 차단'으로 부른다.
+    #  - 그 아래(20 < RSI < 70)는 단순 RSI 과열이다.
     if inputs.hod is not None and abs(drawdown) < threshold:
         failures.append("no-dip")
+    if inputs.rsi2 is not None and inputs.rsi2 >= entry.chase_rsi_block:
+        failures.append("chase-block")
     if inputs.rsi2 is not None and inputs.rsi2 > entry.rsi_max:
         failures.append("rsi-too-high")
     if (

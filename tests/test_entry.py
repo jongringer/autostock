@@ -51,7 +51,7 @@ class EntryTests(unittest.TestCase):
         self.assertEqual(evaluation.reason, "no-dip")
 
     def test_rsi_too_high_blocks(self):
-        evaluation = evaluate_entry(self.inputs(rsi2=d("20.00")), self.entry, self.universe)
+        evaluation = evaluate_entry(self.inputs(rsi2=d("20.01")), self.entry, self.universe)
         self.assertFalse(evaluation.allowed)
         self.assertIn("rsi-too-high", evaluation.reasons)
 
@@ -59,6 +59,29 @@ class EntryTests(unittest.TestCase):
         evaluation = evaluate_entry(self.inputs(rsi2=d("70.00"), last_price=d("96")), self.entry, self.universe)
         self.assertFalse(evaluation.allowed)
         self.assertIn("chase-block", evaluation.reasons)
+
+    def test_reason_priority_no_dip_before_chase_block(self):
+        """낙폭이 모자란 종목은 RSI 95여도 '눌림 부족'이 1순위 사유로 보인다."""
+        evaluation = evaluate_entry(
+            self.inputs(rsi2=d("95.00"), last_price=d("100.00"), hod=d("100.50")),
+            self.entry,
+            self.universe,
+        )
+        self.assertFalse(evaluation.allowed)
+        self.assertEqual(evaluation.reason, "no-dip")
+        self.assertIn("chase-block", evaluation.reasons)
+
+    def test_reason_priority_chase_block_when_dip_is_enough(self):
+        """눌림은 충분한데 RSI 가 70 이상이면 V자 반등 추격이라 '추격 차단'이 1순위다."""
+        evaluation = evaluate_entry(
+            self.inputs(rsi2=d("95.00"), last_price=d("96.00")), self.entry, self.universe
+        )
+        self.assertEqual(evaluation.reason, "chase-block")
+
+    def test_rsi_max_is_20(self):
+        self.assertEqual(self.entry.rsi_max, d("20"))
+        ok = evaluate_entry(self.inputs(rsi2=d("18.00"), last_price=d("96.00")), self.entry, self.universe)
+        self.assertTrue(ok.allowed, ok.reasons)
 
     def test_sma_floor_blocks(self):
         evaluation = evaluate_entry(self.inputs(sma200=d("130.00")), self.entry, self.universe)

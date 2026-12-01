@@ -79,7 +79,7 @@ def test_session_window_matches_korea_rules():
 def test_entry_add_exit_parameters_match_us_engine():
     strategy = load_strategy_kr()
     assert strategy.entry.atr_drawdown_multiple == krw("0.52")
-    assert strategy.entry.rsi_max == krw("15")
+    assert strategy.entry.rsi_max == krw("20")
     assert strategy.entry.sma_floor_ratio == krw("0.95")
     assert strategy.add.trigger_pct == krw("1.5")
     assert strategy.add.atr_multiple == krw("0.8")

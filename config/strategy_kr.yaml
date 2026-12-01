@@ -51,7 +51,7 @@ entry:
   atr_period: 20
   atr_drawdown_multiple: 0.52    # 장중 고점 대비 -0.52 × ATR(20)% 이상 눌림
   rsi_period: 2
-  rsi_max: 15                    # RSI(2) ≤ 15
+  rsi_max: 20                    # RSI(2) ≤ 20 — 2026-12-02 완화(15→20)
   chase_rsi_block: 70            # RSI(2) ≥ 70 이면 추격 매수 차단
   sma_period: 200
   sma_floor_ratio: 0.95          # 주가 ≥ SMA200 × 0.95

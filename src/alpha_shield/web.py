@@ -70,7 +70,7 @@ STATUS_REASONS = {
     "volume-dump-block": "대량음봉 급락 차단",
     "no-dip": "눌림 부족",
     "rsi-too-high": "RSI(2) 높음",
-    "chase-block": "추격 차단(RSI≥70)",
+    "chase-block": "추격 차단(눌림 있는데 RSI≥70)",
     "below-sma-floor": "SMA200×0.95 미달",
     "abnormal-crash": "비정상 급락(당일 매수 제외)",
     "rsi-unavailable": "RSI 결측",
