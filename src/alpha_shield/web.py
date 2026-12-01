@@ -120,6 +120,16 @@ def _num(value: Decimal | None, digits: int = 2) -> str | None:
     return str(value.quantize(quantum))
 
 
+def _iso_kst(value: object | None, fmt: str = "%m-%d %H:%M:%S") -> str | None:
+    """kv 에 저장된 ISO 문자열을 KST 표기로 — 값이 깨져 있어도 500 대신 None."""
+    if value is None or value == "":
+        return None
+    try:
+        return _kst(datetime.fromisoformat(str(value)), fmt)
+    except (TypeError, ValueError):
+        return None
+
+
 def _kst(value: datetime | None, fmt: str = "%m-%d %H:%M:%S") -> str | None:
     if value is None:
         return None
@@ -846,16 +856,12 @@ class WebApp:
         return {
             "active": view["active"],
             "reason": view["reason"],
-            "at": _kst(datetime.fromisoformat(str(view["at"]))) if view.get("at") else None,
+            "at": _iso_kst(view.get("at")),
             "detail": view["detail"],
             "api_error_streak": view["api_error_streak"],
             "api_error_window_seconds": view.get("api_error_window_seconds"),
-            "api_last_error_at": _kst(datetime.fromisoformat(str(view["api_last_error_at"])))
-            if view.get("api_last_error_at")
-            else None,
-            "api_last_success_at": _kst(datetime.fromisoformat(str(view["api_last_success_at"])))
-            if view.get("api_last_success_at")
-            else None,
+            "api_last_error_at": _iso_kst(view.get("api_last_error_at")),
+            "api_last_success_at": _iso_kst(view.get("api_last_success_at")),
             "auto_recovery_minutes": view.get("auto_recovery_minutes"),
             "last_recovery": view.get("last_recovery"),
             "peak_equity": _money(dec(view["peak_equity"])) if view.get("peak_equity") else None,

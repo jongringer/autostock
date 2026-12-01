@@ -529,6 +529,26 @@ def test_status_exposes_buy_halt_banner_when_kill_switch_trips(harness):
         assert body["kill_switch"]["active"] is True
 
 
+def test_status_survives_corrupted_kill_switch_state(harness):
+    """kv 값이 깨져 있어도 보드 API 가 500 으로 죽지 않는다."""
+    repo = harness.repo()
+    try:
+        repo.kv_set_json("kill_switch", {"active": True, "reason": "api-errors", "at": "not-a-date", "detail": {}})
+        repo.kv_set("api_error_last_at", "junk")
+        repo.kv_set("api_last_success_at", "")
+        repo.kv_set_json("api_error_times", ["bad", 123, None])
+    finally:
+        repo.close()
+
+    status, body = harness.request("GET", "/api/status")
+    assert status == 200
+    assert body["buy_halt"]["halted"] is True
+    assert body["kill_switch"]["at"] is None
+    assert body["kill_switch"]["api_last_error_at"] is None
+    assert body["kill_switch"]["api_last_success_at"] is None
+    assert body["kill_switch"]["api_error_streak"] == 0
+
+
 def test_kill_switch_view_reports_api_error_window(harness):
     status, body = harness.request("GET", "/api/status")
     assert status == 200
