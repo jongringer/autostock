@@ -742,6 +742,7 @@ PAGE = r"""<!doctype html>
           <button id="btn-once">1회 즉시 실행</button>
           <button id="btn-stop" class="stop">정지</button>
           <button id="btn-halt">킬스위치 ON</button>
+          <button id="btn-ks-reset" class="stop" hidden>계좌 Kill Switch 해제</button>
           <button id="btn-live" disabled>실주문 전환 (잠김)</button>
         </div>
         <p class="hint" id="controlhint" style="margin-bottom:14px">–</p>
@@ -959,6 +960,11 @@ PAGE = r"""<!doctype html>
     $("btn-halt").disabled = busy;
     $("btn-halt").textContent = s.safety.halted ? "킬스위치 OFF" : "킬스위치 ON";
     $("btn-halt").className = s.safety.halted ? "go" : "stop";
+    var ksBtn = $("btn-ks-reset");
+    var ksActive = !!(s.kill_switch && s.kill_switch.active);
+    ksBtn.hidden = !ksActive;
+    ksBtn.disabled = busy;
+    ksBtn.textContent = "계좌 Kill Switch 해제" + (s.kill_switch && s.kill_switch.reason ? " · " + s.kill_switch.reason : "");
     var liveBtn = $("btn-live");
     liveBtn.disabled = !s.safety.live_allowed || running || busy;
     liveBtn.textContent = s.safety.live_allowed
@@ -1619,6 +1625,10 @@ PAGE = r"""<!doctype html>
   $("btn-halt").addEventListener("click", function(){
     var on = !(state && state.safety && state.safety.halted);
     action({action: on ? "halt-on" : "halt-off"}, on ? "킬스위치를 켰습니다." : "킬스위치를 해제했습니다.");
+  });
+  $("btn-ks-reset").addEventListener("click", function(){
+    if (!confirm("계좌 Kill Switch(Safe Halt)를 해제할까요? 해제하면 봇이 다시 신규 주문을 낼 수 있습니다.")) return;
+    action({action: "halt-off"}, "계좌 Kill Switch를 해제했습니다.");
   });
   $("refresh").addEventListener("click", function(){ load().then(function(){ toast("새로고침 완료", "good"); }).catch(function(){}); });
   $("dep-usd").addEventListener("click", function(){ openDeposit("USD"); });

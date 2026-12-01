@@ -59,6 +59,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--status", action="store_true", help="현재 포지션·주문·일일 상태 출력")
     parser.add_argument("--export-ledger", metavar="YYYY-MM", nargs="?", const="", help="거래 원장 CSV 내보내기")
     parser.add_argument("--reconcile", action="store_true", help="브로커 보유와 로컬 원장을 즉시 대조")
+    parser.add_argument(
+        "--reset-kill-switch",
+        action="store_true",
+        help="계좌 Kill Switch(Safe Halt·api-errors 등)와 state/halt.flag 를 해제하고 종료",
+    )
     parser.add_argument("--web", action="store_true", help="봇 내장 웹 대시보드 실행 (기본 http://127.0.0.1:8080)")
     parser.add_argument("--auto-start", action="store_true", help="--web 실행과 동시에 매매 루프 자동 가동")
     parser.add_argument("--host", default="127.0.0.1", help="웹 대시보드 바인딩 주소 (기본 127.0.0.1 — 로컬 전용)")
@@ -313,6 +318,46 @@ def print_check(settings: Settings, strategy, guards) -> None:
         print("!! live 모드지만 이중 잠금이 풀리지 않았습니다 — 실주문이 거부됩니다.")
 
 
+def print_reset_kill_switch(settings: Settings, guards, repo: Repo, kr_repo_factory=None) -> None:
+    """계좌 Kill Switch(Safe Halt)와 수동 킬스위치(state/halt.flag)를 해제한다."""
+    from .safety import AccountKillSwitch, HaltSwitch
+
+    now = SystemClock().now()
+    for label, factory_or_repo in (
+        ("미국장", repo),
+        ("코스피", kr_repo_factory() if kr_repo_factory is not None else None),
+    ):
+        if factory_or_repo is None:
+            continue
+        try:
+            kill = AccountKillSwitch(factory_or_repo, guards.kill_switch)
+            before = kill.describe()
+            if before.get("active"):
+                print(f"[{label}] 계좌 Kill Switch 해제 — 원인: {before.get('reason') or '-'} (발동 {before.get('at')})")
+            else:
+                print(f"[{label}] 계좌 Kill Switch 는 이미 대기 상태였습니다.")
+            kill.reset(now)
+        finally:
+            if label == "코스피" and factory_or_repo is not None:
+                factory_or_repo.close()
+
+    halt = HaltSwitch(settings.halt_file)
+    if halt.halted:
+        print(f"수동 킬스위치(state/halt.flag) 해제 — 내용: {halt.reason()}")
+        try:
+            halt.path.unlink()
+        except OSError as exc:
+            print(f"!! halt.flag 를 지우지 못했습니다: {exc}")
+    else:
+        print("수동 킬스위치(state/halt.flag)는 걸려 있지 않았습니다.")
+
+    lock = SafetyLock(settings.live_orders_env, settings.armed_file)
+    print(f"이중 안전잠금: {json.dumps(lock.describe(), ensure_ascii=False)}")
+    if not lock.live_allowed:
+        print("참고: 실주문은 LIVE_ORDERS=true 와 state/ARMED 가 모두 있어야 열립니다(자동으로 풀지 않음).")
+    print("해제 완료 — 봇이 실행 중이면 다음 사이클부터 신규 주문 판단을 다시 합니다.")
+
+
 def print_status(repo: Repo) -> None:
     positions = repo.positions()
     print(f"포지션 {len(positions)}건")
@@ -345,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
 
     repo = Repo(Database(settings.db_path))
     kr_strategy = None
-    if args.web or args.check or args.market in ("kr", "both"):
+    if args.web or args.check or args.reset_kill_switch or args.market in ("kr", "both"):
         try:
             kr_strategy = load_strategy_kr(
                 (root / "config" / "strategy_kr.yaml") if root is not None else None
@@ -359,6 +404,9 @@ def main(argv: list[str] | None = None) -> int:
         return Repo(Database(kr_db))
 
     try:
+        if args.reset_kill_switch:
+            print_reset_kill_switch(settings, guards, repo, kr_repo_factory if kr_strategy is not None else None)
+            return 0
         if args.check:
             print_check(settings, strategy, guards)
             if kr_strategy is not None:

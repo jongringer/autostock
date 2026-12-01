@@ -1697,11 +1697,18 @@ class WebApp:
                 if path.exists():
                     path.unlink()
                 # 수동 킬스위치를 해제하면 계좌 Kill Switch(Safe Halt)도 함께 해제한다.
+                # 미국장·코스피는 원장(DB)이 따로라 두 쪽 모두 풀어 준다.
                 repo = self.repo_factory()
                 try:
                     AccountKillSwitch(repo, self.guards.kill_switch).reset(self.clock())
                 finally:
                     repo.close()
+                if self.kr_repo_factory is not None:
+                    kr_repo = self.kr_repo_factory()
+                    try:
+                        AccountKillSwitch(kr_repo, self.guards.kill_switch).reset(self.clock())
+                    finally:
+                        kr_repo.close()
         except OSError as exc:
             return 500, {"ok": False, "error": "halt-write-failed", "detail": str(exc)}
         return 200, {
@@ -1967,16 +1974,21 @@ class _Handler(BaseHTTPRequestHandler):
         path = parsed.path
         if path.startswith("/performance/") and path != "/performance/":
             path = "/" + path[len("/performance/"):]
-        if path in ("/", "/index.html"):
-            self._html(PAGE.replace("__TOKEN__", self.app.token))
-            return
-        if path in ("/performance", "/performance/", "/board"):
+        # 대표 화면(PWA)은 항상 docs/index.html(TOSS자동매매 성과판) 하나로 통일한다.
+        # 예전에는 "/" 가 내장 올인원 콕핏(PAGE)을 내보내서, /performance 로 설치한 PWA의
+        # start_url("/")로 열면 구버전 콕핏 화면이 떴다. 이제 "/"·"/index.html"·"/performance"
+        # 어디로 열어도 같은 최신 화면이 뜨고, 콕핏(운용 제어판)은 "/cockpit" 에서만 연다.
+        if path in ("/", "/index.html", "/performance", "/performance/", "/board"):
             target = self._docs_dir / "index.html"
             if target.exists():
                 html = target.read_text(encoding="utf-8").replace("__ALPHA_TOKEN__", self.app.token)
                 self._html(html)
             else:
-                self._json(404, {"ok": False, "error": "not-found"})
+                # docs 화면이 없는 예외 상황에서도 흰 화면 대신 콕핏을 보여 준다.
+                self._html(PAGE.replace("__TOKEN__", self.app.token))
+            return
+        if path in ("/cockpit", "/cockpit/", "/legacy"):
+            self._html(PAGE.replace("__TOKEN__", self.app.token))
             return
         if path in ("/simulator.html", "/preview-9x16.html"):
             self._static(self._docs_dir / path.lstrip("/"), "text/html; charset=utf-8")

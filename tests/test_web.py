@@ -22,6 +22,7 @@ from alpha_shield.clock import ET
 from alpha_shield.config import load_all, load_settings
 from alpha_shield.marketdata.base import InMemoryMarketData
 from alpha_shield.models import Bar, CycleReport, OrderRequest, OrderResult, Position, Quote
+from alpha_shield.safety import AccountKillSwitch
 from alpha_shield.state.db import Database
 from alpha_shield.state.repo import Repo
 from alpha_shield.web import WebApp, create_server
@@ -182,15 +183,40 @@ def harness(tmp_path):
 
 
 # ---------------------------------------------------------------- 화면·상태
-def test_page_is_served_with_token(harness):
+def _get_html(harness, path: str) -> tuple[int, str]:
     parsed = urlparse(harness.base_url)
     conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=10)
-    conn.request("GET", "/")
+    conn.request("GET", path)
     response = conn.getresponse()
     html = response.read().decode("utf-8")
     conn.close()
-    assert response.status == 200
-    assert "ALPHA SHIELD" in html
+    return response.status, html
+
+
+def test_root_serves_board_with_token(harness):
+    """PWA start_url("/")로 열어도 최신 성과판(TOSS자동매매)이 떠야 한다."""
+    status, html = _get_html(harness, "/")
+    assert status == 200
+    assert "TOSS자동매매" in html
+    assert "TERMUX 대기중" in html
+    assert "10종목 유니버스 판정" not in html  # 콕핏 전용 문구가 나오면 구버전 화면
+    assert "__ALPHA_TOKEN__" not in html
+    assert TOKEN in html
+
+
+def test_index_and_performance_serve_same_board(harness):
+    status_root, root = _get_html(harness, "/")
+    status_index, index = _get_html(harness, "/index.html")
+    status_perf, perf = _get_html(harness, "/performance")
+    assert (status_root, status_index, status_perf) == (200, 200, 200)
+    assert root == index == perf
+
+
+def test_cockpit_is_served_at_cockpit(harness):
+    """운용 제어판(올인원 콕핏)은 "/cockpit" 에서만 연다."""
+    status, html = _get_html(harness, "/cockpit")
+    assert status == 200
+    assert "올인원 봇 콕핏" in html
     assert "10종목 유니버스 판정" in html
     assert "킬스위치" in html
     assert "Pretendard" in html
@@ -453,9 +479,29 @@ def test_market_data_failure_degrades_gracefully(tmp_path):
         harness.close()
 
 
+def test_halt_off_also_resets_account_kill_switch(harness):
+    """웹에서 해제(halt-off)를 누르면 계좌 Kill Switch(api-errors)도 함께 풀린다."""
+    repo = harness.repo()
+    try:
+        kill = AccountKillSwitch(repo, harness.guards.kill_switch)
+        kill.trip("api-errors", datetime.now(tz=ET), {"streak": 6})
+        assert kill.active is True
+    finally:
+        repo.close()
+    status, body = harness.request("POST", "/api/control", body={"action": "halt-off"})
+    assert status == 200 and body["ok"] is True
+    repo = harness.repo()
+    try:
+        assert AccountKillSwitch(repo, harness.guards.kill_switch).active is False
+    finally:
+        repo.close()
+
+
 def test_cli_exposes_web_options():
     args = build_parser().parse_args(["--web", "--host", "0.0.0.0", "--port", "9090", "--web-refresh", "30"])
     assert args.web is True
+    assert args.reset_kill_switch is False
+    assert build_parser().parse_args(["--reset-kill-switch"]).reset_kill_switch is True
     assert args.host == "0.0.0.0"
     assert args.port == 9090
     assert args.web_refresh == 30

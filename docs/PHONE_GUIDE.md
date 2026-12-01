@@ -27,13 +27,15 @@ bash run_phone.sh start
 ```
 *(※만약 저장소가 비공개(Private)여서 아이디/토큰을 물어보면 GitHub 아이디와 토큰을 입력하거나, 잠시 저장소를 Public으로 바꾼 뒤 실행하면 바로 받아집니다.)*
 
-설치가 끝나면 **Termux가 자동으로 스마트폰 크롬을 열어 `http://127.0.0.1:8080/performance` 올인원 콕핏 화면을 띄워줍니다!**
+설치가 끝나면 **Termux가 기본 브라우저(네이버 앱 등)가 아니라 크롬을 지정해 `http://127.0.0.1:8080/` 화면을 띄워 줍니다!**
+(`run_phone.sh`가 `com.android.chrome` 으로 직접 열고, 크롬이 없을 때만 기본 브라우저로 넘어갑니다.)
 
 ---
 
 ## 3단계. 스마트폰 바탕화면에 `toss자동매매` 앱 아이콘 만들기
 
-1. 스마트폰 크롬에서 `http://127.0.0.1:8080/performance` 화면이 열리면, 화면 상단의 **`[⬇ 앱 설치]`** 버튼(또는 크롬 우측 상단 메뉴 `⋮` → **`홈 화면에 추가 / 앱 설치`**)을 누릅니다.
+1. 스마트폰 크롬에서 `http://127.0.0.1:8080/` 화면(성과판 `TOSS자동매매`)이 열리면, 화면 상단의 **`[⬇ 앱 설치]`** 버튼(또는 크롬 우측 상단 메뉴 `⋮` → **`홈 화면에 추가 / 앱 설치`**)을 누릅니다.
+   - `http://127.0.0.1:8080/performance` 도 같은 화면입니다. 어느 주소로 설치해도 앱은 항상 이 최신 화면으로 열립니다.
 2. 이제 스마트폰 홈 화면에 **`toss자동매매` 전용 앱 아이콘**이 생깁니다!
 3. 앞으로는 크롬 주소창을 칠 필요 없이 바탕화면의 **`toss자동매매` 앱 아이콘만 터치**하면 출퇴근 앱처럼 전체 화면으로 즉시 열립니다.
 
@@ -54,6 +56,15 @@ cd ~/autostock && bash run_phone.sh
   ```bash
   cd ~/autostock && bash run_phone.sh start
   ```
+- **화면만 다시 크롬으로 열기**:
+  ```bash
+  cd ~/autostock && bash run_phone.sh open
+  ```
+- **계좌 Kill Switch(Safe Halt) 해제**: 앱 화면의 「연결 · 안전 상태」에서 `계좌 Kill Switch · 발동` 옆 **해제** 버튼을 누르거나, Termux에서
+  ```bash
+  cd ~/autostock && bash run_phone.sh reset
+  ```
+  (미국장·코스피 원장과 `state/halt.flag`를 함께 풉니다. 실주문 이중 잠금 `LIVE_ORDERS`·`state/ARMED` 는 자동으로 풀지 않습니다.)
 - **봇 잠시 끄기 (장 마감 후나 주말에 끄고 싶을 때)**:
   ```bash
   cd ~/autostock && bash run_phone.sh stop

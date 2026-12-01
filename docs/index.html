@@ -4949,7 +4949,7 @@
     <div class="foot">
       <span id="footNote">시작 전 상태 · 모든 수치 0 · 입금 확인을 누르면 시드만 반영됩니다</span>
       <span>환율 <span id="fxNote">1,450</span>원 기준 · 실주문 이중 잠금(<code>LIVE_ORDERS=true</code> + <code>state/ARMED</code>)
-        · <a href="./simulator.html">시뮬레이터</a></span>
+        · <a href="./simulator.html">시뮬레이터</a> · <a href="./cockpit" id="cockpitLink" hidden>봇 콕핏</a></span>
     </div>
   </div>
 
@@ -6229,9 +6229,11 @@
     function renderSafety() {
       const st = state.boards.us.status || {};
       const sf = st.safety || {};
+      const ks = st.kill_switch || {};
       const ar = st.account_rules || {};
       $("safety").innerHTML = `
     <div class="check"><span class="ok ${sf.halted ? 'no' : ''}">${sf.halted ? "!" : "✓"}</span><span style="flex:1">킬 스위치</span><span class="muted" style="font-size:13.5px">${sf.halted ? "정지" : "정상"}</span></div>
+    <div class="check"><span class="ok ${ks.active ? 'no' : ''}">${ks.active ? "!" : "✓"}</span><span style="flex:1">계좌 Kill Switch</span><span class="muted" style="font-size:13.5px">${ks.active ? ("발동 · " + (ks.reason || "정지")) : "대기"}</span>${(ks.active || sf.halted) && state.token ? '<button type="button" id="ksResetBtn" class="pill" style="min-height:34px;padding:4px 12px;font-size:12.5px;font-weight:800">해제</button>' : ''}</div>
     <div class="check"><span class="ok ${sf.live_allowed ? '' : 'no'}">${sf.live_allowed ? "✓" : "!"}</span><span style="flex:1">실주문 잠금</span><span class="muted" style="font-size:13.5px">${sf.live_allowed ? "열림" : "잠김"}</span></div>
     <div class="check"><span class="ok">✓</span><span style="flex:1">계좌 규정</span><span class="muted" style="font-size:13.5px">${ar.label || "시작 전"}</span></div>
     <div class="check"><span class="ok">✓</span><span style="flex:1">보유 대조</span><span class="muted" style="font-size:13.5px">${(sf.reconcile && sf.reconcile.ok) ? "일치" : "확인 필요"}</span></div>`;
@@ -6597,6 +6599,33 @@
         }
       });
     }
+    if ($("safety")) {
+      // 계좌 Kill Switch(api-errors 등) / 수동 킬스위치 해제 — halt-off 가 둘 다 함께 푼다.
+      $("safety").addEventListener("click", async (e) => {
+        const btn = e.target.closest("#ksResetBtn");
+        if (!btn || state.botBusy || !state.token) return;
+        if (!confirm("안전 정지(계좌 Kill Switch / 킬스위치)를 해제할까요? 해제하면 봇이 다시 신규 주문을 낼 수 있습니다.")) return;
+        state.botBusy = true;
+        btn.disabled = true;
+        try {
+          const base = state.botUrl.replace(/\/+$/, "");
+          const r = await fetch(`${base}/api/control`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Alpha-Token": state.token },
+            body: JSON.stringify({ action: "halt-off" })
+          });
+          const j = await r.json();
+          if (!r.ok || !j.ok) throw new Error(j.detail || j.error || `HTTP ${r.status}`);
+          toast(j.message || "안전 정지를 해제했습니다");
+          await load(false);
+        } catch (err) {
+          toast("해제 실패: " + (err.message || err));
+        } finally {
+          state.botBusy = false;
+          renderSafety();
+        }
+      });
+    }
     document.querySelectorAll(".filters .pill[data-period]").forEach(b => {
       b.addEventListener("click", async () => {
         document.querySelectorAll(".filters .pill[data-period]").forEach(x => x.classList.toggle("on", x === b));
@@ -6714,6 +6743,15 @@
     });
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => { }));
+      // 새 서비스워커(v27+)가 제어를 가져오면 한 번만 새로고침해 구버전 화면·캐시를 즉시 교체한다.
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        try {
+          const last = Number(sessionStorage.getItem("sw_reload_at") || 0);
+          if (Date.now() - last < 10000) return;
+          sessionStorage.setItem("sw_reload_at", String(Date.now()));
+        } catch (e) { return; }
+        location.reload();
+      });
     }
 
     function getStoredTheme() {
@@ -6813,10 +6851,13 @@
       }
       syncMarketButtons();
       applyKrVisibility();
-      if (/^\/(performance|board)\/?$/.test(location.pathname) && /^https?:$/.test(location.protocol)) {
+      // 봇 서버가 직접 이 화면을 내보낸 경우("/", "/index.html", "/performance", "/board")에는
+      // 저장된 주소와 무관하게 지금 열린 주소의 봇 API로 바로 연결한다.
+      if ((/^\/(performance|board)?\/?$/.test(location.pathname) || location.pathname === "/index.html") && /^https?:$/.test(location.protocol)) {
         state.mode = "live";
         state.botUrl = location.origin;
         $("botUrl").value = location.origin;
+        if ($("cockpitLink")) $("cockpitLink").hidden = false;
       }
       load(false);
       setInterval(() => { if (document.visibilityState === "visible" && state.mode === "live") load(false); }, 30000);
