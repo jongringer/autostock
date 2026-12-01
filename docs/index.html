@@ -2473,6 +2473,77 @@
       gap: 10px
     }
 
+    /* ---- 프리·애프터마켓 갭 요약 줄 (노안 배려 큰 글씨) ---- */
+    .ext-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin: 0 0 12px;
+      padding: 11px 15px;
+      border-radius: 13px;
+      border: 1px solid rgba(77, 136, 255, .42);
+      background: linear-gradient(135deg, rgba(20, 32, 58, .92), rgba(12, 19, 34, .95));
+      color: #dbe6ff;
+      font-size: 16.5px;
+      font-weight: 900;
+      line-height: 1.4;
+      letter-spacing: -.2px
+    }
+
+    .ext-bar[hidden] {
+      display: none
+    }
+
+    .ext-bar .eb-k {
+      font-size: 14px;
+      font-weight: 800;
+      color: rgba(219, 230, 255, .82)
+    }
+
+    .ext-bar .eb-sym {
+      font-weight: 900;
+      color: #fff
+    }
+
+    .ext-bar .eb-alert {
+      color: #ffb4b4
+    }
+
+    .ext-bar.warn {
+      border-color: rgba(255, 106, 106, .6);
+      background: linear-gradient(135deg, rgba(110, 22, 30, .92), rgba(58, 12, 20, .95));
+      color: #ffe7e7
+    }
+
+    .ext-bar.warn .eb-k {
+      color: rgba(255, 231, 231, .78)
+    }
+
+    .ext-bar.warn .eb-sym {
+      color: #fff
+    }
+
+    [data-theme="day"] .ext-bar {
+      background: linear-gradient(135deg, #e8efff, #dbe6ff);
+      border-color: #8fb2ff;
+      color: #1b3463
+    }
+
+    [data-theme="day"] .ext-bar .eb-k {
+      color: #4a628f
+    }
+
+    [data-theme="day"] .ext-bar.warn {
+      background: linear-gradient(135deg, #ffe3e3, #ffd0d0);
+      border-color: #e2564f;
+      color: #8c1d18
+    }
+
+    [data-theme="day"] .ext-bar.warn .eb-k {
+      color: #a5322b
+    }
+
     .ucard {
       border: 1px solid var(--line);
       background: linear-gradient(165deg, rgba(18, 24, 38, .88), rgba(10, 14, 23, .94));
@@ -2626,6 +2697,57 @@
     .ucard .rvol-pill.hot {
       background: rgba(184, 140, 255, .2);
       color: #e5d2ff
+    }
+
+    /* 프리·애프터 갭 배지 — PRE/POST + 등락률 */
+    .ucard .ext-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 13.2px;
+      font-weight: 900;
+      letter-spacing: -.2px;
+      background: rgba(77, 136, 255, .16);
+      color: #b9cfff;
+      border: 1px solid rgba(77, 136, 255, .3)
+    }
+
+    .ucard .ext-pill .tag {
+      font-size: 11.5px;
+      font-weight: 900;
+      opacity: .85
+    }
+
+    .ucard .ext-pill.up {
+      background: rgba(255, 79, 105, .16);
+      color: #ffb3bf;
+      border-color: rgba(255, 79, 105, .32)
+    }
+
+    .ucard .ext-pill.down {
+      background: rgba(56, 118, 255, .2);
+      color: #a8c4ff;
+      border-color: rgba(56, 118, 255, .38)
+    }
+
+    .ucard .gap-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-size: 12.2px;
+      font-weight: 900;
+      background: rgba(255, 106, 106, .18);
+      color: #ffb4b4;
+      border: 1px solid rgba(255, 106, 106, .34)
+    }
+
+    [data-theme="day"] .ucard .gap-pill {
+      background: #ffe3e3;
+      color: #a5322b;
+      border-color: #f0b0ac
     }
 
     .ucard .detail {
@@ -4766,6 +4888,7 @@
             <span class="hb-dot"></span>
             <span><span id="haltLabelUs">이번 사이클 매수 정지 중</span><span class="hb-sub" id="haltSubUs"></span></span>
           </div>
+          <div class="ext-bar" id="extBar-us" hidden></div>
           <div class="uni" id="universe-us"></div>
         </div>
       </div>
@@ -5341,15 +5464,18 @@
       if (mins >= 15 * 60 + 30 && mins < 20 * 60) return { text: "🇰🇷 국장 애프터마켓", cls: "ext" };
       return { text: "🇰🇷 국장 장마감", cls: "closed" };
     }
-    /* 미장 상태: 정규장 장중(녹색 open) / 프리마켓·애프터마켓(파랑 ext) / 휴장·장마감(회색 closed, 점멸 없음) */
+    /* 미장 상태: 정규장 장중(녹색 open) / 프리·애프터·야간(파랑 ext) / 휴장·장마감(회색 closed, 점멸 없음)
+       나스닥 23/5(2026-12-06 21:00 ET~) 야간장 21:00~03:55 ET 와 20:00~21:00 1시간 휴장을 반영한다. */
     function usSessionState(e) {
       const mins = Number(e.hour) * 60 + Number(e.minute);
       const weekend = e.weekday === "Sat" || e.weekday === "Sun";
-      if (weekend) return { text: "🇺🇸 미장 휴장", cls: "closed" };
+      if (weekend && !(e.weekday === "Sun" && mins >= 21 * 60)) return { text: "🇺🇸 미장 휴장", cls: "closed" };
+      if (mins < 3 * 60 + 55) return { text: "🇺🇸 미장 야간(23/5)", cls: "ext" };
       if (mins >= 4 * 60 && mins < 9 * 60 + 30) return { text: "🇺🇸 미장 프리마켓", cls: "ext" };
       if (mins >= 9 * 60 + 30 && mins < 16 * 60) return { text: "🇺🇸 미장 장중", cls: "open" };
       if (mins >= 16 * 60 && mins < 20 * 60) return { text: "🇺🇸 미장 애프터마켓", cls: "ext" };
-      if (mins >= 20 * 60) return { text: "🇺🇸 미장 장마감", cls: "closed" };
+      if (mins >= 20 * 60 && mins < 21 * 60) return { text: "🇺🇸 미장 장마감(1시간 휴장)", cls: "closed" };
+      if (mins >= 21 * 60) return { text: "🇺🇸 미장 야간(23/5)", cls: "ext" };
       return { text: "🇺🇸 미장 시작전", cls: "closed" };
     }
     function tick() {
@@ -6058,6 +6184,40 @@
       }
     }
 
+    /* 프리·애프터 마켓 갭 요약 — 정규장 밖일 때만 크게 보여 준다 */
+    function renderExtendedBar(market, st) {
+      const box = $("extBar-" + market);
+      if (!box) return;
+      const ext = (st && st.extended) || {};
+      const label = ext.label || "";
+      if (!ext.enabled || !label || label === "정규장") {
+        box.hidden = true;
+        return;
+      }
+      const gap = ext.index_gap_pct == null ? null : Number(ext.index_gap_pct);
+      const gapTxt = gap == null ? "—" : `${gap >= 0 ? "+" : ""}${gap.toFixed(2)}%`;
+      const blocked = ext.blocked || [];
+      const active = !!ext.guard_active;
+      const armed = !!ext.index_blocked || blocked.length > 0;
+      box.hidden = false;
+      box.classList.toggle("warn", armed);
+      const bits = [];
+      bits.push(`<span class="eb-k">${label} 기준</span>`);
+      bits.push(`<span class="eb-sym">${ext.index_symbol || "QQQ"} ${gapTxt}</span>`);
+      if (ext.count) {
+        bits.push(`<span class="eb-k">상승 ${ext.up || 0} · 하락 ${ext.down || 0}</span>`);
+      }
+      if (ext.index_blocked) {
+        bits.push(`<span class="eb-alert">${ext.index_symbol || "QQQ"} 갭 -${ext.index_gap_block_pct}% 이하 → ${active ? "지금 " : "개장 후 "}${ext.block_minutes_after_open}분 신규 매수 정지</span>`);
+      } else if (blocked.length) {
+        bits.push(`<span class="eb-alert">${blocked.slice(0, 5).join(" ")} 갭 -${ext.symbol_gap_block_pct}% 이하 → ${active ? "지금 " : "개장 후 "}${ext.block_minutes_after_open}분 해당 종목 매수 정지</span>`);
+      } else if (active) {
+        bits.push(`<span class="eb-k">개장 후 ${ext.block_minutes_after_open}분 갭 가드 가동 중</span>`);
+      }
+      if (ext.as_of) bits.push(`<span class="eb-k">${ext.as_of} KST</span>`);
+      box.innerHTML = bits.join("");
+    }
+
     function renderHaltBanner(market, st) {
       const box = $("haltBanner-" + market);
       if (!box) return;
@@ -6114,6 +6274,7 @@
       renderSlots("slots-us", st, "us");
       renderUniverse("universe-us", st, "us");
       renderHaltBanner("us", st);
+      renderExtendedBar("us", st);
       $("uniNote").textContent = st.universe_note || "타점 임박순 자동 정렬 · 클릭 시 상세";
     }
     function updateCalcUs() {
@@ -6284,6 +6445,15 @@
         const cardCls = ready ? (isBrk ? "breakout" : "ready") : "";
         const prox = signalProximity(u);
         const smaTxt = u.sma200 ? (isKr ? krw(u.sma200) : usd(u.sma200)) : "—";
+        const extCh = u.ext_change_pct == null ? null : Number(u.ext_change_pct);
+        const extTag = u.ext_session === "pre" ? "PRE" : u.ext_session === "post" ? "POST" : (u.ext_session === "overnight" ? "NIGHT" : "");
+        const extTxt = extCh == null ? null : `${extCh >= 0 ? "+" : ""}${extCh.toFixed(2)}%`;
+        const extPill = (extTag && extTxt)
+          ? `<span class="ext-pill ${extCh >= 0 ? 'up' : 'down'}" title="${extTag === "PRE" ? "프리마켓" : extTag === "POST" ? "애프터마켓" : "야간장"} ${isKr ? "" : "$"}${u.ext_price || ""} · 정규장 종가 대비"><span class="tag">${extTag}</span>${extTxt}</span>`
+          : "";
+        const gapPill = u.gap_blocked
+          ? `<span class="gap-pill" title="프리·애프터 갭 급락 — 개장 직후 일정 시간 신규 매수 금지">갭차단</span>`
+          : "";
         return `<div class="ucard ${cardCls}" onclick="this.classList.toggle('open')">
       <div class="top">
         <span><span class="s">${u.symbol}</span><span class="nm">${name}</span></span>
@@ -6293,6 +6463,7 @@
         <span class="px">${price}</span>
         <span class="st-badge ${bCls}">${u.status_label || "시작 전"}</span>
       </div>
+      ${(extPill || gapPill) ? `<div class="st">${extPill}${gapPill}</div>` : ""}
       <div class="prox-bar" title="타점 근접도 ${prox}%"><i style="width:${prox}%"></i></div>
       <div class="st">
         <span>낙폭 <b>${dd}</b> · RSI <b>${u.rsi2 ?? "—"}</b></span>
@@ -6339,10 +6510,12 @@
       const ks = st.kill_switch || {};
       const ar = st.account_rules || {};
       const crash = (st.guards || {}).crash || {};
+      const pg = (st.guards || {}).premarket_gap || {};
       $("safety").innerHTML = `
     <div class="check"><span class="ok ${sf.halted ? 'no' : ''}">${sf.halted ? "!" : "✓"}</span><span style="flex:1">킬 스위치</span><span class="muted" style="font-size:13.5px">${sf.halted ? "정지" : "정상"}</span></div>
     <div class="check"><span class="ok ${ks.active ? 'no' : ''}">${ks.active ? "!" : "✓"}</span><span style="flex:1">계좌 Kill Switch</span><span class="muted" style="font-size:13.5px">${ks.active ? ("발동 · " + (ks.reason || "정지")) : "대기"}</span>${(ks.active || sf.halted) && state.token ? '<button type="button" id="ksResetBtn" class="pill" style="min-height:34px;padding:4px 12px;font-size:12.5px;font-weight:800">해제</button>' : ''}</div>
     <div class="check"><span class="ok ${crash.active ? 'no' : ''}">${crash.active ? "!" : "✓"}</span><span style="flex:1">급락 방어 (QQQ·VIX)</span><span class="muted" style="font-size:13.5px">${crash.label || "정상"}</span></div>
+    <div class="check"><span class="ok ${pg.status === 'block' || pg.status === 'armed' ? 'no' : ''}">${pg.status === 'block' || pg.status === 'armed' ? "!" : "✓"}</span><span style="flex:1">프리·애프터 갭 가드</span><span class="muted" style="font-size:13.5px">${pg.label || "대기"}</span></div>
     <div class="check"><span class="ok ${sf.live_allowed ? '' : 'no'}">${sf.live_allowed ? "✓" : "!"}</span><span style="flex:1">실주문 잠금</span><span class="muted" style="font-size:13.5px">${sf.live_allowed ? "열림" : "잠김"}</span></div>
     <div class="check"><span class="ok">✓</span><span style="flex:1">계좌 규정</span><span class="muted" style="font-size:13.5px">${ar.label || "시작 전"}</span></div>
     <div class="check"><span class="ok">✓</span><span style="flex:1">보유 대조</span><span class="muted" style="font-size:13.5px">${(sf.reconcile && sf.reconcile.ok) ? "일치" : "확인 필요"}</span></div>`;

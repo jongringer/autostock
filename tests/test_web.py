@@ -252,8 +252,22 @@ def test_status_payload_shape(harness):
     assert len(body["universe"]) == 10
     assert {item["symbol"] for item in body["universe"]} == set(UNIVERSE)
     assert set(body["guards"]) == {
-        "market", "session", "events", "filings", "news", "macro", "data", "account", "kill_switch", "crash"
+        "market",
+        "session",
+        "events",
+        "filings",
+        "news",
+        "macro",
+        "data",
+        "account",
+        "kill_switch",
+        "crash",
+        "premarket_gap",
     }
+    assert body["extended"]["session"] in ("", "pre", "post", "regular", "overnight")
+    assert body["extended"]["index_symbol"] == "QQQ"
+    for row in body["universe"]:
+        assert "ext_change_pct" in row and "gap_blocked" in row
     assert body["guards"]["crash"]["index_symbol"] == "QQQ"
     assert body["guards"]["crash"]["tight_stop_pct"] == "3"
     assert body["guards"]["crash"]["active"] is False
@@ -569,7 +583,18 @@ def test_board_html_renders_kill_switch_halt_banner(harness):
 
     status, sw = _get_html(harness, "/sw.js")
     assert status == 200
-    assert "toss-board-v29" in sw
+    assert "toss-board-v30" in sw
+
+
+def test_board_html_renders_extended_gap_ui(harness):
+    """프리·애프터 갭 요약줄과 카드 배지(PRE/POST)가 화면에 실려 있어야 한다."""
+    status, html = _get_html(harness, "/")
+    assert status == 200
+    assert 'id="extBar-us"' in html
+    assert "function renderExtendedBar" in html
+    assert "ext-pill" in html
+    assert "갭차단" in html
+    assert "프리·애프터 갭 가드" in html
 
 
 def test_cli_exposes_web_options():

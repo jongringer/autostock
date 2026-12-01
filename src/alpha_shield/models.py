@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Mapping
 
-from .numeric import ZERO, dec
+from .numeric import ZERO, dec, pct4
 
 Side = Literal["BUY", "SELL"]
 
@@ -51,6 +51,44 @@ class Quote:
             return None
         delta = now - self.timestamp
         return int(delta.total_seconds())
+
+
+@dataclass(frozen=True)
+class ExtendedQuote:
+    """정규장 밖(프리·애프터·야간) 시세 — 정규장 종가 대비 갭(gap) 계산용.
+
+    토스 `/api/v1/prices` 는 세션 구분 없는 `lastPrice` 만 주므로, 정규장 밖 체결은
+    Yahoo 차트(`includePrePost`)를 보조로 써서 모은다.
+    `price` 가 None 이면 그 세션의 체결을 확인하지 못했다는 뜻이다(0%로 채우지 않는다).
+    """
+
+    symbol: str
+    session: str = ""          # pre | post | overnight | ""(정규장 중·확인 불가)
+    price: Decimal | None = None
+    reference_close: Decimal | None = None
+    at: datetime | None = None
+    source: str = "yahoo"
+    stale: bool = False
+
+    @property
+    def change_pct(self) -> Decimal | None:
+        """기준 종가(프리=직전 정규장 종가, 애프터=당일 정규장 종가) 대비 등락률(%)."""
+        if self.price is None or self.reference_close is None or self.reference_close <= ZERO:
+            return None
+        return pct4((self.price - self.reference_close) / self.reference_close * Decimal(100))
+
+    def to_dict(self) -> dict[str, object]:
+        change = self.change_pct
+        return {
+            "symbol": self.symbol,
+            "session": self.session,
+            "price": None if self.price is None else str(self.price),
+            "reference_close": None if self.reference_close is None else str(self.reference_close),
+            "change_pct": None if change is None else str(change),
+            "at": None if self.at is None else self.at.isoformat(),
+            "source": self.source,
+            "stale": self.stale,
+        }
 
 
 @dataclass(frozen=True)

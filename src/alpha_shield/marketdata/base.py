@@ -8,7 +8,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Mapping, Protocol, Sequence
 
-from ..models import Bar, Quote
+from ..models import Bar, ExtendedQuote, Quote
 
 
 class MarketDataError(RuntimeError):
@@ -34,13 +34,19 @@ class MarketData(Protocol):
     def last_price(self, symbol: str) -> Decimal | None:
         """가장 최근 가격(장중이면 장중 값). VIX 급등 판정에 쓴다."""
 
+    def extended_quotes(
+        self, symbols: Sequence[str], *, session: str = "auto"
+    ) -> Mapping[str, ExtendedQuote]:
+        """정규장 밖(프리·애프터·야간) 시세와 정규장 종가 대비 갭. 모르면 빈 사전."""
+
 
 class CompositeMarketData:
-    """종목 시세·캔들은 primary, 지수(NQ/VIX)는 indices 에서 가져온다."""
+    """종목 시세·캔들은 primary, 지수(NQ/VIX)와 프리·애프터는 indices 에서 가져온다."""
 
-    def __init__(self, primary: MarketData, indices: MarketData) -> None:
+    def __init__(self, primary: MarketData, indices: MarketData, extended: MarketData | None = None) -> None:
         self.primary = primary
         self.indices = indices
+        self.extended = extended
 
     def quotes(self, symbols: Sequence[str]) -> Mapping[str, Quote]:
         return self.primary.quotes(symbols)
@@ -69,6 +75,19 @@ class CompositeMarketData:
         except Exception:  # noqa: BLE001
             return None
 
+    def extended_quotes(
+        self, symbols: Sequence[str], *, session: str = "auto"
+    ) -> Mapping[str, ExtendedQuote]:
+        """프리·애프터는 보조 정보 — 실패해도 매매 판단을 막지 않는다(빈 사전)."""
+        provider = self.extended if self.extended is not None else self.indices
+        getter = getattr(provider, "extended_quotes", None)
+        if getter is None:
+            return {}
+        try:
+            return getter(symbols, session=session)
+        except Exception:  # noqa: BLE001
+            return {}
+
 
 class InMemoryMarketData:
     """테스트·리플레이용."""
@@ -80,12 +99,14 @@ class InMemoryMarketData:
         intraday: Mapping[str, Sequence[Bar]] | None = None,
         futures: Mapping[str, Decimal | None] | None = None,
         closes: Mapping[str, tuple[Decimal, object]] | None = None,
+        extended: Mapping[str, ExtendedQuote] | None = None,
     ) -> None:
         self._quotes = dict(quotes or {})
         self._daily = {symbol: list(bars) for symbol, bars in (daily or {}).items()}
         self._intraday = {symbol: list(bars) for symbol, bars in (intraday or {}).items()}
         self._futures = dict(futures or {})
         self._closes = dict(closes or {})
+        self._extended = dict(extended or {})
 
     def quotes(self, symbols: Sequence[str]) -> Mapping[str, Quote]:
         return {symbol: self._quotes[symbol] for symbol in symbols if symbol in self._quotes}
@@ -105,3 +126,8 @@ class InMemoryMarketData:
     def last_price(self, symbol: str) -> Decimal | None:
         payload = self._closes.get(symbol)
         return None if payload is None else payload[0]
+
+    def extended_quotes(
+        self, symbols: Sequence[str], *, session: str = "auto"
+    ) -> Mapping[str, ExtendedQuote]:
+        return {symbol: self._extended[symbol] for symbol in symbols if symbol in self._extended}

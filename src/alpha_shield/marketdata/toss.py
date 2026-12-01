@@ -361,5 +361,14 @@ class TossMarketData:
     def last_daily_close(self, symbol: str):
         return None
 
+    def extended_quotes(self, symbols: Sequence[str], *, session: str = "auto") -> Mapping[str, Any]:
+        """토스 `/api/v1/prices` 는 세션 구분 없는 `lastPrice` 하나만 준다.
+
+        (미국 캘린더 API 가 preMarket·dayMarket·regularMarket·afterMarket 시간대는 알려 주지만
+        시세 응답에는 어느 세션의 체결인지 표시하는 필드가 없다 — 스펙 1.2.28 기준.)
+        그래서 연장시간 시세는 `CompositeMarketData` 가 Yahoo 로 위임한다.
+        """
+        return {}
+
     def last_price(self, symbol: str) -> Decimal | None:
         return None

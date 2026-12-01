@@ -2,7 +2,10 @@
   "year": 2026,
   "timezone": "America/New_York",
   "description": "정적 미국 시장 캘린더(폴백). live 모드에서는 토스 market-calendar/US 가 우선합니다.",
-  "regular": { "open": "09:30", "close": "16:00" },
+  "regular": {
+    "open": "09:30",
+    "close": "16:00"
+  },
   "holidays": [
     "2026-01-01",
     "2026-01-19",
@@ -21,6 +24,26 @@
   },
   "notes": [
     "휴장일·조기폐장은 NYSE 2026 일정 기준. 토스 캘린더를 쓸 수 없을 때만 사용하는 폴백입니다.",
-    "2027년은 config/market_calendar_2027.json 을 추가하고 설정에서 가리키세요."
-  ]
+    "2027년은 config/market_calendar_2027.json 을 추가하고 설정에서 가리키세요.",
+    "sessions: 토스 market-calendar/US 와 같은 4세션(프리 04:00~09:30 · 정규 09:30~16:00 · 애프터 16:00~20:00 · 야간 21:00~03:55 ET). 야간(23/5)은 나스닥이 2026-12-06 21:00 ET 부터 개설합니다 — 표시·갭 판정용이며 주문은 정규장 기준입니다."
+  ],
+  "sessions": {
+    "pre": {
+      "open": "04:00",
+      "close": "09:30"
+    },
+    "regular": {
+      "open": "09:30",
+      "close": "16:00"
+    },
+    "post": {
+      "open": "16:00",
+      "close": "20:00"
+    },
+    "overnight": {
+      "open": "21:00",
+      "close": "03:55",
+      "since": "2026-12-06"
+    }
+  }
 }

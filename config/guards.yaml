@@ -115,3 +115,20 @@ risk:
   max_orders_per_minute: 6       # 어뷰징 방지
   duplicate_order_window_seconds: 60
   reconcile_qty_tolerance: 0.000001
+
+# ============================================================================
+# 프리·애프터마켓(연장시간) 시세 · 개장 전 갭 급락 가드 (2026-12-02)
+#   토스 /api/v1/prices 는 세션 구분 없는 lastPrice 만 줍니다 → 연장시간 시세는
+#   Yahoo 차트(includePrePost)를 보조로 쓰고, 정규장 종가 대비 갭만 판정에 씁니다.
+#   - 종목 갭 ≤ -2.5%  : 그 종목만 개장 후 N분 신규 매수 금지
+#   - QQQ 갭 ≤ -1.8%   : 전 종목 개장 후 N분 신규 매수 금지
+#   확인 불가(시세 없음·휴장)는 차단하지 않습니다 — 기존 NQ·VIX 가드가 fail-closed 를 맡습니다.
+# ============================================================================
+extended:
+  enabled: true
+  index_symbol: "QQQ"
+  symbol_gap_block_pct: 2.5        # 프리/애프터 종목 갭 이 값 이하 → 개장 후 매수 금지
+  index_gap_block_pct: 1.8         # QQQ 갭 이 값 이하 → 전 종목 매수 금지
+  block_minutes_after_open: 30     # 09:30 ET 부터 30분(개장 유예 15분 + 추가 15분)
+  refresh_seconds: 300             # 프리마켓 갭 재측정 주기
+  max_age_hours: 12                # 마지막 연장시간 체결이 이보다 오래되면 값 비움(주말 오인 방지)

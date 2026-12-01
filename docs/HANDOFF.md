@@ -6,7 +6,42 @@
 
 ## 1. 완료된 작업 및 커밋 이력 (`origin/main`)
 
-현재 백엔드 매매 엔진(미국장 10종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`435 passed`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+현재 백엔드 매매 엔진(미국장 10종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`459 passed`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+
+### ⑩ 프리·애프터마켓 갭 감시 + 나스닥 23/5(12/07) 대비 (2026-12-02)
+
+#### ① 연장시간 시세 — 토스는 세션 구분이 없다 (스펙 1.2.28 확인)
+- `/api/v1/prices` 응답 `PriceResponse` 는 **`symbol`·`timestamp`·`lastPrice`·`currency` 뿐**이다. 어느 세션 체결인지 표시하는 필드가 없어, 프리·애프터 현재가를 토스로는 구분할 수 없다.
+- `/api/v1/market-calendar/US` 는 4세션(`dayMarket`·`preMarket`·`regularMarket`·`afterMarket`)의 시작·끝을 내려준다 → **시간대는 토스, 가격은 Yahoo 보조**로 조합했다.
+- `YahooMarketData.extended_quotes(symbols)` (`marketdata/yahoo.py`): `includePrePost=true` 차트 1회/종목 → `parse_extended_quote()` 가
+  프리·애프터·야간 체결가와 **정규장 종가 대비 갭**을 계산한다(프리 기준=직전 정규장 종가, 애프터·야간 기준=당일 정규장 종가).
+  체결이 없으면 `None`(0%로 채우지 않음), 마지막 체결이 12시간보다 오래되면 `stale` 로 버린다(주말 오인 방지).
+- `CompositeMarketData(primary=Toss, indices=Yahoo)` 가 `extended_quotes` 를 Yahoo 로 위임(`extended=` 인자로 교체 가능). `TossMarketData` 는 빈 사전.
+
+#### ② 시그널 보드 표시 (`docs/index.html`, `/api/board`)
+- 카드마다 **`PRE +1.2%` / `POST -2.4%`** 배지(13.2px 굵게) + 갭 차단 시 `갭차단` 빨간 배지.
+- 보드 상단 요약 줄(`#extBar-us`): `애프터마켓 기준 QQQ -0.26% 상승 2 · 하락 8` / 갭 급락 시 빨간 배너로 "QQQ 갭 -1.8% 이하 → 개장 후 30분 신규 매수 정지".
+- 방어막 목록에 `프리·애프터 갭 가드` 한 줄 추가. `docs/sw.js` 캐시 `toss-board-v30`.
+- 봇 내장 페이지(`webui.py`)도 카드에 `프리마켓 $97.20 (-2.80%) · 갭차단` 한 줄을 붙인다.
+- **정규장 중에는 PRE/POST 를 표시하지 않는다**(정규장 등락률과 섞지 않음).
+
+#### ③ 개장 전 급락 가드 `premarket-gap` (`guards/gap.py` + `engine/loop.py`)
+- 종목 갭 ≤ **-2.5%** → 그 종목만, QQQ 갭 ≤ **-1.8%** → 전 종목 **개장 후 30분**(=개장 유예 15분 + 추가 15분) 신규 매수 금지.
+- 측정 시점: 개장 전(`before-open`)·마감 후(`after-close`)에 갭을 재어 `kv premarket_gap` 에 거래일과 함께 저장.
+- 적용 시점: 개장 직후 창 안에서 그 값을 그대로 사용. 봇을 개장 직후에 켜 갭을 놓쳤다면 `session="pre"` 로 한 번 다시 읽는다.
+- 전일 상태는 거래일이 다르면 무시. 시세를 못 받으면 **차단하지 않는다**(막는 건 기존 NQ·VIX·시세 가드).
+- 설정 `config/guards.yaml → extended:` (`enabled`·`symbol_gap_block_pct`·`index_gap_block_pct`·`block_minutes_after_open`·`refresh_seconds`·`max_age_hours`).
+
+#### ④ 나스닥 23/5(2026-12-07 개시) 대비 — `docs/SESSION-23H.md`
+- `config/market_calendar_*.json` 에 `sessions`(프리 04:00~09:30 · 정규 09:30~16:00 · 애프터 16:00~20:00 · 야간 21:00~03:55, `since 2026-12-06`) 추가.
+- `SessionWindow` 에 `pre_start/post_end/overnight_start/overnight_end`·`extended_session()`·`SessionEvaluation.extended` 추가,
+  `StaticUsCalendar.session_at()` 추가. `TossUsCalendar` 는 4세션을 그대로 읽는다.
+- **주문은 계속 정규장 기준**이다 — 토스 주문 API 에 세션 파라미터가 없고 야간은 지정가 전용(금액·시장가 주문 불가).
+  하드코딩된 시각 전수 점검표와 12/07 확인 체크리스트는 `docs/SESSION-23H.md` 3·4장.
+
+#### ⑤ 테스트
+- `tests/test_extended.py` 22건 추가(프리/애프터/야간/stale/강제 pre 파싱 · 갭 가드 경계 · 엔진 차단·창 만료·전일 상태 무시 · 보드 표시 · 4세션 캘린더).
+- 전체 **459 passed**, `scripts/smoke_web.py` 예외/500/JSON 오류 0건.
 
 ### ① 기본 하네스 점검 · AWS 배포 가이드 · 5대 코드 이슈 패치 (`28c8f16`)
 - **AWS 24시간 운영 체크리스트**: `docs/AWS_DEPLOY_CHECKLIST.md` 작성 완료.

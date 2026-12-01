@@ -315,6 +315,12 @@ def print_check(settings: Settings, strategy, guards) -> None:
     )
     print(f"가드: NQ -{guards.market.nq_block_pct}% / VIX {guards.market.vix_block} / 시세지연 {guards.data.max_quote_age_seconds}s")
     print(
+        f"연장시간: 프리 04:00~09:30 · 애프터 16:00~20:00 · 야간(23/5) 21:00~03:55 ET"
+        f" / 갭 가드 {'ON' if guards.extended.enabled else 'OFF'} — 종목 ≤ -{guards.extended.symbol_gap_block_pct}% · "
+        f"{guards.extended.index_symbol} ≤ -{guards.extended.index_gap_block_pct}% → 개장 후 "
+        f"{guards.extended.block_minutes_after_open}분 신규 매수 정지"
+    )
+    print(
         f"계좌: {guards.account.settlement} / PDT {guards.account.pdt_day_trade_limit}회(5영업일, "
         f"${guards.account.pdt_min_equity_usd} 미만) / Kill Switch 일손실 -{guards.kill_switch.daily_loss_pct}% "
         f"· MDD -{guards.kill_switch.mdd_pct}% · API {guards.kill_switch.api_error_window_seconds}초 내 "

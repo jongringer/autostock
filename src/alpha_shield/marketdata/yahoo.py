@@ -10,18 +10,111 @@ from __future__ import annotations
 import logging
 import time
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Sequence
 
 from ..cache import TTLCache
-from ..clock import ET
-from ..models import Bar, Quote
+from ..clock import ET, to_et
+from ..models import Bar, ExtendedQuote, Quote
 from ..net import HttpResponse, HttpTransport, TransportError, UrllibTransport
 from ..numeric import dec, pct4
 
 LOG = logging.getLogger(__name__)
 
 CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+
+
+def _epoch(value: object) -> datetime | None:
+    """Yahoo 의 epoch 초 → ET 시각. 값이 없거나 이상하면 None."""
+    try:
+        if value in (None, ""):
+            return None
+        return datetime.fromtimestamp(int(value), tz=ET)
+    except (TypeError, ValueError, OSError):
+        return None
+
+
+def _dec_or_none(value: object) -> Decimal | None:
+    try:
+        return None if value is None or value == "" else dec(value)
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+
+
+def parse_extended_quote(
+    symbol: str,
+    meta: Mapping[str, Any],
+    bars: Sequence[Bar],
+    now: datetime,
+    *,
+    force_session: str = "",
+    max_age_hours: float = 12.0,
+    source: str = "yahoo",
+) -> ExtendedQuote:
+    """차트 meta + 1분봉(includePrePost) 에서 프리·애프터·야간 시세와 갭을 뽑는다.
+
+    - 프리마켓 갭 기준 = 직전 정규장 종가(`chartPreviousClose`/`previousClose`)
+    - 애프터·야간 갭 기준 = 당일 정규장 종가(정규장 안 마지막 봉)
+    - 정규장 안에서는 표시하지 않는다(`session=""`) — 화면은 정규장 등락률을 쓴다
+    - `force_session="pre"` 는 개장 직후 갭 가드가 그날 프리마켓 갭을 다시 읽을 때 쓴다
+    - 마지막 체결이 `max_age_hours` 보다 오래되면 `stale=True` 로 값을 비운다
+      (휴장일·주말에 지난 세션 프리/애프터를 오늘 값으로 오인하지 않게)
+    """
+    now_et = to_et(now)
+    periods = meta.get("currentTradingPeriod") or {}
+    regular = periods.get("regular") or {}
+    pre_period = periods.get("pre") or {}
+    post_period = periods.get("post") or {}
+    regular_start = _epoch(regular.get("start"))
+    regular_end = _epoch(regular.get("end"))
+    pre_start = _epoch(pre_period.get("start"))
+    post_end = _epoch(post_period.get("end"))
+    previous_close = _dec_or_none(meta.get("chartPreviousClose")) or _dec_or_none(meta.get("previousClose"))
+    if regular_start is None or regular_end is None:
+        return ExtendedQuote(symbol=symbol, source=source)
+
+    regular_bars = [bar for bar in bars if regular_start <= bar.timestamp < regular_end]
+    pre_bars = [
+        bar
+        for bar in bars
+        if bar.timestamp < regular_start and (pre_start is None or bar.timestamp >= pre_start)
+    ]
+    post_bars = [bar for bar in bars if bar.timestamp >= regular_end]
+    regular_close = regular_bars[-1].close if regular_bars else _dec_or_none(meta.get("regularMarketPrice"))
+
+    if force_session == "pre":
+        session, chosen, reference = "pre", (pre_bars[-1] if pre_bars else None), previous_close
+    elif now_et < regular_start:
+        session, chosen, reference = "pre", (pre_bars[-1] if pre_bars else None), previous_close
+    elif now_et < regular_end:
+        return ExtendedQuote(symbol=symbol, source=source)
+    else:
+        chosen = post_bars[-1] if post_bars else None
+        session = "post"
+        if chosen is not None and post_end is not None and chosen.timestamp >= post_end:
+            session = "overnight"
+        reference = regular_close
+
+    if chosen is None:
+        return ExtendedQuote(symbol=symbol, session=session, reference_close=reference, source=source)
+    age_hours = (now_et - chosen.timestamp).total_seconds() / 3600
+    if age_hours > max_age_hours:
+        return ExtendedQuote(
+            symbol=symbol,
+            session="",
+            reference_close=reference,
+            at=chosen.timestamp,
+            source=source,
+            stale=True,
+        )
+    return ExtendedQuote(
+        symbol=symbol,
+        session=session,
+        price=chosen.close,
+        reference_close=reference,
+        at=chosen.timestamp,
+        source=source,
+    )
 
 
 class YahooError(RuntimeError):
@@ -37,9 +130,11 @@ class YahooMarketData:
         cache: TTLCache | None = None,
         sleep=time.sleep,
         clock=None,
+        extended_max_age_hours: float = 12.0,
     ) -> None:
         self.transport = transport or UrllibTransport()
         self.min_interval = min_interval
+        self.extended_max_age_hours = float(extended_max_age_hours)
         self.cache = cache if cache is not None else TTLCache()
         self._sleep = sleep
         self._clock = clock or (lambda: datetime.now(tz=ET))
@@ -53,8 +148,16 @@ class YahooMarketData:
             self._sleep(wait)
         self._last_call = time.monotonic()
 
-    def _chart(self, symbol: str, range_: str, interval: str, ttl: float) -> Mapping[str, Any]:
-        key = f"chart:{symbol}:{range_}:{interval}"
+    def _chart(
+        self,
+        symbol: str,
+        range_: str,
+        interval: str,
+        ttl: float,
+        *,
+        include_prepost: bool = False,
+    ) -> Mapping[str, Any]:
+        key = f"chart:{symbol}:{range_}:{interval}:{'pp' if include_prepost else 'rg'}"
         cached = self.cache.get(key)
         if cached is not None:
             return cached
@@ -65,7 +168,11 @@ class YahooMarketData:
                 response: HttpResponse = self.transport.request(
                     "GET",
                     CHART_URL.format(symbol=symbol),
-                    params={"range": range_, "interval": interval, "includePrePost": "false"},
+                    params={
+                        "range": range_,
+                        "interval": interval,
+                        "includePrePost": "true" if include_prepost else "false",
+                    },
                     headers={"Accept": "application/json"},
                 )
             except TransportError as exc:
@@ -98,7 +205,9 @@ class YahooMarketData:
         return dec(value).quantize(Decimal("0.0001"))
 
     def _bars(self, symbol: str, range_: str, interval: str, ttl: float) -> list[Bar]:
-        result = self._chart(symbol, range_, interval, ttl)
+        return self._bars_from_result(self._chart(symbol, range_, interval, ttl))
+
+    def _bars_from_result(self, result: Mapping[str, Any]) -> list[Bar]:
         timestamps = result.get("timestamp") or []
         quote = ((result.get("indicators") or {}).get("quote") or [{}])[0]
         opens = quote.get("open") or []
@@ -127,6 +236,34 @@ class YahooMarketData:
         return bars
 
     # ------------------------------------------------------------------ 인터페이스
+    def extended_quotes(
+        self,
+        symbols: Sequence[str],
+        *,
+        session: str = "auto",
+        max_age_hours: float | None = None,
+    ) -> Mapping[str, ExtendedQuote]:
+        """프리·애프터·야간 시세 — 정규장 종가 대비 갭 포함. 종목별 1회 차트 호출."""
+        age_limit = self.extended_max_age_hours if max_age_hours is None else float(max_age_hours)
+        force = session if session in ("pre", "post") else ""
+        out: dict[str, ExtendedQuote] = {}
+        for symbol in symbols:
+            try:
+                result = self._chart(symbol, "1d", "1m", ttl=60, include_prepost=True)
+                quote = parse_extended_quote(
+                    symbol,
+                    result.get("meta") or {},
+                    self._bars_from_result(result),
+                    self._clock(),
+                    force_session=force,
+                    max_age_hours=age_limit,
+                )
+            except YahooError as exc:
+                LOG.warning("Yahoo 프리/애프터 시세 실패 %s: %s", symbol, exc)
+                continue
+            out[symbol] = quote
+        return out
+
     def quotes(self, symbols: Sequence[str]) -> Mapping[str, Quote]:
         out: dict[str, Quote] = {}
         for symbol in symbols:

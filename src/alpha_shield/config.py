@@ -542,6 +542,19 @@ class DataGuardConfig:
 
 
 @dataclass(frozen=True)
+class ExtendedGuardConfig:
+    """프리·애프터마켓(연장시간) 시세 · 개장 전 갭 급락 가드."""
+
+    enabled: bool = True
+    index_symbol: str = "QQQ"
+    symbol_gap_block_pct: dec = dec("2.5")
+    index_gap_block_pct: dec = dec("1.8")
+    block_minutes_after_open: int = 30
+    refresh_seconds: int = 300
+    max_age_hours: dec = dec("12")
+
+
+@dataclass(frozen=True)
 class RiskConfig:
     daily_loss_limit_pct: dec
     max_orders_per_minute: int
@@ -561,6 +574,7 @@ class GuardsConfig:
     macro: MacroGuardConfig
     data: DataGuardConfig
     risk: RiskConfig
+    extended: ExtendedGuardConfig = ExtendedGuardConfig()
 
 
 @dataclass(frozen=True)
@@ -955,6 +969,33 @@ def load_guards(path: Path | None = None) -> GuardsConfig:
         ),
         reconcile_qty_tolerance=_num(risk_raw, "reconcile_qty_tolerance", f"{where}:risk"),
     )
+
+    extended_raw = raw.get("extended") or {}
+    extended = ExtendedGuardConfig(
+        enabled=_bool(extended_raw, "enabled", True),
+        index_symbol=str(extended_raw.get("index_symbol", "QQQ")).upper(),
+        symbol_gap_block_pct=(
+            _num(extended_raw, "symbol_gap_block_pct", f"{where}:extended")
+            if "symbol_gap_block_pct" in extended_raw
+            else dec("2.5")
+        ),
+        index_gap_block_pct=(
+            _num(extended_raw, "index_gap_block_pct", f"{where}:extended")
+            if "index_gap_block_pct" in extended_raw
+            else dec("1.8")
+        ),
+        block_minutes_after_open=int(extended_raw.get("block_minutes_after_open", 30)),
+        refresh_seconds=int(extended_raw.get("refresh_seconds", 300)),
+        max_age_hours=(
+            _num(extended_raw, "max_age_hours", f"{where}:extended")
+            if "max_age_hours" in extended_raw
+            else dec("12")
+        ),
+    )
+    if extended.symbol_gap_block_pct <= 0 or extended.index_gap_block_pct <= 0:
+        raise ConfigError(f"{where}: extended 갭 임계는 0보다 큰 양수여야 합니다")
+    if extended.block_minutes_after_open < 0:
+        raise ConfigError(f"{where}: extended.block_minutes_after_open 은 0 이상이어야 합니다")
     return GuardsConfig(
         market=market,
         session=session,
@@ -966,6 +1007,7 @@ def load_guards(path: Path | None = None) -> GuardsConfig:
         macro=macro,
         data=data,
         risk=risk,
+        extended=extended,
     )
 
 

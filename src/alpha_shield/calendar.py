@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-from typing import Protocol
+from typing import Mapping, Protocol
 
 from .clock import ET, KST, at_et, to_et, to_kst
 from .config import GuardsConfig, KrSessionConfig
@@ -21,11 +21,24 @@ LOG = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class SessionWindow:
+    """하루 세션 창.
+
+    정규장(regular)은 판단의 기준이고, 프리·애프터·야간(23/5)은 표시·갭 판정용 보조 창이다.
+    보조 창은 캘린더 설정(config/`market_calendar_*.json`)이나 토스 market-calendar/US
+    응답에서 채운다 — 시각을 코드에 박지 않는다.
+    """
+
     trading_date: date
     regular_start: datetime
     regular_end: datetime
     early_close: bool = False
     source: str = "static"
+    pre_start: datetime | None = None
+    pre_end: datetime | None = None
+    post_start: datetime | None = None
+    post_end: datetime | None = None
+    overnight_start: datetime | None = None
+    overnight_end: datetime | None = None
 
     # --- 기본 상태 ---------------------------------------------------------
     def is_open(self, now: datetime) -> bool:
@@ -117,6 +130,44 @@ class SessionWindow:
         """정규장 개장 전(당일 프리마켓)인가."""
         return to_et(now) < self.regular_start
 
+    # --- 정규장 밖 창 (프리·애프터·야간) -----------------------------------
+    @property
+    def premarket_start(self) -> datetime | None:
+        return self.pre_start
+
+    @property
+    def aftermarket_end(self) -> datetime | None:
+        return self.post_end
+
+    def in_premarket(self, now: datetime) -> bool:
+        et = to_et(now)
+        start = self.pre_start if self.pre_start is not None else self.regular_start.replace(hour=4, minute=0)
+        return start <= et < self.regular_start
+
+    def in_aftermarket(self, now: datetime) -> bool:
+        et = to_et(now)
+        end = self.post_end if self.post_end is not None else self.regular_end.replace(hour=20, minute=0)
+        return self.regular_end <= et < end
+
+    def in_overnight(self, now: datetime) -> bool:
+        """나스닥 23/5 야간장(21:00 ET ~ 익일 03:55 ET) — 절대 시각 비교라 자정을 넘어도 맞는다."""
+        if self.overnight_start is None or self.overnight_end is None:
+            return False
+        return self.overnight_start <= to_et(now) < self.overnight_end
+
+    def extended_session(self, now: datetime) -> str:
+        """지금이 어느 세션인가 — pre | regular | post | overnight | ""(휴장·그 밖)."""
+        et = to_et(now)
+        if self.regular_start <= et < self.regular_end:
+            return "regular"
+        if self.pre_start is not None and self.pre_start <= et < self.regular_start:
+            return "pre"
+        if et >= self.regular_end and (self.post_end is None or et < self.post_end):
+            return "post"
+        if self.in_overnight(et):
+            return "overnight"
+        return ""
+
     def minutes_to_close(self, now: datetime) -> int:
         return int((self.regular_end - to_et(now)).total_seconds() // 60)
 
@@ -127,6 +178,10 @@ class SessionWindow:
             "regular_end": self.regular_end.isoformat(),
             "early_close": self.early_close,
             "source": self.source,
+            "pre_start": None if self.pre_start is None else self.pre_start.isoformat(),
+            "post_end": None if self.post_end is None else self.post_end.isoformat(),
+            "overnight_start": None if self.overnight_start is None else self.overnight_start.isoformat(),
+            "overnight_end": None if self.overnight_end is None else self.overnight_end.isoformat(),
         }
 
 
@@ -136,6 +191,8 @@ class MarketCalendar(Protocol):
     def is_trading_day(self, day: date) -> bool: ...
 
     def trading_days_between(self, start: date, end: date) -> int: ...
+
+    def session_at(self, now: datetime) -> str: ...
 
 
 class _BaseCalendar:
@@ -166,6 +223,22 @@ class _BaseCalendar:
             cursor += timedelta(days=1)
         return count
 
+    def session_at(self, now: datetime) -> str:
+        """지금 세션 — pre | regular | post | overnight | "".
+
+        야간장(21:00~03:55 ET)은 거래일 기준으로 자정을 넘으므로, 전일 야간은 이 날짜 창에서
+        (21:00 전일 ~ 03:55 당일), 당일 저녁 야간은 익일 창에서 찾는다.
+        """
+        et = to_et(now)
+        today = self.session_on(et.date())
+        name = "" if today is None else today.extended_session(et)
+        if name:
+            return name
+        tomorrow = self.session_on(et.date() + timedelta(days=1))
+        if tomorrow is not None and tomorrow.in_overnight(et):
+            return "overnight"
+        return name
+
 
 class StaticUsCalendar(_BaseCalendar):
     """`config/market_calendar_*.json` 기반 폴백 캘린더 (단일 파일·디렉터리·글롭 모두 지원)."""
@@ -186,6 +259,11 @@ class StaticUsCalendar(_BaseCalendar):
         early_closes: dict[date, str] = {}
         open_time = "09:30"
         close_time = "16:00"
+        pre_open = "04:00"
+        post_close = "20:00"
+        overnight_open: str | None = None
+        overnight_close: str | None = None
+        overnight_since: date | None = None
         for file_path in files:
             raw = json.loads(Path(file_path).read_text(encoding="utf-8"))
             open_time = str(raw.get("regular", {}).get("open", open_time))
@@ -194,8 +272,24 @@ class StaticUsCalendar(_BaseCalendar):
             early_closes.update(
                 {date.fromisoformat(day): str(close) for day, close in raw.get("early_closes", {}).items()}
             )
+            sessions = raw.get("sessions") or {}
+            if sessions:
+                pre_open = str((sessions.get("pre") or {}).get("open", pre_open))
+                post_close = str((sessions.get("post") or {}).get("close", post_close))
+                overnight = sessions.get("overnight") or {}
+                overnight_open = None if overnight.get("open") is None else str(overnight["open"])
+                overnight_close = (
+                    None if overnight.get("close") is None else str(overnight["close"])
+                )
+                if overnight.get("since"):
+                    overnight_since = date.fromisoformat(str(overnight["since"]))
         self.open_time = open_time
         self.close_time = close_time
+        self.pre_open = pre_open
+        self.post_close = post_close
+        self.overnight_open = overnight_open
+        self.overnight_close = overnight_close
+        self.overnight_since = overnight_since
         self.holidays = frozenset(holidays)
         self.early_closes = early_closes
         self.source = f"static:{files[0].name}" if len(files) == 1 else f"static:{files[0].name}..{files[-1].name}"
@@ -207,12 +301,27 @@ class StaticUsCalendar(_BaseCalendar):
             self._session_cache[day] = None
             return None
         close = self.early_closes.get(day, self.close_time)
+        overnight_ok = (
+            self.overnight_open is not None
+            and self.overnight_close is not None
+            and (self.overnight_since is None or day >= self.overnight_since)
+        )
         window = SessionWindow(
             trading_date=day,
             regular_start=at_et(day, self.open_time),
             regular_end=at_et(day, close),
             early_close=day in self.early_closes,
             source=self.source,
+            pre_start=at_et(day, self.pre_open),
+            pre_end=at_et(day, self.open_time),
+            post_start=at_et(day, close),
+            post_end=at_et(day, self.post_close),
+            overnight_start=(
+                at_et(day - timedelta(days=1), str(self.overnight_open)) if overnight_ok else None
+            ),
+            overnight_end=(
+                at_et(day, str(self.overnight_close)) if overnight_ok else None
+            ),
         )
         self._session_cache[day] = window
         return window
@@ -241,12 +350,27 @@ class TossUsCalendar(_BaseCalendar):
             return None
         start = datetime.fromisoformat(regular["startTime"]).astimezone(ET)
         end = datetime.fromisoformat(regular["endTime"]).astimezone(ET)
+
+        def _at(block: object, key: str) -> datetime | None:
+            raw = (block or {}).get(key) if isinstance(block, Mapping) else None
+            return None if not raw else datetime.fromisoformat(str(raw)).astimezone(ET)
+
+        pre = today.get("preMarket") or {}
+        post = today.get("afterMarket") or {}
+        day_market = today.get("dayMarket") or {}
         return SessionWindow(
             trading_date=day,
             regular_start=start,
             regular_end=end,
             early_close=(end.hour, end.minute) != (16, 0),
             source=self.source,
+            pre_start=_at(pre, "startTime"),
+            pre_end=start,
+            post_start=end,
+            post_end=_at(post, "endTime"),
+            # 토스는 정규장 밖 네 번째 세션을 dayMarket(한국 낮 시간대 = 미국 야간)으로 내려준다.
+            overnight_start=_at(day_market, "startTime"),
+            overnight_end=_at(day_market, "endTime"),
         )
 
     def session_on(self, day: date) -> SessionWindow | None:
@@ -281,9 +405,13 @@ class SessionGuard:
         if window is None:
             return SessionEvaluation(window=None, is_open=False, reason="market-holiday")
         if now < window.regular_start:
-            return SessionEvaluation(window=window, is_open=False, reason="before-open")
+            return SessionEvaluation(
+                window=window, is_open=False, reason="before-open", extended=window.extended_session(now)
+            )
         if now >= window.regular_end:
-            return SessionEvaluation(window=window, is_open=False, reason="after-close")
+            return SessionEvaluation(
+                window=window, is_open=False, reason="after-close", extended=window.extended_session(now)
+            )
         open_delay = self.config.entry_open_delay_min
         close_buffer = self.config.entry_close_buffer_min
         entry_start, entry_end = window.entry_window(
@@ -294,6 +422,7 @@ class SessionGuard:
                 window=window,
                 is_open=True,
                 reason="opening-grace",
+                extended="regular",
                 fractional_sell_allowed=window.fractional_sell_allowed(
                     now, self.config.fractional_close_buffer_min
                 ),
@@ -304,6 +433,7 @@ class SessionGuard:
                 is_open=True,
                 reason="closing-grace",
                 entry_allowed=False,
+                extended="regular",
                 fractional_sell_allowed=window.fractional_sell_allowed(
                     now, self.config.fractional_close_buffer_min
                 ),
@@ -312,6 +442,7 @@ class SessionGuard:
             window=window,
             is_open=True,
             entry_allowed=True,
+            extended="regular",
             fractional_sell_allowed=window.fractional_sell_allowed(
                 now, self.config.fractional_close_buffer_min
             ),
@@ -510,6 +641,7 @@ class SessionEvaluation:
     entry_allowed: bool = False
     fractional_sell_allowed: bool = False
     reason: str = ""
+    extended: str = ""  # pre | regular | post | overnight | "" — 표시·갭 판정용
 
     @property
     def can_trade_sell(self) -> bool:
@@ -522,5 +654,6 @@ class SessionEvaluation:
             "entry_allowed": self.entry_allowed,
             "fractional_sell_allowed": self.fractional_sell_allowed,
             "reason": self.reason,
+            "extended": self.extended,
             "window": None if self.window is None else self.window.to_dict(),
         }

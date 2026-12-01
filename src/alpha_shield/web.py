@@ -43,8 +43,9 @@ from .indicators import (
     wilder_rsi,
 )
 from .guards.account import AccountRegulationGuard
+from .guards.gap import GapGuardState, gap_state_from_dict, in_open_block_window
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
-from .models import Bar, CycleReport, Position, Quote
+from .models import Bar, CycleReport, ExtendedQuote, Position, Quote
 from .numeric import ZERO, dec, pct4
 from .reporting.performance import (
     ensure_initial_deposit,
@@ -82,6 +83,7 @@ STATUS_REASONS = {
     "hod-unavailable": "장중고점 결측",
     "invalid-price": "가격 이상",
     "quote-missing": "시세 없음",
+    "premarket-gap": "갭 급락 · 매수 금지",
     "quote-stale": "시세 지연",
     "quote-timestamp-missing": "시세 시각 없음",
     "daily-bars-stale": "일봉 지연",
@@ -164,6 +166,8 @@ class MarketSnapshot:
     kospi_change_pct: Decimal | None = None
     kospi_price: Decimal | None = None
     vix: Decimal | None = None
+    extended: dict[str, ExtendedQuote] = field(default_factory=dict)
+    extended_errors: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     complete: bool = False
     fetching: bool = False
@@ -181,6 +185,8 @@ class MarketSnapshot:
             kospi_change_pct=self.kospi_change_pct,
             kospi_price=self.kospi_price,
             vix=self.vix,
+            extended=dict(self.extended),
+            extended_errors=list(self.extended_errors),
             errors=list(self.errors),
             complete=self.complete,
             fetching=self.fetching,
@@ -194,11 +200,20 @@ class SnapshotFeed:
     그래서 받는 즉시 하나씩 공개(publish)해 화면이 먼저 뜨도록 한다.
     """
 
-    def __init__(self, market_data, symbols: Sequence[str], *, refresh_seconds: float = 60.0, clock=now_et) -> None:
+    def __init__(
+        self,
+        market_data,
+        symbols: Sequence[str],
+        *,
+        refresh_seconds: float = 60.0,
+        clock=now_et,
+        session_provider: Callable[[], object] | None = None,
+    ) -> None:
         self.market_data = market_data
         self.symbols = tuple(dict.fromkeys(symbols))
         self.refresh_seconds = max(15.0, float(refresh_seconds))
         self.clock = clock
+        self.session_provider = session_provider
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -239,6 +254,7 @@ class SnapshotFeed:
             self._fetch_daily(symbol)
         for symbol in self.symbols:
             self._fetch_intraday(symbol)
+        self._fetch_extended()
         self._fetch_indices()
 
         def finish(snap: MarketSnapshot) -> None:
@@ -246,6 +262,41 @@ class SnapshotFeed:
             snap.fetching = False
 
         self._publish(finish)
+
+    def _want_extended(self) -> bool:
+        """프리·애프터 시세는 정규장 밖에서만 모은다(정규장 중 10회 추가 호출 낭비 방지)."""
+        if self.session_provider is None:
+            return True
+        try:
+            session = self.session_provider()
+        except Exception:  # noqa: BLE001 - 세션 판정 실패는 수집 생략
+            return False
+        reason = getattr(session, "reason", "")
+        return reason in ("before-open", "after-close")
+
+    def _fetch_extended(self) -> None:
+        """프리·애프터 시세는 정규장 밖에서만 새로 받는다.
+
+        정규장 중에는 마지막으로 받은 값을 그대로 둔다 — 개장 직후 갭 가드가 그날
+        프리마켓 갭을 그대로 볼 수 있어야 하기 때문이다(화면에는 표시하지 않는다).
+        """
+        if not self._want_extended():
+            return
+        getter = getattr(self.market_data, "extended_quotes", None)
+        if getter is None:
+            return
+        try:
+            quotes = dict(getter(self.symbols))
+        except Exception as exc:  # noqa: BLE001 - 연장시간 시세는 보조 정보
+            LOG.debug("프리/애프터 시세 실패: %s", exc)
+            self._publish(lambda snap: snap.extended_errors.append(str(exc)))
+            return
+
+        def apply(snap: MarketSnapshot) -> None:
+            snap.extended = quotes
+            snap.extended_errors = []
+
+        self._publish(apply)
 
     def _note_error(self, message: str) -> None:
         LOG.debug("스냅샷 경고: %s", message)
@@ -604,7 +655,13 @@ class WebApp:
             pass
         self._macro, self._macro_error = self._load_macro()
         symbols = list(strategy.universe.symbols)
-        self.feed = SnapshotFeed(market_data, symbols, refresh_seconds=refresh_seconds, clock=clock)
+        self.feed = SnapshotFeed(
+            market_data,
+            symbols,
+            refresh_seconds=refresh_seconds,
+            clock=clock,
+            session_provider=lambda: self.session_guard.evaluate(self.clock()),
+        )
         # ---- 코스피(원화) — 별도 원장·캘린더·시세 공급
         self.kr_strategy = kr_strategy
         self.kr_repo_factory = kr_repo_factory
@@ -695,7 +752,32 @@ class WebApp:
             )
             session = self.session_guard.evaluate(now)
             guards_view = self._guards_view(snapshot, session, today, repo, equity)
-            universe = self._universe_view(snapshot, now, positions, today)
+            gap_state = self._gap_state(repo, snapshot, session, today)
+            gap_cfg = self.guards.extended
+            gap_effective = bool(
+                gap_state is not None
+                and gap_state.trade_date == today
+                and (
+                    not session.is_open
+                    or (
+                        session.window is not None
+                        and in_open_block_window(
+                            now, session.window.regular_start, gap_cfg.block_minutes_after_open
+                        )
+                    )
+                )
+            )
+            universe = self._universe_view(
+                snapshot,
+                now,
+                positions,
+                today,
+                gap_state=gap_state,
+                gap_effective=gap_effective,
+                ext_visible=(
+                    not session.is_open or getattr(session, "extended", "") in ("pre", "post", "overnight")
+                ),
+            )
             kill_view = self._kill_switch_view(repo)
             return {
                 "ok": True,
@@ -741,6 +823,7 @@ class WebApp:
                 "buy_halt": self._buy_halt_view(kill_view),
                 "account_rules": self._account_rules_view(repo, today, equity),
                 "session": self._session_view(session, now),
+                "extended": self._extended_view(snapshot, session, gap_state, now),
                 "guards": guards_view,
                 "universe": universe,
                 "universe_note": self._universe_note(snapshot, now),
@@ -935,6 +1018,94 @@ class WebApp:
             "minutes_to_close": window.minutes_to_close(now) if window is not None and session.is_open else None,
         }
 
+    # ---------------------------------------------------- 프리·애프터 갭
+    def _gap_state(self, repo: Repo | None, snapshot: MarketSnapshot, session, today: date):
+        """봇이 남긴 갭 측정이 우선, 없으면 지금 스냅샷의 프리/애프터 시세로 직접 판단."""
+        cfg = self.guards.extended
+        if not cfg.enabled:
+            return None
+        if repo is not None:
+            try:
+                stored = gap_state_from_dict(repo.kv_get_json("premarket_gap"))
+            except Exception:  # noqa: BLE001
+                stored = None
+            if stored is not None and stored.trade_date == today:
+                return stored
+        quotes = snapshot.extended or {}
+        if not quotes:
+            return None
+        index_quote = quotes.get(cfg.index_symbol.upper())
+        index_gap = None if index_quote is None else index_quote.change_pct
+        gaps = {symbol: quote.change_pct for symbol, quote in quotes.items()}
+        index_blocked = index_gap is not None and index_gap <= -cfg.index_gap_block_pct
+        blocked = tuple(
+            sorted(sym for sym, gap in gaps.items() if gap is not None and gap <= -cfg.symbol_gap_block_pct)
+        )
+        extended_session = ""
+        for quote in quotes.values():
+            if quote.session:
+                extended_session = quote.session
+                break
+        return GapGuardState(
+            trade_date=today,
+            measured_at=snapshot.updated_at,
+            index_symbol=cfg.index_symbol.upper(),
+            index_gap_pct=index_gap,
+            index_blocked=index_blocked,
+            symbol_gaps=gaps,
+            blocked_symbols=blocked,
+            session=extended_session or "pre",
+        )
+
+    def _extended_view(
+        self, snapshot: MarketSnapshot, session, gap_state, now: datetime
+    ) -> dict[str, Any]:
+        """보드 상단 요약 — 지금이 프리/애프터인지, QQQ 갭, 갭 급락 종목·가드 상태."""
+        cfg = self.guards.extended
+        quotes = snapshot.extended or {}
+        session_name = getattr(session, "extended", "") or ""
+        if not session_name:
+            for quote in quotes.values():
+                if quote.session:
+                    session_name = quote.session
+                    break
+        labels = {
+            "pre": "프리마켓",
+            "regular": "정규장",
+            "post": "애프터마켓",
+            "overnight": "야간(23/5)",
+        }
+        changed = [quote.change_pct for quote in quotes.values() if quote.change_pct is not None]
+        in_window = bool(
+            session.is_open
+            and session.window is not None
+            and in_open_block_window(now, session.window.regular_start, cfg.block_minutes_after_open)
+        )
+        index_quote = quotes.get(cfg.index_symbol.upper())
+        index_gap = None if index_quote is None else index_quote.change_pct
+        if index_gap is None and gap_state is not None:
+            index_gap = gap_state.index_gap_pct
+        return {
+            "enabled": cfg.enabled,
+            "session": session_name,
+            "label": labels.get(session_name, ""),
+            "as_of": _kst(snapshot.updated_at, "%m-%d %H:%M:%S") if snapshot.updated_at else None,
+            "index_symbol": cfg.index_symbol.upper(),
+            "index_price": _money(None if index_quote is None else index_quote.price),
+            "index_gap_pct": _num(index_gap, 2),
+            "count": len(changed),
+            "up": sum(1 for value in changed if value > ZERO),
+            "down": sum(1 for value in changed if value < ZERO),
+            "symbol_gap_block_pct": _s(cfg.symbol_gap_block_pct),
+            "index_gap_block_pct": _s(cfg.index_gap_block_pct),
+            "block_minutes_after_open": cfg.block_minutes_after_open,
+            "blocked": list([] if gap_state is None else gap_state.blocked_symbols),
+            "index_blocked": bool(gap_state is not None and gap_state.index_blocked),
+            "guard_active": bool(gap_state is not None and gap_state.active and in_window),
+            "guard_window": in_window,
+            "errors": list(snapshot.extended_errors),
+        }
+
     def _crash_guard_view(self, snapshot: MarketSnapshot) -> dict[str, Any]:
         """급락 3중 신호 상태 — QQQ 당일 등락률·VIX 로 매수 차단/손절 축소 여부를 보여준다."""
         cfg = self.strategy.exit
@@ -1034,6 +1205,7 @@ class WebApp:
                            else f"Yahoo 헤드라인 BLOCK 키워드 {len(self.guards.news.block_keywords)}개"),
             },
             "crash": self._crash_guard_view(snapshot),
+            "premarket_gap": self._gap_guard_view(snapshot, session, today, repo),
             "macro": {
                 "status": macro_status,
                 "today_events": list(macro_today),
@@ -1053,6 +1225,82 @@ class WebApp:
                 if repo is not None
                 else {"active": False, "reason": "", "detail": {}}
             ),
+        }
+
+    def _gap_guard_view(self, snapshot, session, today: date, repo: Repo | None = None) -> dict[str, Any]:
+        """개장 전 갭 급락 가드 상태 — 보드 방어막 목록에 그대로 표시한다."""
+        cfg = self.guards.extended
+        if not cfg.enabled:
+            return {
+                "status": "off",
+                "label": "프리·애프터 갭 가드 꺼짐",
+                "detail": "guards.yaml extended.enabled=false",
+                "blocked": [],
+            }
+        now = self.clock()
+        state = self._gap_state(repo, snapshot, session, today)
+        in_window = bool(
+            session.is_open
+            and session.window is not None
+            and in_open_block_window(now, session.window.regular_start, cfg.block_minutes_after_open)
+        )
+        thresholds = (
+            f"종목 ≤ -{cfg.symbol_gap_block_pct}% · {cfg.index_symbol.upper()} ≤ -{cfg.index_gap_block_pct}% "
+            f"→ 개장 후 {cfg.block_minutes_after_open}분 신규 매수 금지"
+        )
+        if state is None:
+            return {
+                "status": "unknown",
+                "label": "프리·애프터 시세 확인 안 됨",
+                "detail": thresholds,
+                "blocked": [],
+                "index_gap_pct": None,
+                "index_symbol": cfg.index_symbol.upper(),
+                "guard_window": in_window,
+            }
+        index = "—" if state.index_gap_pct is None else f"{state.index_gap_pct:+.2f}%"
+        active_now = state.active and in_window
+        after_window = state.active and session.is_open and not in_window
+        if active_now and state.index_blocked:
+            label = f"{state.index_symbol} {index} 급락 — 개장 후 {cfg.block_minutes_after_open}분 매수 정지 중"
+            status = "block"
+        elif active_now:
+            label = f"갭 급락 {len(state.blocked_symbols)}종목 — {cfg.block_minutes_after_open}분 매수 정지 중"
+            status = "block"
+        elif after_window:
+            what = (
+                f"{state.index_symbol} {index}"
+                if state.index_blocked
+                else f"갭 급락 {len(state.blocked_symbols)}종목"
+            )
+            label = (
+                f"{what} 측정됨 · 적용 창(개장 후 {cfg.block_minutes_after_open}분) 지남 — 매수 재개"
+            )
+            status = "pass"
+        elif state.index_blocked:
+            label = (
+                f"{state.index_symbol} {index} 급락 — 개장 직후 {cfg.block_minutes_after_open}분 매수 정지 예정"
+            )
+            status = "armed"
+        elif state.active:
+            label = (
+                f"갭 급락 {len(state.blocked_symbols)}종목 — 개장 직후 "
+                f"{cfg.block_minutes_after_open}분 해당 종목 매수 정지 예정"
+            )
+            status = "armed"
+        else:
+            label = f"{state.index_symbol} {index} · 갭 급락 없음"
+            status = "pass"
+        return {
+            "status": status,
+            "label": label,
+            "detail": thresholds,
+            "blocked": list(state.blocked_symbols)[:6],
+            "index_symbol": state.index_symbol or cfg.index_symbol.upper(),
+            "index_gap_pct": _num(state.index_gap_pct, 2),
+            "measured_at": _kst(state.measured_at, "%m-%d %H:%M:%S"),
+            "guard_window": in_window,
+            "block_minutes_after_open": cfg.block_minutes_after_open,
         }
 
     def _session_detail(self, session) -> str:
@@ -1124,12 +1372,22 @@ class WebApp:
         now: datetime,
         positions: Sequence[Position],
         today: date,
+        gap_state=None,
+        gap_effective: bool = True,
+        ext_visible: bool = True,
     ) -> list[dict[str, Any]]:
         held = {position.symbol for position in positions}
         entry_cfg = self.strategy.entry
+        gap_cfg = self.guards.extended
+        gap_window = bool(gap_state is not None and gap_effective and gap_cfg.enabled)
         out: list[dict[str, Any]] = []
         for symbol in self.strategy.universe.symbols:
             quote = snapshot.quotes.get(symbol)
+            ext = (snapshot.extended or {}).get(symbol) if ext_visible else None
+            ext_change = None if ext is None else ext.change_pct
+            gap_blocked = bool(
+                gap_window and gap_state is not None and gap_state.blocks(symbol)
+            )
             daily = snapshot.daily.get(symbol) or []
             intraday = snapshot.intraday.get(symbol) or []
             price = quote.last_price if quote is not None else None
@@ -1150,6 +1408,11 @@ class WebApp:
                     "rvol": None, "surge_pct": None, "entry_mode": "pullback",
                     "status": "nodata", "status_label": STATUS_REASONS["no-data"], "reason": "no-data",
                     "held": symbol in held,
+                    "ext_session": "" if ext is None else ext.session,
+                    "ext_price": None if ext is None else _money(ext.price),
+                    "ext_change_pct": None if ext_change is None else _num(ext_change, 2),
+                    "ext_at": None if ext is None or ext.at is None else _kst(ext.at, "%m-%d %H:%M"),
+                    "gap_blocked": gap_blocked,
                 })
                 continue
             rvol, surge_pct = volume_metrics(daily, intraday, price)
@@ -1174,6 +1437,8 @@ class WebApp:
                 gap = pct4((price - sma200) / sma200 * Decimal(100))
             if symbol in held:
                 status, label, reason = "held", "보유 중", "held"
+            elif gap_blocked:
+                status, label, reason = "waiting", STATUS_REASONS["premarket-gap"], "premarket-gap"
             elif evaluation.allowed and evaluation.entry_mode == "breakout":
                 status, label, reason = "ready", STATUS_REASONS["breakout"], "breakout"
             elif evaluation.allowed:
@@ -1205,6 +1470,11 @@ class WebApp:
                 "status_label": label,
                 "reason": reason,
                 "held": symbol in held,
+                "ext_session": "" if ext is None else ext.session,
+                "ext_price": None if ext is None else _money(ext.price),
+                "ext_change_pct": None if ext_change is None else _num(ext_change, 2),
+                "ext_at": None if ext is None or ext.at is None else _kst(ext.at, "%m-%d %H:%M"),
+                "gap_blocked": gap_blocked,
             })
         return out
 

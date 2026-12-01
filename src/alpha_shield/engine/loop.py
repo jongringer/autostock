@@ -26,6 +26,13 @@ from ..guards.account import AccountRegulationGuard
 from ..guards.data import DataGuard, TickGuard
 from ..guards.events import EarningsGuard
 from ..guards.filings import FilingsGuard
+from ..guards.gap import (
+    GapGuardState,
+    describe_gap,
+    evaluate_gap_guard,
+    gap_state_from_dict,
+    in_open_block_window,
+)
 from ..guards.macro import MacroGuard
 from ..guards.market import MarketGuard
 from ..guards.news import NewsGuard
@@ -94,6 +101,7 @@ STOP_FAMILY = ("stop_loss", "eod_preemptive_stop", "panic-dump-exit", "vwap-brea
 MARKET_INDEX_SYMBOL = "QQQ"
 MIN_QTY = Decimal("0.000001")
 KV_PREMARKET_QUEUE = "premarket_sell_queue"
+KV_GAP_GUARD = "premarket_gap"
 DEFAULT_FAST_INTERVAL_SECONDS = 15
 
 
@@ -202,6 +210,7 @@ class Engine:
         self._vix_date: date | None = None
         self._market_crash: MarketCrash | None = None
         self._market_crash_notified: date | None = None
+        self._gap_state: GapGuardState | None = None
 
     # ================================================================== 공개
     def bootstrap(self) -> None:
@@ -269,6 +278,7 @@ class Engine:
         now = self.clock.now()
         today = et_date(now)
         session = self.session_guard.evaluate(now)
+        self._refresh_gap_state(now, today, session)
         if not session.is_open:
             if session.reason == "before-open":
                 return self._run_premarket(now, today, session)
@@ -352,11 +362,22 @@ class Engine:
         blocked.extend(gate_reasons)
         if allowed:
             crashed_today = self._crash_guard_symbols(today)
+            gap_state = self._gap_state
             for symbol in universe:
                 if symbol in positions:
                     continue
                 if symbol in crashed_today:
                     blocked.append(f"{symbol}:abnormal-crash")
+                    continue
+                if (
+                    gap_state is not None
+                    and session.window is not None
+                    and in_open_block_window(
+                        now, session.window.regular_start, self.guards_config.extended.block_minutes_after_open
+                    )
+                    and gap_state.blocks(symbol)
+                ):
+                    blocked.append(f"{symbol}:premarket-gap")
                     continue
                 quote = quotes.get(symbol)
                 bars = self._daily_bars(symbol, {})
@@ -500,6 +521,92 @@ class Engine:
                 error=str(exc),
                 streak=self.kill_switch.api_error_streak(),
             )
+
+    # ================================================================== 프리·애프터 갭 가드
+    def _refresh_gap_state(
+        self, now: datetime, today: date, session: SessionEvaluation
+    ) -> GapGuardState | None:
+        """개장 전·마감 후에 프리/애프터 갭을 재고, 개장 직후 창에는 그 값을 그대로 쓴다.
+
+        시세 조회 실패는 매매를 막지 않는다(마지막 측정값 유지). 갭 가드는 '본 것이 나쁠 때만'
+        막는 보조 방어막이고, 확인 불가 fail-closed 는 NQ·VIX·시세 가드가 맡는다.
+        """
+        cfg = self.guards_config.extended
+        self._gap_state = None
+        if not cfg.enabled:
+            return None
+        if session.reason == "before-open":
+            self._gap_state = self._measure_gap(now, today, "pre")
+            return self._gap_state
+        if session.reason == "after-close":
+            self._gap_state = self._measure_gap(now, today, "post")
+            return self._gap_state
+        if not session.is_open:
+            return None
+        stored = self.gap_guard_state(today)
+        if stored is not None:
+            self._gap_state = stored
+            return stored
+        # 개장 직후에 봇을 막 켠 경우: 그날 프리마켓 갭을 한 번 더 읽어 판단한다.
+        window = session.window
+        if window is not None and in_open_block_window(now, window.regular_start, cfg.block_minutes_after_open):
+            self._gap_state = self._measure_gap(now, today, "pre")
+        return self._gap_state
+
+    def gap_guard_state(self, today: date | None = None) -> GapGuardState | None:
+        try:
+            state = gap_state_from_dict(self.repo.kv_get_json(KV_GAP_GUARD))
+        except Exception as exc:  # noqa: BLE001 - 손상된 kv 는 가드 미적용
+            LOG.warning("프리/애프터 갭 상태 읽기 실패: %s", exc)
+            return None
+        if state is None:
+            return None
+        if today is not None and state.trade_date != today:
+            return None
+        return state
+
+    def _measure_gap(self, now: datetime, today: date, extended_session: str) -> GapGuardState | None:
+        cfg = self.guards_config.extended
+        stored = self.gap_guard_state(today)
+        if (
+            stored is not None
+            and stored.session == extended_session
+            and stored.measured_at is not None
+            and 0 <= (now - stored.measured_at).total_seconds() < cfg.refresh_seconds
+        ):
+            return stored
+        getter = getattr(self.market_data, "extended_quotes", None)
+        if getter is None:  # 프리/애프터 시세를 주지 않는 시세 모듈
+            return stored
+        symbols = sorted(set(self.strategy.universe.symbols) | {cfg.index_symbol.upper()})
+        try:
+            quotes = dict(getter(symbols, session=extended_session))
+        except TypeError:  # session 인자를 받지 않는 구현 호환
+            try:
+                quotes = dict(getter(symbols))
+            except Exception as exc:  # noqa: BLE001
+                LOG.warning("프리/애프터 시세 조회 실패 — 이전 측정값 유지: %s", exc)
+                return stored
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning("프리/애프터 시세 조회 실패 — 이전 측정값 유지: %s", exc)
+            return stored
+        if not quotes:
+            return stored
+        state = evaluate_gap_guard(quotes, cfg, now=now, trade_date=today, session=extended_session)
+        try:
+            self.repo.kv_set_json(KV_GAP_GUARD, state.to_dict())
+        except Exception as exc:  # noqa: BLE001 - 기록 실패가 판단을 막지 않게
+            LOG.warning("프리/애프터 갭 상태 기록 실패: %s", exc)
+        if state.active and (stored is None or not stored.active):
+            self.alerter.notify(
+                "warning",
+                describe_gap(state, cfg),
+                index_gap=None if state.index_gap_pct is None else str(state.index_gap_pct),
+                blocked=list(state.blocked_symbols),
+                symbol_threshold=str(cfg.symbol_gap_block_pct),
+                index_threshold=str(cfg.index_gap_block_pct),
+            )
+        return state
 
     # ================================================================== 프리마켓
     def _run_premarket(self, now: datetime, today: date, session: SessionEvaluation) -> CycleReport:
@@ -1061,6 +1168,14 @@ class Engine:
         crash = self._market_crash
         if crash is not None and crash.active:
             reasons.append("market:index-crash")
+        gap = self._gap_state
+        if (
+            gap is not None
+            and gap.index_blocked
+            and session.window is not None
+            and in_open_block_window(now, session.window.regular_start, self.guards_config.extended.block_minutes_after_open)
+        ):
+            reasons.append("market:premarket-gap")
         macro = self.macro_guard.decision()
         if not macro.allowed:
             reasons.append(f"macro:{macro.reason}")

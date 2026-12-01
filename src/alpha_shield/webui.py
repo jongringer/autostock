@@ -1105,6 +1105,13 @@ PAGE = r"""<!doctype html>
       core.appendChild(st);
       card.appendChild(core);
 
+      if (u.ext_change_pct !== null && u.ext_change_pct !== undefined){
+        var extTag = u.ext_session === "pre" ? "프리마켓" : (u.ext_session === "post" ? "애프터마켓" : "야간장");
+        var extLine = el("div", "core-line");
+        extLine.innerHTML = extTag + " <b>" + usd(u.ext_price) + " (" + pct(u.ext_change_pct) + ")</b>" + (u.gap_blocked ? " · <b>갭차단</b>" : "");
+        card.appendChild(extLine);
+      }
+
       var kv = el("div", "kv");
       function row(k, v){ var d = el("div"); d.appendChild(el("span", null, k)); d.appendChild(el("b", null, v)); kv.appendChild(d); }
       row("ATR(20)", mag(u.atr_pct));
@@ -1115,7 +1122,12 @@ PAGE = r"""<!doctype html>
 
       box.appendChild(card);
     });
-    $("universeFoot").textContent = s.universe_note || "";
+    var ext = s.extended || {};
+    var extNote = (ext.label && ext.label !== "정규장")
+      ? ext.label + " 기준 · " + (ext.index_symbol || "QQQ") + " " + pct(ext.index_gap_pct)
+        + (ext.blocked && ext.blocked.length ? " · 갭차단 " + ext.blocked.slice(0, 4).join(" ") : "") + " · "
+      : "";
+    $("universeFoot").textContent = extNote + (s.universe_note || "");
   }
 
   function renderPositions(s){
