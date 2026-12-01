@@ -201,8 +201,10 @@ class TC806StopLossEODCooldown(unittest.TestCase):
     def test_next_trading_day_reentry_allowed(self):
         self.h.cycle()
         self.h.clock.advance(300)
-        self.h.quote("NVDA", 91)
+        # ATR ~6% → 손절 상한 -9.0%: -9.4%에서 손절된다(넓은 손절로 일상 흔들림은 버팀)
+        self.h.quote("NVDA", 87)
         self.h.cycle()
+        self.assertIsNone(self.h.repo.position("NVDA"))
 
         self.h.clock.set(et(2026, 12, 2, 10, 30))
         self.h.daily("NVDA", spread="0.03")
@@ -907,6 +909,137 @@ class VolumeBreakoutCycleTests(unittest.TestCase):
         finally:
             h.repo.close()
             h.tmp.cleanup()
+
+
+
+# ====================================================================== 급락 3중 신호
+class CrashExitEngineTests(unittest.TestCase):
+    """패닉 셀·지수 급락·VWAP 붕괴가 엔진 사이클에서 실제 매도로 이어지는지."""
+
+    def setUp(self):
+        self.h = Harness()
+
+    def tearDown(self):
+        self.h.close()
+
+    def _panic_bars(self, start_price="100"):
+        """25봉 횡보(거래량 1,000) + 5봉 -2.5% 급락(거래량 5,000)."""
+        start = self.h.now - timedelta(minutes=30)
+        prices = [start_price] * 25 + ["99.2", "98.6", "98.0", "97.8", "97.5"]
+        volumes = ["1000"] * 25 + ["5000"] * 5
+        return [
+            Bar(
+                timestamp=start + timedelta(minutes=idx),
+                open=dec(price),
+                high=dec(price),
+                low=dec(price),
+                close=dec(price),
+                volume=dec(volumes[idx]),
+            )
+            for idx, price in enumerate(prices)
+        ]
+
+    def _sell_reasons(self, report):
+        reasons = []
+        for result in report.sells:
+            record = self.h.repo.order_by_client_id(result.client_order_id)
+            if record is not None:
+                reasons.append(record.reason)
+        return reasons
+
+    def test_panic_dump_exits_before_normal_stop(self):
+        self.h.seed_position("NVDA", "1", "100", price="100")
+        self.h.md.set_intraday("NVDA", self._panic_bars())
+        self.h.quote("NVDA", 97.5)  # -2.5% — 기본 손절(-5%) 훨씬 전
+
+        report = self.h.cycle()
+
+        self.assertEqual(len(report.sells), 1)
+        self.assertIn("panic-dump-exit", self._sell_reasons(report))
+        self.assertIsNone(self.h.repo.position("NVDA"))
+        self.assertEqual(self.h.repo.cooldown_reason("NVDA"), "stop_loss_eod")
+
+    def test_quiet_tape_does_not_exit(self):
+        self.h.seed_position("NVDA", "1", "100", price="100")
+        start = self.h.now - timedelta(minutes=30)
+        bars = [
+            Bar(
+                timestamp=start + timedelta(minutes=idx),
+                open=dec("100"), high=dec("100"), low=dec("100"), close=dec("100"),
+                volume=dec("1000"),
+            )
+            for idx in range(30)
+        ]
+        self.h.md.set_intraday("NVDA", bars)
+        self.h.quote("NVDA", 99.0)  # -1.0% 잔잔한 흔들림
+
+        report = self.h.cycle()
+        self.assertEqual(report.sells, ())
+        self.assertIsNotNone(self.h.repo.position("NVDA"))
+
+    def test_market_crash_blocks_buys_and_tightens_stop(self):
+        # QQQ 당일 -2.5% → 시장 급락
+        self.h.daily("QQQ", [100] * 220)
+        self.h.quote("QQQ", 97.5)
+        self.h.seed_position("NVDA", "1", "100", price="96.8")  # -3.2%
+        self.h.quote("NVDA", 96.8)
+
+        report = self.h.cycle()
+
+        self.assertIn("market:index-crash", report.blocked)
+        self.assertIn("market-crash-tight-stop", self._sell_reasons(report))
+        self.assertEqual(report.buys, ())
+        self.assertIsNone(self.h.repo.position("NVDA"))
+
+    def test_market_crash_sells_only_after_tight_stop_hit(self):
+        self.h.daily("QQQ", [100] * 220)
+        self.h.quote("QQQ", 97.5)
+        self.h.seed_position("NVDA", "1", "100", price="97.2")  # -2.8% (조인 손절 -3% 미달)
+        self.h.quote("NVDA", 97.2)
+
+        report = self.h.cycle()
+
+        self.assertIn("market:index-crash", report.blocked)
+        self.assertEqual(report.sells, ())
+        self.assertIsNotNone(self.h.repo.position("NVDA"))
+
+    def test_vwap_breakdown_exits(self):
+        self.h.seed_position("NVDA", "1", "100", price="96.4")
+        start = self.h.now - timedelta(minutes=23)
+        prices = ["100"] * 20 + ["96.6", "96.5", "96.4"]
+        bars = [
+            Bar(
+                timestamp=start + timedelta(minutes=idx),
+                open=dec(price), high=dec(price), low=dec(price), close=dec(price),
+                volume=dec("1000"),
+            )
+            for idx, price in enumerate(prices)
+        ]
+        self.h.md.set_intraday("NVDA", bars)
+        self.h.quote("NVDA", 96.4)
+
+        report = self.h.cycle()
+
+        self.assertIn("vwap-breakdown-exit", self._sell_reasons(report))
+        self.assertIsNone(self.h.repo.position("NVDA"))
+
+    def test_early_session_does_not_fire(self):
+        self.h.seed_position("NVDA", "1", "100", price="96.0")
+        start = self.h.now - timedelta(minutes=8)
+        bars = [
+            Bar(
+                timestamp=start + timedelta(minutes=idx),
+                open=dec("100"), high=dec("100"), low=dec("96"), close=dec("96"),
+                volume=dec("5000"),
+            )
+            for idx in range(8)
+        ]
+        self.h.md.set_intraday("NVDA", bars)
+        self.h.quote("NVDA", 96.0)  # -4% 지만 손절선(-5%) 전이고, 봉도 부족
+
+        report = self.h.cycle()
+        self.assertEqual(report.sells, ())
+        self.assertIsNotNone(self.h.repo.position("NVDA"))
 
 
 if __name__ == "__main__":

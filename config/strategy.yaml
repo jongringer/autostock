@@ -101,6 +101,17 @@ exit:
   trailing_drawdown_pct: 2.0     # 고점 대비 -2.0% 이탈 시 청산
   cooldown_seconds: 900          # 일반 청산 후 재진입 15분 쿨다운
   stop_loss_eod_cooldown: true   # 동일 종목 손절 시 당일 재진입 금지 (EOD)
+  # ── 급락 3중 조기 손절 (2026-12-02) ─────────────────────────────────
+  crash_exit_enabled: true         # 급락 신호 기반 조기 손절 사용
+  panic_dump_drop_pct: 2.0         # 최근 5~10분 -2.0% 이상 급락 +
+  panic_dump_rvol: 2.5             # RVOL(중앙값) ≥ 2.5x 동시 → 즉시 손절(panic-dump-exit)
+  panic_dump_lookback_bars: 10     # 급락 측정 창(분)
+  vwap_breakdown_pnl_pct: 2.0      # 평가손익 -2.0% 이하 +
+  vwap_breakdown_hod_pct: 3.5      # 장중 고점 대비 -3.5% 이상 +
+  vwap_breakdown_bars: 3           # 당일 VWAP 아래 3봉 연속 → 조기 손절(vwap-breakdown-exit)
+  market_crash_index_pct: 2.0      # 지수(QQQ) 당일 -2.0% 이하 또는
+  market_crash_vix: 28.0           # VIX ≥ 28 → 신규 매수 전면 차단 + 보유 손절 -3.0% 축소
+  market_crash_stop_pct: 3.0       # 시장 급락 시 보유 손절선(market-crash-tight-stop)
   force_exit_buffer_min: 15      # 마감 15분 전부터 신규 매수 금지 (청산은 계속)
 
 paper:

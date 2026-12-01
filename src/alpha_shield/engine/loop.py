@@ -44,10 +44,11 @@ from ..models import (
     Position,
     Quote,
 )
-from ..numeric import ZERO, dec, qty6
+from ..numeric import ZERO, dec, pct4, qty6
 from ..safety import AccountKillSwitch, DailyRiskGuard, HaltSwitch, LiveOrdersDisabled, OrderRateGuard
 from ..state.repo import Repo
 from ..strategy.cooldown import REASON_STOP_LOSS_EOD, CooldownBook
+from ..strategy.crash import CrashExit, MarketCrash, evaluate_crash_exit, market_crash_state
 from ..strategy.entry import (
     EntryEvaluation,
     SymbolInputs,
@@ -86,7 +87,8 @@ PURPOSE_BY_REASON = {
     "eod_preemptive_time_exit": "x",
 }
 
-STOP_FAMILY = ("stop_loss", "eod_preemptive_stop")
+STOP_FAMILY = ("stop_loss", "eod_preemptive_stop", "panic-dump-exit", "vwap-breakdown-exit", "market-crash-tight-stop")
+MARKET_INDEX_SYMBOL = "QQQ"
 MIN_QTY = Decimal("0.000001")
 KV_PREMARKET_QUEUE = "premarket_sell_queue"
 DEFAULT_FAST_INTERVAL_SECONDS = 15
@@ -195,6 +197,8 @@ class Engine:
         self.halt = HaltSwitch(halt_file) if halt_file is not None else None
         self._vix_value: Decimal | None = None
         self._vix_date: date | None = None
+        self._market_crash: MarketCrash | None = None
+        self._market_crash_notified: date | None = None
 
     # ================================================================== 공개
     def bootstrap(self) -> None:
@@ -306,6 +310,9 @@ class Engine:
 
         report = CycleReport(at=now, equity_usd=equity, cash_usd=cash, notes=tuple(manual_notes))
         blocked: list[str] = []
+
+        # 시장 급락 상태 — 보유 손절선 축소(매도)와 신규 매수 차단(매수)에 함께 쓴다.
+        self._market_crash = self._market_crash_now(quotes, today, now)
 
         # ---------------------------------------------------------- (1) Kill Switch
         kill_tripped = self._kill_switch_gate(now, today, equity, blocked)
@@ -811,6 +818,7 @@ class Engine:
             price = quote.last_price
             trail_high = self._trail_high(symbol)
             atr = self._position_atr_pct(symbol)
+            crash = self._crash_exit_for(position, symbol, price, today, intraday_cache)
             evaluation = evaluate_exit(
                 position,
                 price,
@@ -819,6 +827,7 @@ class Engine:
                 calendar_days_held=calendar_days,
                 trail_high=trail_high,
                 atr_pct=atr,
+                crash=crash,
             )
 
             if evaluation.arm_trailing:
@@ -1045,6 +1054,9 @@ class Engine:
         market = self.market_guard.check()
         if not market.allowed:
             reasons.append(f"market:{market.reason}")
+        crash = self._market_crash
+        if crash is not None and crash.active:
+            reasons.append("market:index-crash")
         macro = self.macro_guard.decision()
         if not macro.allowed:
             reasons.append(f"macro:{macro.reason}")
@@ -1351,6 +1363,87 @@ class Engine:
         self._vix_date = today
         self._vix_value = value
         return value
+
+    # ================================================================== 급락 신호
+    def _live_vix(self, today: date) -> Decimal | None:
+        """실시간 VIX(5분봉 최근값) — 실패 시 일봉 종가로 대체."""
+        value: Decimal | None = None
+        try:
+            value = self.market_data.last_price(self.guards_config.market.vix_symbol)
+        except Exception as exc:  # noqa: BLE001 - 급락 판정은 다른 축(지수)으로 계속
+            LOG.warning("VIX 실시간 조회 실패: %s", exc)
+        return value if value is not None else self._vix_close(today)
+
+    def _index_change_pct(self, quotes: Mapping[str, Quote], today: date) -> Decimal | None:
+        """지수(QQQ) 당일 등락률 — 유니버스 시세가 없으면 일봉 종가로 대체."""
+        quote = quotes.get(MARKET_INDEX_SYMBOL)
+        try:
+            bars = self._daily_bars(MARKET_INDEX_SYMBOL, {})
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning("지수 일봉 조회 실패 %s: %s", MARKET_INDEX_SYMBOL, exc)
+            return None
+        if not bars:
+            return None
+        price = quote.last_price if quote is not None else bars[-1].close
+        if price is None or price <= ZERO:
+            return None
+        _closes, change = live_closes(bars, price, today)
+        return change
+
+    def _market_crash_now(self, quotes: Mapping[str, Quote], today: date, now: datetime) -> MarketCrash:
+        """QQQ 당일 -2.0% 이하 또는 VIX ≥ 28 → 시장 급락(매수 정지 + 손절 -3.0% 축소)."""
+        cfg = self.strategy.exit
+        if not cfg.crash_exit_enabled:
+            return MarketCrash(active=False, index_symbol=MARKET_INDEX_SYMBOL)
+        state = market_crash_state(
+            self._index_change_pct(quotes, today),
+            self._live_vix(today),
+            index_symbol=MARKET_INDEX_SYMBOL,
+            index_limit_pct=cfg.market_crash_index_pct,
+            vix_limit=cfg.market_crash_vix,
+        )
+        if state.active and self._market_crash_notified != today:
+            self._market_crash_notified = today
+            self.alerter.notify(
+                "error",
+                "시장 급락 감지 — 신규 매수 전면 차단 + 보유 손절 -3.0%로 축소",
+                index=state.index_symbol,
+                index_change_pct=None if state.index_change_pct is None else str(state.index_change_pct),
+                vix=None if state.vix is None else str(state.vix),
+                reasons=list(state.reasons),
+            )
+        if not state.active:
+            self._market_crash_notified = None
+        return state
+
+    def _crash_exit_for(
+        self,
+        position: Position,
+        symbol: str,
+        price: Decimal,
+        today: date,
+        intraday_cache: dict[str, list[Bar]],
+    ) -> CrashExit:
+        """패닉 셀·VWAP 붕괴 신호 — 장 초반(유효 분봉 15개 미만)은 모두 꺼진다."""
+        market_crash = bool(self._market_crash is not None and self._market_crash.active)
+        return evaluate_crash_exit(
+            self.strategy.exit,
+            daily=self._daily_bars(symbol, {}),
+            intraday=self._intraday_bars_cached(symbol, intraday_cache),
+            price=price,
+            avg_price=position.avg_price,
+            market_crash=market_crash,
+            hod_filter=self.strategy.entry.hod_outlier_filter,
+        )
+
+    def _intraday_bars_cached(self, symbol: str, cache: dict[str, list[Bar]]) -> list[Bar]:
+        if symbol not in cache:
+            try:
+                cache[symbol] = list(self.market_data.intraday_bars(symbol, minutes=390))
+            except Exception as exc:  # noqa: BLE001
+                LOG.warning("1분봉 조회 실패 %s: %s", symbol, exc)
+                cache[symbol] = []
+        return cache[symbol]
 
     def _position_atr_pct(self, symbol: str) -> Decimal | None:
         """보유 종목 손절선 산정용 ATR(20)% — 조회 실패는 None(고정 -5% 폴백)."""

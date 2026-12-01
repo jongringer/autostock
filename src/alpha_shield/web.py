@@ -56,12 +56,15 @@ from .reporting.performance import (
 )
 from .safety import AccountKillSwitch, HaltSwitch, LiveOrdersDisabled, SafetyLock
 from .state.repo import Repo
+from .strategy.crash import market_crash_state
 from .strategy.entry import SymbolInputs, breakout_window_open, entry_threshold_pct, evaluate_entry
 from .strategy.exit import hold_days, stop_loss_pct
 from .strategy.slots import free_slots
 from .webui import PAGE
 
 LOG = logging.getLogger(__name__)
+
+CRASH_INDEX_SYMBOL = "QQQ"
 
 STATUS_REASONS = {
     "ok": "진입 조건 충족",
@@ -925,6 +928,33 @@ class WebApp:
             "minutes_to_close": window.minutes_to_close(now) if window is not None and session.is_open else None,
         }
 
+    def _crash_guard_view(self, snapshot: MarketSnapshot) -> dict[str, Any]:
+        """급락 3중 신호 상태 — QQQ 당일 등락률·VIX 로 매수 차단/손절 축소 여부를 보여준다."""
+        cfg = self.strategy.exit
+        index_change = snapshot.changes.get(CRASH_INDEX_SYMBOL)
+        state = market_crash_state(
+            index_change,
+            snapshot.vix,
+            index_symbol=CRASH_INDEX_SYMBOL,
+            index_limit_pct=cfg.market_crash_index_pct,
+            vix_limit=cfg.market_crash_vix,
+        )
+        return {
+            "active": state.active,
+            "index_symbol": state.index_symbol,
+            "index_change_pct": _num(index_change, 2),
+            "index_limit_pct": _s(cfg.market_crash_index_pct),
+            "vix": _num(snapshot.vix, 2),
+            "vix_limit": _s(cfg.market_crash_vix),
+            "tight_stop_pct": _s(cfg.market_crash_stop_pct),
+            "reasons": list(state.reasons),
+            "label": (
+                f"시장 급락 — 매수 정지 · 보유 손절 -{cfg.market_crash_stop_pct}%"
+                if state.active
+                else "정상 (지수·VIX 급락 없음)"
+            ),
+        }
+
     def _guards_view(
         self,
         snapshot: MarketSnapshot,
@@ -996,6 +1026,7 @@ class WebApp:
                 "detail": ("가드 꺼짐" if not self.guards.news.enabled
                            else f"Yahoo 헤드라인 BLOCK 키워드 {len(self.guards.news.block_keywords)}개"),
             },
+            "crash": self._crash_guard_view(snapshot),
             "macro": {
                 "status": macro_status,
                 "today_events": list(macro_today),

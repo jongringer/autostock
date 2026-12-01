@@ -252,8 +252,11 @@ def test_status_payload_shape(harness):
     assert len(body["universe"]) == 10
     assert {item["symbol"] for item in body["universe"]} == set(UNIVERSE)
     assert set(body["guards"]) == {
-        "market", "session", "events", "filings", "news", "macro", "data", "account", "kill_switch"
+        "market", "session", "events", "filings", "news", "macro", "data", "account", "kill_switch", "crash"
     }
+    assert body["guards"]["crash"]["index_symbol"] == "QQQ"
+    assert body["guards"]["crash"]["tight_stop_pct"] == "3"
+    assert body["guards"]["crash"]["active"] is False
     assert body["kill_switch"]["active"] is False
     assert body["account_rules"]["settlement"] == "cash"
     assert body["safety"]["live_allowed"] is False

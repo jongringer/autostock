@@ -144,6 +144,49 @@ def robust_intraday_high(
     return hod if hod > ZERO else None
 
 
+def vwap_series(bars: Sequence[Bar]) -> list[Decimal | None]:
+    """당일 누적 VWAP(거래량 가중 평균 단가) 시계열 — 거래량 0 구간은 직전 값 유지."""
+    out: list[Decimal | None] = []
+    cum_pv = ZERO
+    cum_vol = ZERO
+    for bar in bars:
+        volume = bar.volume if bar.volume > ZERO else ZERO
+        cum_pv += bar.typical * volume
+        cum_vol += volume
+        out.append(cum_pv / cum_vol if cum_vol > ZERO else None)
+    return out
+
+
+def session_vwap(bars: Sequence[Bar]) -> Decimal | None:
+    """당일 VWAP — 봉이 없거나 거래량 합이 0 이면 None(0 나누기 금지)."""
+    total_pv = ZERO
+    total_vol = ZERO
+    for bar in bars:
+        if bar.volume <= ZERO:
+            continue
+        total_pv += bar.typical * bar.volume
+        total_vol += bar.volume
+    if total_vol <= ZERO:
+        return None
+    return total_pv / total_vol
+
+
+def below_vwap_streak(bars: Sequence[Bar], vwap: Decimal | None = None) -> int:
+    """최근 봉이 VWAP 아래(종가 기준)로 몇 봉 연속 머물렀는지.
+
+    `vwap` 을 주지 않으면 당일 누적 VWAP 시계열을 쓴다(각 봉 시점의 VWAP).
+    """
+    if not bars:
+        return 0
+    series = vwap_series(bars) if vwap is None else [vwap] * len(bars)
+    streak = 0
+    for bar, line in zip(reversed(bars), reversed(series)):
+        if line is None or bar.close >= line:
+            break
+        streak += 1
+    return streak
+
+
 def bollinger_band_width(closes: Sequence[Decimal], period: int = 20) -> Decimal | None:
     """(선택 지표) 볼린저 밴드 폭 — 진단 로그용."""
     if len(closes) < period:

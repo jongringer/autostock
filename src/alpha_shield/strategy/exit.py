@@ -1,8 +1,13 @@
-"""청산 판정 — 손절 / VIX 가변 목표 익절 / 시간청산 / 트레일링 전환.
+"""청산 판정 — 손절 / VIX 가변 목표 익절 / 시간청산 / 트레일링 전환 / 급락 조기 손절.
 
 v3.3:
 - 시간청산 만기 시 +3.0% 이상 상승 추세 종목은 고점 대비 -2.0% 트레일링으로 전환(옵션).
 - 14:50~14:58 ET 선제 청산은 엔진이 세션 창과 함께 판단한다(여기서는 순수 규칙만).
+
+v3.5(2026-12-02):
+- 손절은 변동성 연동: 눌림 단일 `max(-5.0%, -1.5×ATR%)` (상한 -9.0%).
+- 급락 3중 신호(`strategy/crash.py`)를 받으면 기본 손절선 전에 조기 청산한다.
+  `panic-dump-exit` / `vwap-breakdown-exit` / `market-crash-tight-stop`.
 """
 
 from __future__ import annotations
@@ -13,6 +18,7 @@ from decimal import Decimal
 from ..config import ExitConfig
 from ..models import Position
 from ..numeric import HUNDRED, ZERO, pct4
+from .crash import CrashExit
 
 
 @dataclass(frozen=True)
@@ -90,15 +96,31 @@ def evaluate_exit(
     calendar_days_held: int,
     trail_high: Decimal | None = None,
     atr_pct: Decimal | None = None,
+    crash: CrashExit | None = None,
 ) -> ExitEvaluation:
     if position.avg_price <= 0:
         return ExitEvaluation(position.symbol, False, "invalid-position", Decimal("0"))
     pct = pct4((last_price - position.avg_price) / position.avg_price * HUNDRED)
 
+    crash_on = bool(crash is not None and cfg.crash_exit_enabled)
+    if crash_on and crash is not None and crash.panic_dump:
+        # 단기 투매 — 기본 손절선까지 기다리지 않는다.
+        return ExitEvaluation(position.symbol, True, "panic-dump-exit", pct, last_price)
+    if crash_on and crash is not None and crash.vwap_breakdown:
+        # VWAP 붕괴 — 추세가 꺾였으므로 손절선까지 기다리지 않는다.
+        return ExitEvaluation(position.symbol, True, "vwap-breakdown-exit", pct, last_price)
+
     stop_pct = stop_loss_pct(position, cfg, atr_pct)
+    tight = bool(crash_on and crash is not None and crash.market_crash)
+    if tight and cfg.market_crash_stop_pct < stop_pct:
+        stop_pct = cfg.market_crash_stop_pct
     if pct <= -stop_pct:
         return ExitEvaluation(
-            position.symbol, True, "stop_loss", pct, position.avg_price * (Decimal(1) - stop_pct / HUNDRED)
+            position.symbol,
+            True,
+            "market-crash-tight-stop" if tight else "stop_loss",
+            pct,
+            position.avg_price * (Decimal(1) - stop_pct / HUNDRED),
         )
 
     target = position.tp_target_pct

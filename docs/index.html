@@ -4980,6 +4980,18 @@
                 <div class="rule-k"><span class="ok">✓</span>만기 전 조기 트레일링</div>
                 <div class="rule-v">+4.5% 이상 수익 도달 즉시 고점 대비 -2.0% 트레일링 가동</div>
               </div>
+              <div class="rule-row">
+                <div class="rule-k"><span class="ok">⚡</span>패닉 셀 즉시 손절</div>
+                <div class="rule-v">최근 5~10분 -2.0%↑ 급락 + RVOL(중앙값) ≥ 2.5x 동시 → 기본 손절선 전 즉시 청산 (panic-dump-exit)</div>
+              </div>
+              <div class="rule-row">
+                <div class="rule-k"><span class="ok">⚡</span>지수 급락 방어</div>
+                <div class="rule-v">QQQ 당일 -2.0% 이하 또는 VIX ≥ 28 → 신규 매수 전면 정지 + 보유 손절 -3.0%로 축소 (market-crash-tight-stop)</div>
+              </div>
+              <div class="rule-row">
+                <div class="rule-k"><span class="ok">⚡</span>VWAP 붕괴 손절</div>
+                <div class="rule-v">손실 -2.0% 이하 + 장중 고점 대비 -3.5% + 당일 VWAP 아래 3봉 연속 → 추세 붕괴로 조기 청산 (vwap-breakdown-exit)</div>
+              </div>
             </div>
           </div>
           <div class="card flat">
@@ -6326,9 +6338,11 @@
       const sf = st.safety || {};
       const ks = st.kill_switch || {};
       const ar = st.account_rules || {};
+      const crash = (st.guards || {}).crash || {};
       $("safety").innerHTML = `
     <div class="check"><span class="ok ${sf.halted ? 'no' : ''}">${sf.halted ? "!" : "✓"}</span><span style="flex:1">킬 스위치</span><span class="muted" style="font-size:13.5px">${sf.halted ? "정지" : "정상"}</span></div>
     <div class="check"><span class="ok ${ks.active ? 'no' : ''}">${ks.active ? "!" : "✓"}</span><span style="flex:1">계좌 Kill Switch</span><span class="muted" style="font-size:13.5px">${ks.active ? ("발동 · " + (ks.reason || "정지")) : "대기"}</span>${(ks.active || sf.halted) && state.token ? '<button type="button" id="ksResetBtn" class="pill" style="min-height:34px;padding:4px 12px;font-size:12.5px;font-weight:800">해제</button>' : ''}</div>
+    <div class="check"><span class="ok ${crash.active ? 'no' : ''}">${crash.active ? "!" : "✓"}</span><span style="flex:1">급락 방어 (QQQ·VIX)</span><span class="muted" style="font-size:13.5px">${crash.label || "정상"}</span></div>
     <div class="check"><span class="ok ${sf.live_allowed ? '' : 'no'}">${sf.live_allowed ? "✓" : "!"}</span><span style="flex:1">실주문 잠금</span><span class="muted" style="font-size:13.5px">${sf.live_allowed ? "열림" : "잠김"}</span></div>
     <div class="check"><span class="ok">✓</span><span style="flex:1">계좌 규정</span><span class="muted" style="font-size:13.5px">${ar.label || "시작 전"}</span></div>
     <div class="check"><span class="ok">✓</span><span style="flex:1">보유 대조</span><span class="muted" style="font-size:13.5px">${(sf.reconcile && sf.reconcile.ok) ? "일치" : "확인 필요"}</span></div>`;

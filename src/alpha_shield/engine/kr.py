@@ -51,6 +51,7 @@ from ..safety import AccountKillSwitch, DailyRiskGuard, HaltSwitch
 from ..state.repo import Repo
 from ..strategy.cooldown import REASON_STOP_LOSS_EOD, CooldownBook
 from ..strategy.entry import EntryEvaluation, SymbolInputs, evaluate_add, evaluate_entry
+from ..strategy.crash import CrashExit, MarketCrash, evaluate_crash_exit
 from ..strategy.exit import evaluate_exit, hold_days, preemptive_near_stop_pct, stop_loss_pct, vix_take_profit_pct
 from ..strategy.kr_sizing import KrAllocation, allocate_add, allocate_entries
 from ..strategy.signals import SignalBook
@@ -130,6 +131,8 @@ class KrEngine:
         self.data_guard = DataGuard(guards_config.data)
         self.cooldown = CooldownBook(repo, strategy.exit.cooldown_seconds)
         self.signals = SignalBook(repo, strategy.entry.signal_redelivery_rsi_max)
+        self._market_crash: MarketCrash | None = None
+        self._market_crash_notified: date | None = None
 
     # ------------------------------------------------------------------ 사이클
     def run_cycle(self) -> CycleReport:
@@ -167,6 +170,9 @@ class KrEngine:
 
         report = CycleReport(at=now, equity_usd=equity, cash_usd=cash, currency="KRW", notes=tuple(manual_notes))
         blocked: list[str] = []
+
+        # 코스피 지수 급락(내장 가드) — 보유 손절선 축소와 매수 차단에 함께 쓴다.
+        self._market_crash = self._kospi_crash_state(quotes, today, now)
 
         # ---------------------------------------------------------- (0) 킬 스위치
         kill_tripped = self._kill_switch_gate(now, today, equity, blocked)
@@ -361,6 +367,7 @@ class KrEngine:
                 calendar_days_held=calendar_days,
                 trail_high=trail_high,
                 atr_pct=atr_pct(self._daily_bars(position.symbol), self.strategy.entry.atr_period),
+                crash=self._crash_exit_for(position, quote.last_price),
             )
             reason = evaluation.reason
             if session.preemptive and window is not None and reason == "hold":
@@ -462,8 +469,7 @@ class KrEngine:
             reasons.append("market:kospi-crash")
         return reasons
 
-    def _kospi_market_crash(self, quotes: Mapping[str, Quote], today: date) -> bool:
-        """코스피 10종목 내장 시장 가드 — 4종목 이상 시세 확보 시 평균 등락률 <= -2.0% 또는 과반(>=3종목) 동반 <= -2.5% 급락이면 매수 차단."""
+    def _kospi_changes(self, quotes: Mapping[str, Quote], today: date) -> list[Decimal]:
         changes: list[Decimal] = []
         for symbol in self.strategy.universe.symbols:
             quote = quotes.get(symbol)
@@ -473,11 +479,55 @@ class KrEngine:
             _closes, chg = live_closes(bars, quote.last_price, today)
             if chg is not None:
                 changes.append(chg)
-        if len(changes) < 4:
-            return False
-        avg_change = sum(changes, ZERO) / Decimal(len(changes))
-        severe = sum(1 for c in changes if c <= dec("-2.5"))
-        return avg_change <= dec("-2.0") or (severe >= 3 and severe * 2 >= len(changes))
+        return changes
+
+    def _kospi_market_crash(self, quotes: Mapping[str, Quote], today: date) -> bool:
+        """코스피 10종목 내장 시장 가드 — 4종목 이상 시세 확보 시 평균 등락률 <= -2.0% 또는 과반(>=3종목) 동반 <= -2.5% 급락이면 매수 차단."""
+        return self._kospi_crash_state(quotes, today, None).active
+
+    def _kospi_crash_state(self, quotes: Mapping[str, Quote], today: date, now: datetime | None) -> MarketCrash:
+        """코스피 급락 상태 — 미국 VIX 를 쓰지 않고 국장 종목 등락률만으로 판정한다."""
+        cfg = self.strategy.exit
+        if not cfg.crash_exit_enabled:
+            return MarketCrash(active=False, index_symbol="KOSPI")
+        changes = self._kospi_changes(quotes, today)
+        active = False
+        avg_change: Decimal | None = None
+        reasons: list[str] = []
+        if len(changes) >= 4:
+            avg_change = sum(changes, ZERO) / Decimal(len(changes))
+            severe = sum(1 for c in changes if c <= dec("-2.5"))
+            if avg_change <= -abs(cfg.market_crash_index_pct):
+                reasons.append("kospi-crash")
+            if severe >= 3 and severe * 2 >= len(changes):
+                reasons.append("kospi-broad-decline")
+            active = bool(reasons)
+        if active and now is not None and self._market_crash_notified != today:
+            self._market_crash_notified = today
+            self.alerter.notify(
+                "error",
+                "코스피 급락 감지 — 신규 매수 전면 차단 + 보유 손절 -3.0%로 축소",
+                avg_change_pct=None if avg_change is None else str(avg_change),
+                reasons=list(reasons),
+            )
+        if not active:
+            self._market_crash_notified = None
+        return MarketCrash(
+            active=active, index_symbol="KOSPI", index_change_pct=avg_change, reasons=tuple(reasons)
+        )
+
+    def _crash_exit_for(self, position: Position, price: Decimal) -> CrashExit:
+        return evaluate_crash_exit(
+            self.strategy.exit,
+            daily=self._daily_bars(position.symbol),
+            intraday=self._intraday_bars(position.symbol),
+            price=price,
+            avg_price=position.avg_price,
+            market_crash=bool(self._market_crash is not None and self._market_crash.active),
+            auction_window=KR_AUCTION_WINDOW,
+            bar_tz=KST,
+            hod_filter=self.strategy.entry.hod_outlier_filter,
+        )
 
     def _process_buys(
         self,
