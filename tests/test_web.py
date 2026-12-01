@@ -492,7 +492,9 @@ def test_halt_off_also_resets_account_kill_switch(harness):
     assert status == 200 and body["ok"] is True
     repo = harness.repo()
     try:
-        assert AccountKillSwitch(repo, harness.guards.kill_switch).active is False
+        kill = AccountKillSwitch(repo, harness.guards.kill_switch)
+        assert kill.active is False
+        assert kill.api_error_streak() == 0  # 남아 있으면 한 번 실패로 곧바로 재발동한다
     finally:
         repo.close()
 

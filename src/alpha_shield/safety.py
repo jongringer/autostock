@@ -175,6 +175,9 @@ class AccountKillSwitch:
         self.repo.kv_set_json(
             KV_KILL_SWITCH, {"active": False, "reason": "", "at": None, "reset_at": now.isoformat()}
         )
+        # 연속 오류 횟수도 같이 지운다. 남겨 두면 해제 직후 한 번만 더 실패해도
+        # 기준(기본 6회)을 넘겨 곧바로 다시 Safe Halt 가 걸린다.
+        self.repo.kv_set(KV_API_ERRORS, "0")
 
     # ------------------------------------------------------------------ 점검
     def check_daily_loss(self, equity, equity_open, now: datetime, *, trade_date=None) -> bool:
