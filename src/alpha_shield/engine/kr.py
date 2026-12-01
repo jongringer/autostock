@@ -360,11 +360,16 @@ class KrEngine:
                 trading_days_held=trading_days,
                 calendar_days_held=calendar_days,
                 trail_high=trail_high,
+                atr_pct=atr_pct(self._daily_bars(position.symbol), self.strategy.entry.atr_period),
             )
             reason = evaluation.reason
             if session.preemptive and window is not None and reason == "hold":
                 # 15:10~15:18 선제 청산 — 손절선 0.5%p 이내로 붙었거나, 시간청산 만기면 오버나잇 대신 정리한다.
-                near = preemptive_near_stop_pct(position, self.strategy.exit)
+                near = preemptive_near_stop_pct(
+                    position,
+                    self.strategy.exit,
+                    atr_pct(self._daily_bars(position.symbol), self.strategy.entry.atr_period),
+                )
                 pnl_pct = pct4((quote.last_price - position.avg_price) / position.avg_price * HUNDRED)
                 if pnl_pct <= -near:
                     reason = "eod_preemptive_stop"
@@ -775,7 +780,13 @@ class KrEngine:
                     "name": self.strategy.name(position.symbol),
                     "qty": str(position.qty),
                     "avg_price": str(position.avg_price),
-                    "stop_pct": str(stop_loss_pct(position, self.strategy.exit)),
+                    "stop_pct": str(
+                        stop_loss_pct(
+                            position,
+                            self.strategy.exit,
+                            atr_pct(self._daily_bars(position.symbol), self.strategy.entry.atr_period),
+                        )
+                    ),
                 }
                 for position in self.repo.positions()
             ],

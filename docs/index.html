@@ -2305,7 +2305,7 @@
       border-color: rgba(77, 136, 255, .34)
     }
 
-    /* 라이브 타겟 게이지 바 (손절 ◀── 평단 ── +3%트레일링 ──▶ 익절) */
+    /* 라이브 타겟 게이지 바 (손절 ◀── 평단 ── +4.5%트레일링 ──▶ 익절) */
     .gauge-box {
       margin: 10px 0 8px;
       padding: 11px 13px;
@@ -4974,11 +4974,11 @@
               </div>
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">✓</span>포지션별 전용 손절선</div>
-                <div class="rule-v">눌림 단일 -5.0% · 물타기 후 -3.5% · 돌파 전용 -3.0% (물타기 금지)</div>
+                <div class="rule-v">눌림 단일 max(-5.0%, -1.5×ATR%)·상한 -9.0% · 물타기 후 -3.5% · 돌파 전용 -3.0% (물타기 금지)</div>
               </div>
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">✓</span>만기 전 조기 트레일링</div>
-                <div class="rule-v">+3.0% 이상 수익 도달 즉시 고점 대비 -2.0% 트레일링 가동</div>
+                <div class="rule-v">+4.5% 이상 수익 도달 즉시 고점 대비 -2.0% 트레일링 가동</div>
               </div>
             </div>
           </div>
@@ -6187,13 +6187,13 @@
         const span = Math.abs(stopPct) + tpPct;
         const dotLeft = clamp(((pnl - stopPct) / Math.max(span, 1)) * 100, 3, 97);
         const avgLeft = clamp((Math.abs(stopPct) / Math.max(span, 1)) * 100, 10, 90);
-        const trailLeft = clamp(((3 - stopPct) / Math.max(span, 1)) * 100, 15, 92);
+        const trailLeft = clamp(((4.5 - stopPct) / Math.max(span, 1)) * 100, 15, 92);
         const modeTag = isBrk
           ? `<span class="tag brk">⚡ 돌파 80%</span>`
           : `<span class="tag pull">🛡️ 눌림목 50%</span>`;
         const trailTxt = p.trailing
           ? `가동 중 (고점 ${m(p.trailing.high)} · -${p.trailing.stop_pct}%)`
-          : (pnl >= 3 ? "조기 트레일링 활성(+3%↑)" : "+3.0% 도달 시 즉시 가동");
+          : (pnl >= 4.5 ? "조기 트레일링 활성(+4.5%↑)" : "+4.5% 도달 시 즉시 가동");
         const nm = p.name || symbolName(p.symbol, isKr ? "KR" : "US");
         return `<div class="card slot active-slot">
       <div class="head">
@@ -6210,12 +6210,12 @@
         </div>
         <div class="gauge-track">
           <span class="gauge-mark" style="left:${avgLeft}%" title="평단가"></span>
-          <span class="gauge-mark trail" style="left:${trailLeft}%" title="+3.0% 조기 트레일링 발동선"></span>
+          <span class="gauge-mark trail" style="left:${trailLeft}%" title="+4.5% 조기 트레일링 발동선"></span>
           <span class="gauge-dot ${pnl >= 0 ? '' : 'neg'}" style="left:${dotLeft}%"></span>
         </div>
         <div class="gauge-foot">
           <span>평단 ${m(avg)}</span>
-          <span style="color:#8ef4d0">● +3% 조기트레일링</span>
+          <span style="color:#8ef4d0">● +4.5% 조기트레일링</span>
           <span>현재 ${m(last)}</span>
         </div>
       </div>

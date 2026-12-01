@@ -803,6 +803,7 @@ class Engine:
 
             price = quote.last_price
             trail_high = self._trail_high(symbol)
+            atr = self._position_atr_pct(symbol)
             evaluation = evaluate_exit(
                 position,
                 price,
@@ -810,6 +811,7 @@ class Engine:
                 trading_days_held=trading_days,
                 calendar_days_held=calendar_days,
                 trail_high=trail_high,
+                atr_pct=atr,
             )
 
             if evaluation.arm_trailing:
@@ -831,7 +833,7 @@ class Engine:
                 if reason == "time_exit" and self._in_preemptive_window(session, now):
                     reason = "eod_preemptive_time_exit"
             else:
-                reason = self._preemptive_reason(position, evaluation.pct, session, now, trading_days, calendar_days)
+                reason = self._preemptive_reason(position, evaluation.pct, session, now, trading_days, calendar_days, atr=atr)
                 if reason is None:
                     continue
 
@@ -920,11 +922,13 @@ class Engine:
         now: datetime,
         trading_days: int,
         calendar_days: int,
+        *,
+        atr: Decimal | None = None,
     ) -> str | None:
         """14:50~14:58 ET 선제 청산 — 근접 손절 / 만기 종목."""
         if not self._in_preemptive_window(session, now):
             return None
-        near = preemptive_near_stop_pct(position, self.strategy.exit)
+        near = preemptive_near_stop_pct(position, self.strategy.exit, atr)
         if pct <= -near:
             return "eod_preemptive_stop"
         if (
@@ -1340,6 +1344,15 @@ class Engine:
         self._vix_date = today
         self._vix_value = value
         return value
+
+    def _position_atr_pct(self, symbol: str) -> Decimal | None:
+        """보유 종목 손절선 산정용 ATR(20)% — 조회 실패는 None(고정 -5% 폴백)."""
+        try:
+            bars = self._daily_bars(symbol, {})
+        except Exception as exc:  # noqa: BLE001 - 매도는 가격 기준으로 계속 동작해야 한다
+            LOG.warning("보유 종목 ATR 조회 실패 %s: %s", symbol, exc)
+            return None
+        return atr_pct(bars, self.strategy.entry.atr_period) if bars else None
 
     def _execute(self, request: OrderRequest, now: datetime) -> OrderResult:
         existing = self.repo.order_by_client_id(request.client_order_id)

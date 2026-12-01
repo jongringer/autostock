@@ -42,6 +42,29 @@ class ExitTests(unittest.TestCase):
         self.assertTrue(evaluation.should_exit)
         self.assertEqual(evaluation.reason, "stop_loss")
 
+    def test_stop_loss_widens_with_atr_and_caps(self):
+        """눌림 단일 손절 = max(5.0%, 1.5×ATR%) — 안전 상한 9.0%."""
+        self.assertEqual(stop_loss_pct(self.position(), self.cfg, d("2.0")), d("5.0"))  # 3.0 < 5.0
+        self.assertEqual(stop_loss_pct(self.position(), self.cfg, None), d("5.0"))
+        self.assertEqual(stop_loss_pct(self.position(), self.cfg, d("5.0")), d("7.5"))
+        self.assertEqual(stop_loss_pct(self.position(), self.cfg, d("7.1")), d("9.0"))  # 10.65 → 상한
+        # 물타기·돌파는 ATR 과 무관하게 기존 고정 손절
+        self.assertEqual(stop_loss_pct(self.position(add_count=1), self.cfg, d("7.1")), d("3.5"))
+        self.assertEqual(stop_loss_pct(self.position(entry_mode="breakout"), self.cfg, d("7.1")), d("3.0"))
+
+    def test_atr_stop_survives_normal_noise_but_stops_real_crash(self):
+        pos = self.position()
+        # ATR 6% → 손절 -9.0%(상한). 일상 흔들림 -6%는 버틴다.
+        held = evaluate_exit(
+            pos, d("94.0"), self.cfg, trading_days_held=1, calendar_days_held=1, atr_pct=d("6.0")
+        )
+        self.assertFalse(held.should_exit)
+        crashed = evaluate_exit(
+            pos, d("90.9"), self.cfg, trading_days_held=1, calendar_days_held=1, atr_pct=d("6.0")
+        )
+        self.assertTrue(crashed.should_exit)
+        self.assertEqual(crashed.reason, "stop_loss")
+
     def test_take_profit_low_vix_is_eight_percent(self):
         self.assertEqual(vix_take_profit_pct(d("15"), self.cfg), d("8.0"))
         evaluation = evaluate_exit(
@@ -94,15 +117,19 @@ class ExitTests(unittest.TestCase):
         self.assertTrue(evaluation.should_exit)
         self.assertEqual(evaluation.reason, "stop_loss")
 
-    def test_early_trailing_arms_before_time_exit_at_three_percent(self):
+    def test_early_trailing_arms_before_time_exit_at_four_point_five_percent(self):
         pos = self.position()
-        armed = evaluate_exit(pos, d("103.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        # +3.5% 는 새 발동선(+4.5%) 아래라 아직 트레일링을 켜지 않는다
+        below = evaluate_exit(pos, d("103.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertFalse(below.arm_trailing)
+
+        armed = evaluate_exit(pos, d("104.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
         self.assertFalse(armed.should_exit)
         self.assertTrue(armed.arm_trailing)
         self.assertEqual(armed.reason, "trailing_armed")
 
         stopped = evaluate_exit(
-            pos, d("101.8"), self.cfg, trading_days_held=1, calendar_days_held=1, trail_high=d("104.0")
+            pos, d("102.9"), self.cfg, trading_days_held=1, calendar_days_held=1, trail_high=d("105.0")
         )
         self.assertTrue(stopped.should_exit)
         self.assertEqual(stopped.reason, "trailing_stop")

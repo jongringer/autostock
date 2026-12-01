@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from ..config import ExitConfig
 from ..models import Position
-from ..numeric import HUNDRED, pct4
+from ..numeric import HUNDRED, ZERO, pct4
 
 
 @dataclass(frozen=True)
@@ -47,16 +47,32 @@ def vix_take_profit_pct(vix_close: Decimal | None, cfg: ExitConfig) -> Decimal:
     return cfg.take_profit_high_vix_pct
 
 
-def stop_loss_pct(position: Position, cfg: ExitConfig) -> Decimal:
-    """돌파 포지션 -3.0% / 물타기 포지션 -3.5% / 단일 눌림목 -5.0%."""
+def stop_loss_pct(position: Position, cfg: ExitConfig, atr_pct: Decimal | None = None) -> Decimal:
+    """돌파 -3.0% / 물타기 -3.5% / 단일 눌림목 max(5.0%, 1.5×ATR%) — 안전 상한 -9.0%.
+
+    눌림목 단일 진입은 ATR(변동성)에 비례해 손절 폭을 넓혀 일상적인 흔들림에 털리지 않게 한다.
+    ATR 을 모르면 기존 고정 -5.0% 로 되돌아간다.
+    """
     if getattr(position, "entry_mode", "pullback") == "breakout":
         return cfg.stop_loss_breakout_pct
-    return cfg.stop_loss_added_pct if position.add_count >= 1 else cfg.stop_loss_pct
+    if position.add_count >= 1:
+        return cfg.stop_loss_added_pct
+    base = cfg.stop_loss_pct
+    if atr_pct is None or atr_pct <= ZERO:
+        return base
+    widened = atr_pct * cfg.stop_loss_atr_multiple
+    value = widened if widened > base else base
+    cap = cfg.stop_loss_max_pct
+    if cap > ZERO and value > cap:
+        return cap
+    return value
 
 
-def preemptive_near_stop_pct(position: Position, cfg: ExitConfig) -> Decimal:
+def preemptive_near_stop_pct(
+    position: Position, cfg: ExitConfig, atr_pct: Decimal | None = None
+) -> Decimal:
     """14:50~14:58 ET 선제 청산 대상이 되는 근접 손절선(%)."""
-    stop = stop_loss_pct(position, cfg)
+    stop = stop_loss_pct(position, cfg, atr_pct)
     near = stop - cfg.preemptive_near_stop_pct
     return near if near > Decimal("0") else stop
 
@@ -73,12 +89,13 @@ def evaluate_exit(
     trading_days_held: int,
     calendar_days_held: int,
     trail_high: Decimal | None = None,
+    atr_pct: Decimal | None = None,
 ) -> ExitEvaluation:
     if position.avg_price <= 0:
         return ExitEvaluation(position.symbol, False, "invalid-position", Decimal("0"))
     pct = pct4((last_price - position.avg_price) / position.avg_price * HUNDRED)
 
-    stop_pct = stop_loss_pct(position, cfg)
+    stop_pct = stop_loss_pct(position, cfg, atr_pct)
     if pct <= -stop_pct:
         return ExitEvaluation(
             position.symbol, True, "stop_loss", pct, position.avg_price * (Decimal(1) - stop_pct / HUNDRED)
@@ -112,8 +129,8 @@ def evaluate_exit(
             )
         return ExitEvaluation(position.symbol, True, "time_exit", pct, None, trail_high=trail_high)
 
-    if cfg.early_trailing_on_profit and pct >= cfg.trailing_trigger_pct:
-        # 만기 전이라도 +3.0% 이상 수익권에 진입하면 즉시 트레일링을 가동해 장중 수익 반납을 막는다.
+    if cfg.early_trailing_on_profit and pct >= cfg.early_trailing_trigger_pct:
+        # 만기 전이라도 +4.5% 이상 수익권에 진입하면 즉시 트레일링을 가동해 장중 수익 반납을 막는다.
         return ExitEvaluation(
             position.symbol,
             False,

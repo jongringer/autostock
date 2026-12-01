@@ -179,7 +179,8 @@ class TC806StopLossEODCooldown(unittest.TestCase):
         self.assertIsNotNone(self.h.repo.position("NVDA"))
 
         self.h.clock.advance(300)  # 10:35
-        self.h.quote("NVDA", 91)  # -5.2% → 손절
+        # ATR ~6% → 손절 폭 max(5%, 1.5×ATR)을 상한 9.0%로 제한 → -9.4%에서 손절
+        self.h.quote("NVDA", 87)
         report = self.h.cycle()
         self.assertEqual(len(report.sells), 1)
         self.assertIsNone(self.h.repo.position("NVDA"))

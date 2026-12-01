@@ -1194,7 +1194,9 @@ class WebApp:
         last = self._last_price(snapshot, position.symbol) or position.avg_price
         pnl_pct = pct4((last - position.avg_price) / position.avg_price * Decimal(100)) if position.avg_price > ZERO else ZERO
         tp = position.avg_price * (Decimal(1) + position.tp_target_pct / Decimal(100))
-        stop_pct = stop_loss_pct(position, self.strategy.exit)
+        daily = snapshot.daily.get(position.symbol) or []
+        atr = atr_pct(daily, self.strategy.entry.atr_period) if daily else None
+        stop_pct = stop_loss_pct(position, self.strategy.exit, atr)
         stop_price = position.avg_price * (Decimal(1) - stop_pct / Decimal(100))
         trading_days, calendar_days = hold_days(position, today, self.calendar)
         return {
@@ -1531,7 +1533,9 @@ class WebApp:
         last = quote.last_price if quote is not None else position.avg_price
         pnl_pct = pct4((last - position.avg_price) / position.avg_price * Decimal(100)) if position.avg_price > ZERO else ZERO
         tp = position.avg_price * (Decimal(1) + position.tp_target_pct / Decimal(100))
-        stop_pct = stop_loss_pct(position, self.kr_strategy.exit) if self.kr_strategy else ZERO
+        kr_daily = snapshot.daily.get(position.symbol) or []
+        kr_atr = atr_pct(kr_daily, self.kr_strategy.entry.atr_period) if (kr_daily and self.kr_strategy) else None
+        stop_pct = stop_loss_pct(position, self.kr_strategy.exit, kr_atr) if self.kr_strategy else ZERO
         stop_price = position.avg_price * (Decimal(1) - stop_pct / Decimal(100))
         window = self.kr_session_guard.window_for(self.clock()) if self.kr_session_guard else None
         today = window.trading_date if window is not None else self.clock().date()

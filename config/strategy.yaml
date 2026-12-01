@@ -82,7 +82,9 @@ add:
   min_interval_hours: 2          # 1차 진입 후 최소 2시간(또는 익거래일) 경과
 
 exit:
-  stop_loss_pct: 5.0             # 단일 진입 -5.0%
+  stop_loss_pct: 5.0             # 단일 진입 기본 -5.0% (ATR 연동 시 더 넓힘)
+  stop_loss_atr_multiple: 1.5    # 눌림 단일 손절 = max(-5.0%, -1.5 x ATR%) — 일상 변동성 흔들림에 털리지 않게
+  stop_loss_max_pct: 9.0         # 위 ATR 연동 손절의 안전 상한 — 아무리 변동성이 커도 -9.0% 초과 금지
   stop_loss_added_pct: 3.5       # 물타기 포지션 -3.5%
   stop_loss_breakout_pct: 3.0    # 돌파(물타기 없음) 포지션 타이트 손절 -3.0%
   preemptive_near_stop_pct: 0.5  # 14:50~14:58 ET 손절선 0.5%p 이내 선제 청산
@@ -92,8 +94,9 @@ exit:
   time_exit_trading_days: 10     # 최초 진입일 기준 10거래일
   time_exit_calendar_days: 14    # 또는 달력 14일
   trailing_on_time_exit: true    # 만기 시 +3.0% 이상이면 트레일링으로 전환
-  early_trailing_on_profit: true # 만기 전이라도 +3.0% 수익 도달 시 즉시 트레일링(-2.0%) 가동
-  trailing_trigger_pct: 3.0
+  early_trailing_on_profit: true # 만기 전이라도 +4.5% 수익 도달 시 즉시 트레일링(-2.0%) 가동
+  early_trailing_trigger_pct: 4.5 # 조기 트레일링 발동 수익률 (%) — 2026-12-02 3.0 → 4.5 상향
+  trailing_trigger_pct: 3.0      # 만기(시간청산) 시 트레일링 전환 기준
   trailing_drawdown_pct: 2.0     # 고점 대비 -2.0% 이탈 시 청산
   cooldown_seconds: 900          # 일반 청산 후 재진입 15분 쿨다운
   stop_loss_eod_cooldown: true   # 동일 종목 손절 시 당일 재진입 금지 (EOD)

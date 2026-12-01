@@ -418,6 +418,9 @@ class ExitConfig:
     force_exit_buffer_min: int
     stop_loss_breakout_pct: dec = dec("3.0")
     early_trailing_on_profit: bool = True
+    stop_loss_atr_multiple: dec = dec("1.5")
+    stop_loss_max_pct: dec = dec("9.0")
+    early_trailing_trigger_pct: dec = dec("4.5")
 
 
 @dataclass(frozen=True)
@@ -707,6 +710,9 @@ def _parse_exit(raw: Mapping[str, Any], where: str) -> ExitConfig:
         force_exit_buffer_min=int(_require(exit_raw, "force_exit_buffer_min", f"{where}:exit")),
         stop_loss_breakout_pct=dec(exit_raw.get("stop_loss_breakout_pct", "3.0")),
         early_trailing_on_profit=_bool(exit_raw, "early_trailing_on_profit", True),
+        stop_loss_atr_multiple=dec(exit_raw.get("stop_loss_atr_multiple", "1.5")),
+        stop_loss_max_pct=dec(exit_raw.get("stop_loss_max_pct", "9.0")),
+        early_trailing_trigger_pct=dec(exit_raw.get("early_trailing_trigger_pct", "4.5")),
     )
     if exit_cfg.stop_loss_added_pct >= exit_cfg.stop_loss_pct:
         raise ConfigError(f"{where}: 물타기 손절은 단일 손절보다 타이트해야 합니다")
@@ -714,6 +720,12 @@ def _parse_exit(raw: Mapping[str, Any], where: str) -> ExitConfig:
         raise ConfigError(f"{where}: 돌파 손절은 양수이고 단일 손절 이하여야 합니다")
     if exit_cfg.preemptive_near_stop_pct >= exit_cfg.stop_loss_added_pct:
         raise ConfigError(f"{where}: 선제 청산 근접 폭이 물타기 손절보다 작아야 합니다")
+    if exit_cfg.stop_loss_atr_multiple <= ZERO:
+        raise ConfigError(f"{where}: exit.stop_loss_atr_multiple 은 0보다 커야 합니다")
+    if exit_cfg.stop_loss_max_pct < exit_cfg.stop_loss_pct:
+        raise ConfigError(f"{where}: exit.stop_loss_max_pct 는 stop_loss_pct 이상이어야 합니다")
+    if exit_cfg.early_trailing_trigger_pct <= ZERO:
+        raise ConfigError(f"{where}: exit.early_trailing_trigger_pct 는 0보다 커야 합니다")
     return exit_cfg
 
 
