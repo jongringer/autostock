@@ -549,7 +549,7 @@ def test_board_html_renders_kill_switch_halt_banner(harness):
 
     status, sw = _get_html(harness, "/sw.js")
     assert status == 200
-    assert "toss-board-v28" in sw
+    assert "toss-board-v29" in sw
 
 
 def test_cli_exposes_web_options():

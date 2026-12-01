@@ -331,3 +331,60 @@ def test_kr_fast_defense_interval(tmp_path):
         assert sleeps2 == [15]
     finally:
         h2.close()
+
+def test_kr_take_profit_ignores_us_vix(tmp_path):
+    """국장 목표 익절은 미국 VIX 와 무관하게 국장 설정(kr_take_profit_pct)을 쓴다."""
+    h = KrHarness(tmp_path)
+    try:
+        # ^VIX 를 낮게 넣어도(기존 로직이면 +8%) 국장은 +5% 고정
+        h.md._closes = {"^VIX": (d("12.0"), kst())}
+        h.dip(SAMSUNG, "71000")
+        report = h.cycle()
+        assert len(report.buys) == 1
+        position = h.repo.position(SAMSUNG)
+        assert position is not None
+        assert position.tp_target_pct == d("5.0")
+        assert position.entry_vix is None
+    finally:
+        h.close()
+
+
+def test_kr_crash_state_does_not_use_us_vix(tmp_path):
+    """미국 VIX 가 폭등해도 코스피 종목이 멀쩡하면 급락으로 보지 않는다."""
+    h = KrHarness(tmp_path)
+    try:
+        h.md._closes = {"^VIX": (d("45.0"), kst())}
+        for symbol in (SAMSUNG, HYNIX, KAKAO):
+            h.dip(symbol, "71000")
+        state = h.engine._kospi_crash_state(h.md._quotes, h.clock.now().date(), h.clock.now())
+        assert state.active is False
+        assert state.index_symbol == "KOSPI"
+    finally:
+        h.close()
+
+
+def test_kr_crash_state_fires_on_broad_kospi_decline(tmp_path):
+    h = KrHarness(tmp_path)
+    try:
+        symbols = list(h.strategy.universe.symbols)
+        for idx, symbol in enumerate(symbols[:6]):
+            price = d("70000") - d(str(idx * 100))
+            h.md._daily[symbol] = make_daily([price] * 220, last_day=date(2026, 11, 30), spread="0.005")
+            h.md._quotes[symbol] = Quote(
+                symbol=symbol, last_price=price * d("0.96"), timestamp=h.clock.now(), currency="KRW"
+            )
+        state = h.engine._kospi_crash_state(h.md._quotes, h.clock.now().date(), h.clock.now())
+        assert state.active is True
+        assert "kospi-crash" in state.reasons
+    finally:
+        h.close()
+
+
+def test_kr_exit_config_has_no_unused_force_exit_buffer(tmp_path):
+    """미사용 설정(force_exit_buffer_min)은 정리했고, 신호 재전달 RSI 상한은 진입 기준(20)과 일치한다."""
+    from alpha_shield.config import load_strategy_kr
+
+    strategy = load_strategy_kr()
+    assert not hasattr(strategy.exit, "force_exit_buffer_min")
+    assert strategy.entry.signal_redelivery_rsi_max == d("20")
+

@@ -52,7 +52,7 @@ from ..state.repo import Repo
 from ..strategy.cooldown import REASON_STOP_LOSS_EOD, CooldownBook
 from ..strategy.entry import EntryEvaluation, SymbolInputs, evaluate_add, evaluate_entry
 from ..strategy.crash import CrashExit, MarketCrash, evaluate_crash_exit
-from ..strategy.exit import evaluate_exit, hold_days, preemptive_near_stop_pct, stop_loss_pct, vix_take_profit_pct
+from ..strategy.exit import evaluate_exit, hold_days, preemptive_near_stop_pct, stop_loss_pct
 from ..strategy.kr_sizing import KrAllocation, allocate_add, allocate_entries
 from ..strategy.signals import SignalBook
 from ..strategy.slots import free_slots
@@ -723,15 +723,16 @@ class KrEngine:
     ) -> None:
         price = result.avg_price or allocation.price
         qty = result.filled_qty
-        vix = self._vix_close()
+        # 국장은 미국 VIX 를 쓰지 않는다 — 목표 익절은 국장 전용 고정값(기본 +5.0%).
+        kr_target = self.strategy.exit.kr_take_profit_pct
         position = Position(
             symbol=allocation.symbol,
             qty=qty,
             avg_price=price,
             entry_at=now,
             first_entry_date=today,
-            entry_vix=vix,
-            tp_target_pct=vix_take_profit_pct(vix, self.strategy.exit),
+            entry_vix=None,
+            tp_target_pct=kr_target,
             entry_mode=entry_mode,
         )
         self.repo.save_position(position)
@@ -746,14 +747,6 @@ class KrEngine:
             replace(position, qty=total_qty, avg_price=avg, add_count=position.add_count + 1, last_add_at=now)
         )
         self.alerter.notify("info", f"국내 물타기 {position.symbol} {int(qty)}주 @ {price}", add_count=position.add_count + 1)
-
-    def _vix_close(self) -> Decimal | None:
-        getter = getattr(self.market_data, "closes", None)
-        if isinstance(getter, Mapping):
-            value = getter.get("^VIX")
-            if isinstance(value, tuple) and value:
-                return dec(value[0])
-        return None
 
     # ------------------------------------------------------------ 쿨다운·크래시
     def _crash_symbols(self, today: date) -> set[str]:

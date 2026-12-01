@@ -416,7 +416,6 @@ class ExitConfig:
     trailing_drawdown_pct: dec
     cooldown_seconds: int
     stop_loss_eod_cooldown: bool
-    force_exit_buffer_min: int
     stop_loss_breakout_pct: dec = dec("3.0")
     early_trailing_on_profit: bool = True
     stop_loss_atr_multiple: dec = dec("1.5")
@@ -432,6 +431,7 @@ class ExitConfig:
     market_crash_index_pct: dec = dec("2.0")
     market_crash_vix: dec = dec("28.0")
     market_crash_stop_pct: dec = dec("3.0")
+    kr_take_profit_pct: dec = dec("5.0")
 
 
 @dataclass(frozen=True)
@@ -719,7 +719,6 @@ def _parse_exit(raw: Mapping[str, Any], where: str) -> ExitConfig:
         trailing_drawdown_pct=_num(exit_raw, "trailing_drawdown_pct", f"{where}:exit"),
         cooldown_seconds=int(_require(exit_raw, "cooldown_seconds", f"{where}:exit")),
         stop_loss_eod_cooldown=_bool(exit_raw, "stop_loss_eod_cooldown", True),
-        force_exit_buffer_min=int(_require(exit_raw, "force_exit_buffer_min", f"{where}:exit")),
         stop_loss_breakout_pct=dec(exit_raw.get("stop_loss_breakout_pct", "3.0")),
         early_trailing_on_profit=_bool(exit_raw, "early_trailing_on_profit", True),
         stop_loss_atr_multiple=dec(exit_raw.get("stop_loss_atr_multiple", "1.5")),
@@ -735,6 +734,7 @@ def _parse_exit(raw: Mapping[str, Any], where: str) -> ExitConfig:
         market_crash_index_pct=dec(exit_raw.get("market_crash_index_pct", "2.0")),
         market_crash_vix=dec(exit_raw.get("market_crash_vix", "28.0")),
         market_crash_stop_pct=dec(exit_raw.get("market_crash_stop_pct", "3.0")),
+        kr_take_profit_pct=dec(exit_raw.get("kr_take_profit_pct", "5.0")),
     )
     if exit_cfg.stop_loss_added_pct >= exit_cfg.stop_loss_pct:
         raise ConfigError(f"{where}: 물타기 손절은 단일 손절보다 타이트해야 합니다")

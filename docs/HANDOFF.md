@@ -6,7 +6,7 @@
 
 ## 1. 완료된 작업 및 커밋 이력 (`origin/main`)
 
-현재 백엔드 매매 엔진(미국장 8종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`358 passed, 1 skipped`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+현재 백엔드 매매 엔진(미국장 8종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`435 passed`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
 
 ### ① 기본 하네스 점검 · AWS 배포 가이드 · 5대 코드 이슈 패치 (`28c8f16`)
 - **AWS 24시간 운영 체크리스트**: `docs/AWS_DEPLOY_CHECKLIST.md` 작성 완료.
@@ -15,6 +15,20 @@
 - **2027년 캘린더 확장**: `config/market_calendar_2027.json` (NYSE 휴장·조기폐장) 및 `config/macro_calendar_2027.json` (FOMC·CPI·NFP) 추가, 디렉터리/글롭 멀티 연도 로딩 지원.
 - **`--mode live --web` 읽기 전용 대시보드 지원**: `src/alpha_shield/web.py`에서 `--loop` 프로세스가 실계좌를 돌리는 동안 `--web` 대시보드는 브로커 API 토큰 충돌 없이 로컬 SQLite 원장(`equity_history`, `positions`, `cashflows`)에서 실시간 자산을 읽어 표시(`source: "live-readonly"`).
 - **성과판 문구 및 차트 수정**: `docs/index.html`과 `src/alpha_shield/webui.py`의 모든 `'입금 컨펌'`을 `'입금 확인'`으로 변경하고, 스파크라인/툴팁/시뮬레이터 라우트 보정.
+
+### ⑧ 2026-12-01 미장 0건 진단 반영 — RVOL·급락 손절·Kill Switch·파라미터 정비 (`6581eae`~`d08da92`)
+
+진단서: `autostock-diag/진단보고서-2026-12-01.md` (RVOL 0.03~116x 착시, 마감 동시호가 4~8x, Kill Switch `api-errors` 밤샘 잠금, 돌파 트랙 1분 신호 등)
+
+1. **RVOL 재설계** (`indicators.volume_metrics`): 최근 5분 **중앙값** ÷ 직전 60분(상위 10% 절사) 평균. 오늘 세션 1분봉 15개 미만이면 미산출(`None`, 일봉 부분거래량 폴백 폐기), 마감 동시호가(미장 15:55~16:00 ET / 국장 15:20~15:30 KST)와 전일 세션 봉 제외.
+2. **토스 `intraday_bars`**: 요청한 최근 `minutes` 봉만 정확히 슬라이싱.
+3. **Kill Switch**: API 오류는 **최근 5분 안 6회**(성공 응답 시 연속 끊김)일 때만 발동, `api-errors` 잠금은 **30분 이상 오류 없이 정상 응답이 이어지면 자동 해제**(실제 장애 지속 시 fail-closed). 보드 상단 **"이번 사이클 매수 정지 중 (Kill Switch: …)"** 배너(`buy_halt`).
+4. **눌림목 RSI(2) 15 → 20**, 사유 우선순위 `눌림 부족 → 추격 차단(RSI≥70) → RSI 과열`.
+5. **손절 변동성 연동**: 눌림 단일 `max(-5.0%, -1.5×ATR%)`(상한 `-9.0%`), 물타기 `-3.5%`·돌파 `-3.0%` 유지. **조기 트레일링 +3.0% → +4.5%**.
+6. **돌파 트랙**: `breakout_rsi_max 88 → 95`, 진입 시한 **14:00 ET**(`breakout_latest_entry_et`).
+7. **급락 3중 조기 손절** (`strategy/crash.py`): `panic-dump-exit`(5~10분 -2.0%↓ + RVOL ≥ 2.5x) · `market-crash-tight-stop`(QQQ -2.0%↓ 또는 VIX ≥ 28 → 매수 정지 + 손절 -3.0%) · `vwap-breakdown-exit`(손익 -2%↓·고점 -3.5%↓·VWAP 아래 3봉). 장 초반 15봉 미만·거래량 0·시세 결측은 모두 미발동.
+8. **코스피 분리**: 목표 익절은 국장 고정 `+5.0%`(`kr_take_profit_pct`, 미국 VIX 미사용), 급락 판정도 10종목 등락률 기반 자체 계산.
+9. **설정 정리**: 미사용 `exit.force_exit_buffer_min` 제거(실제 마감 유예는 `guards.session.entry_close_buffer_min`), `signal_redelivery_rsi_max 25 → 20`.
 
 ### ② 미국·코스피 거래량 폭등(`RVOL`) 돌파 타점 및 눌림목 거래량 보강 (`d5c4144`)
 - **장중·일봉 거래량 지표 (`volume_metrics`)**: `src/alpha_shield/indicators.py`
@@ -30,7 +44,7 @@
 1. **돌파(`breakout`) 포지션 전용 리스크 관리 & 만기 전 조기 트레일링**
    - `Position.entry_mode` (`pullback` | `breakout`) 컬럼 추가 및 SQLite 자동 마이그레이션(`src/alpha_shield/models.py`, `src/alpha_shield/state/db.py`, `src/alpha_shield/state/repo.py`).
    - 돌파 포지션은 물타기 원천 금지(`breakout-no-add`) + 타이트한 전용 손절 `-3.0%` (`stop_loss_breakout_pct: 3.0`) 적용.
-   - 모든 포지션(눌림·돌파 공통)이 만기(10거래일) 전이라도 **`+3.0%` 이상 수익 도달 시 즉시 조기 트레일링(`고점 대비 -2.0%`) 가동** (`early_trailing_on_profit: true`).
+   - 모든 포지션(눌림·돌파 공통)이 만기(10거래일) 전이라도 **`+4.5%` 이상 수익 도달 시 즉시 조기 트레일링(`고점 대비 -2.0%`) 가동** (`early_trailing_trigger_pct: 4.5`).
 2. **돌파 진입 슬롯 80% 사이징 (유휴 현금 해소 및 수익금 1.6배 확대)**
    - 눌림목은 기존 `50% 1차 + 50% 물타기` 유지.
    - 물타기가 없는 돌파(`breakout`) 진입은 슬롯 한도의 **`80%`**(`breakout_entry_ratio: 0.8`)를 1회 투입 (손절 `-3.0%` 기준 슬롯당 최대 손실 `-2.4%`로 눌림목 단일 손절 `-2.5%`보다 안전).
