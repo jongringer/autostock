@@ -44,7 +44,7 @@ from ..models import (
     Position,
     Quote,
 )
-from ..numeric import ZERO, dec, pct4, qty6
+from ..numeric import ZERO, dec, qty6
 from ..safety import AccountKillSwitch, DailyRiskGuard, HaltSwitch, LiveOrdersDisabled, OrderRateGuard
 from ..state.repo import Repo
 from ..strategy.cooldown import REASON_STOP_LOSS_EOD, CooldownBook
@@ -85,6 +85,9 @@ PURPOSE_BY_REASON = {
     "trailing_stop": "s",
     "eod_preemptive_stop": "s",
     "eod_preemptive_time_exit": "x",
+    "panic-dump-exit": "s",
+    "vwap-breakdown-exit": "s",
+    "market-crash-tight-stop": "s",
 }
 
 STOP_FAMILY = ("stop_loss", "eod_preemptive_stop", "panic-dump-exit", "vwap-breakdown-exit", "market-crash-tight-stop")
@@ -817,8 +820,9 @@ class Engine:
 
             price = quote.last_price
             trail_high = self._trail_high(symbol)
-            atr = self._position_atr_pct(symbol)
-            crash = self._crash_exit_for(position, symbol, price, today, intraday_cache)
+            daily = self._daily_bars(symbol, {})
+            atr = self._position_atr_pct(daily)
+            crash = self._crash_exit_for(position, symbol, price, daily, intraday_cache)
             evaluation = evaluate_exit(
                 position,
                 price,
@@ -1421,14 +1425,14 @@ class Engine:
         position: Position,
         symbol: str,
         price: Decimal,
-        today: date,
+        daily: Sequence[Bar],
         intraday_cache: dict[str, list[Bar]],
     ) -> CrashExit:
         """패닉 셀·VWAP 붕괴 신호 — 장 초반(유효 분봉 15개 미만)은 모두 꺼진다."""
         market_crash = bool(self._market_crash is not None and self._market_crash.active)
         return evaluate_crash_exit(
             self.strategy.exit,
-            daily=self._daily_bars(symbol, {}),
+            daily=daily,
             intraday=self._intraday_bars_cached(symbol, intraday_cache),
             price=price,
             avg_price=position.avg_price,
@@ -1445,14 +1449,15 @@ class Engine:
                 cache[symbol] = []
         return cache[symbol]
 
-    def _position_atr_pct(self, symbol: str) -> Decimal | None:
-        """보유 종목 손절선 산정용 ATR(20)% — 조회 실패는 None(고정 -5% 폴백)."""
-        try:
-            bars = self._daily_bars(symbol, {})
-        except Exception as exc:  # noqa: BLE001 - 매도는 가격 기준으로 계속 동작해야 한다
-            LOG.warning("보유 종목 ATR 조회 실패 %s: %s", symbol, exc)
+    def _position_atr_pct(self, bars: Sequence[Bar]) -> Decimal | None:
+        """보유 종목 손절선 산정용 ATR(20)% — 일봉이 없으면 None(고정 -5% 폴백)."""
+        if not bars:
             return None
-        return atr_pct(bars, self.strategy.entry.atr_period) if bars else None
+        try:
+            return atr_pct(bars, self.strategy.entry.atr_period)
+        except Exception as exc:  # noqa: BLE001 - 매도는 가격 기준으로 계속 동작해야 한다
+            LOG.warning("보유 종목 ATR 계산 실패: %s", exc)
+            return None
 
     def _execute(self, request: OrderRequest, now: datetime) -> OrderResult:
         existing = self.repo.order_by_client_id(request.client_order_id)

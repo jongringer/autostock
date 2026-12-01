@@ -222,7 +222,8 @@ class SnapshotFeed:
             self._collect()
         except Exception as exc:  # noqa: BLE001 - 대시보드가 죽지 않게
             LOG.warning("시세 스냅샷 수집 실패: %s", exc)
-            self._publish(lambda snap: snap.errors.append(str(exc)))
+            message = str(exc)
+            self._publish(lambda snap: snap.errors.append(message))
         return self.snapshot()
 
     def _begin(self, snap: MarketSnapshot) -> None:

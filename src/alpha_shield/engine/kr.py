@@ -76,8 +76,11 @@ PURPOSE_BY_REASON = {
     "trailing_stop": "s",
     "eod_preemptive_stop": "s",
     "eod_preemptive_time_exit": "x",
+    "panic-dump-exit": "s",
+    "vwap-breakdown-exit": "s",
+    "market-crash-tight-stop": "s",
 }
-STOP_FAMILY = ("stop_loss", "eod_preemptive_stop")
+STOP_FAMILY = ("stop_loss", "eod_preemptive_stop", "panic-dump-exit", "vwap-breakdown-exit", "market-crash-tight-stop")
 KV_RECONCILE = "kr_reconcile_state"
 
 

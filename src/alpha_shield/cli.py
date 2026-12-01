@@ -301,15 +301,24 @@ def print_check(settings: Settings, strategy, guards) -> None:
         f"RSI<={strategy.entry.breakout_rsi_max})"
     )
     print(
-        f"청산: 손절 -{strategy.exit.stop_loss_pct}% / 물타기 -{strategy.exit.stop_loss_added_pct}% / "
+        f"청산: 손절 max(-{strategy.exit.stop_loss_pct}%, -{strategy.exit.stop_loss_atr_multiple}xATR%)"
+        f"(상한 -{strategy.exit.stop_loss_max_pct}%) / 물타기 -{strategy.exit.stop_loss_added_pct}% / "
+        f"돌파 -{strategy.exit.stop_loss_breakout_pct}% / "
         f"익절 VIX<{strategy.exit.take_profit_vix_low} +{strategy.exit.take_profit_low_vix_pct}% "
-        f"아니면 +{strategy.exit.take_profit_high_vix_pct}% / {strategy.exit.time_exit_trading_days}거래일"
+        f"아니면 +{strategy.exit.take_profit_high_vix_pct}% / {strategy.exit.time_exit_trading_days}거래일 / "
+        f"조기 트레일링 +{strategy.exit.early_trailing_trigger_pct}% (고점 -{strategy.exit.trailing_drawdown_pct}%)"
+    )
+    print(
+        f"급락 방어: 패닉셀 {strategy.exit.panic_dump_drop_pct}%↓+RVOL{strategy.exit.panic_dump_rvol}x / "
+        f"지수 -{strategy.exit.market_crash_index_pct}%↓·VIX {strategy.exit.market_crash_vix}↑ → 매수정지·손절 -{strategy.exit.market_crash_stop_pct}% / "
+        f"VWAP붕괴 {strategy.exit.vwap_breakdown_pnl_pct}%↓·고점 -{strategy.exit.vwap_breakdown_hod_pct}%↓·{strategy.exit.vwap_breakdown_bars}봉"
     )
     print(f"가드: NQ -{guards.market.nq_block_pct}% / VIX {guards.market.vix_block} / 시세지연 {guards.data.max_quote_age_seconds}s")
     print(
         f"계좌: {guards.account.settlement} / PDT {guards.account.pdt_day_trade_limit}회(5영업일, "
         f"${guards.account.pdt_min_equity_usd} 미만) / Kill Switch 일손실 -{guards.kill_switch.daily_loss_pct}% "
-        f"· MDD -{guards.kill_switch.mdd_pct}% · API {guards.kill_switch.api_error_threshold}연속"
+        f"· MDD -{guards.kill_switch.mdd_pct}% · API {guards.kill_switch.api_error_window_seconds}초 내 "
+        f"{guards.kill_switch.api_error_threshold}회({guards.kill_switch.api_error_recovery_minutes}분 무오류 시 자동해제)"
     )
     print(f"프리마켓 소수점 매도: {'허용' if settings.allow_fractional_premarket_sell else '미지원(09:30~09:32 예약 큐)'}")
     lock = SafetyLock(settings.live_orders_env, settings.armed_file)
