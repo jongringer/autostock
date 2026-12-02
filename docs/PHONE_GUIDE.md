@@ -27,8 +27,9 @@ bash run_phone.sh start
 ```
 *(※만약 저장소가 비공개(Private)여서 아이디/토큰을 물어보면 GitHub 아이디와 토큰을 입력하거나, 잠시 저장소를 Public으로 바꾼 뒤 실행하면 바로 받아집니다.)*
 
-설치가 끝나면 **Termux가 기본 브라우저(네이버 앱 등)가 아니라 크롬을 지정해 `http://127.0.0.1:8080/` 화면을 띄워 줍니다!**
-(`run_phone.sh`가 `com.android.chrome` 으로 직접 열고, 크롬이 없을 때만 기본 브라우저로 넘어갑니다.)
+설치가 끝나면 **Termux가 `http://127.0.0.1:8080/` 화면을 자동으로 띄워 줍니다.**
+`run_phone.sh`는 홈 화면에 설치된 **`toss자동매매` 앱(PWA)만 단독으로** 엽니다. 크롬 탭을 따로 띄우지 않아 창이 2개 뜨지 않습니다.
+(앱을 아직 설치하지 않았을 때만 기본 브라우저로 한 번 열립니다. 화면 자동 열기를 끄려면 `bash run_phone.sh start --no-open` 또는 `AUTOSTOCK_NO_OPEN=1`.)
 
 ---
 
@@ -52,14 +53,19 @@ cd ~/autostock && bash run_phone.sh
 ```
 
 ### 📌 자주 쓰는 명령어 요약
-- **봇 시작 (최신 코드 자동 업데이트 + 크롬 자동 열기)**:
+- **봇 시작 (최신 코드 자동 업데이트 + 설치된 앱 자동 열기)**:
   ```bash
   cd ~/autostock && bash run_phone.sh start
   ```
-- **화면만 다시 크롬으로 열기**:
+- **화면 자동 열기 없이 봇만 시작** (크롬·앱 창이 뜨지 않습니다):
+  ```bash
+  cd ~/autostock && bash run_phone.sh start --no-open
+  ```
+- **화면만 다시 설치된 앱으로 열기**:
   ```bash
   cd ~/autostock && bash run_phone.sh open
   ```
+  (앱 자동 탐색이 안 되면 `AUTOSTOCK_APP_PKG=<앱 패키지>`를 붙여 직접 지정할 수 있습니다.)
 - **계좌 Kill Switch(Safe Halt) 해제**: 앱 화면의 「연결 · 안전 상태」에서 `계좌 Kill Switch · 발동` 옆 **해제** 버튼을 누르거나, Termux에서
   ```bash
   cd ~/autostock && bash run_phone.sh reset

@@ -8,6 +8,15 @@
 
 현재 백엔드 매매 엔진(미국장 10종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`465 passed, 1 skipped`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
 
+### ⑫ Termux `start` 시 크롬 탭 + 설치 앱 중복 열림 수정 (2026-12-02)
+- **증상**: `bash run_phone.sh start` 후 크롬 브라우저 창과 홈 화면에 설치한 `toss자동매매` 앱(PWA·WebAPK)이 **2개 동시에** 떴습니다.
+- **원인**: `open_in_chrome()`이 `am start -n com.android.chrome/com.google.android.apps.chrome.Main` / `-p com.android.chrome`으로 **크롬을 강제 지정**해 URL을 열었고, 크롬이 `127.0.0.1:8080`(설치된 WebAPK의 scope)으로 넘기면서 앱까지 함께 열렸습니다.
+- **수정 (`run_phone.sh` `open_dashboard()`)**: 크롬을 지정하지 않고 **설치된 앱만 단독 실행**한다.
+  1. `cmd package resolve-activity --brief -a VIEW -d http://127.0.0.1:포트/` 결과가 `org.chromium.webapk.*`면 그 컴포넌트를 `am start -n … -f 0x14000000`(NEW_TASK|CLEAR_TOP)으로 실행.
+  2. 아니면 `pm list packages`의 `org.chromium.webapk.*`를 훑어 `dumpsys package`에 `127.0.0.1:포트`·`toss자동매매`가 있는 앱을 골라 `am start -a MAIN -c LAUNCHER -p <pkg> -f 0x14000000` → 실패 시 `monkey -p <pkg> -c android.intent.category.LAUNCHER 1`. (dumpsys 권한이 막혀 후보가 하나뿐이면 그 앱 사용)
+  3. 그래도 특정하지 못하면 크롬을 강제하지 않은 `am start -a VIEW -d <url> -f 0x14000000` → `termux-open-url` 순으로 폴백.
+- **옵션**: `--no-open`(또는 `AUTOSTOCK_NO_OPEN=1`)로 자동 열기 끔, `AUTOSTOCK_APP_PKG=<패키지>`로 앱 직접 지정. `bash -n` 통과, `pytest` 전체 통과, `docs/PHONE_GUIDE.md` 2·4단계 문구 동기화.
+
 ### ⑪ 실전 로직 정밀 보강 & 2차 감사 최적화 (`/grill-me`, 2026-12-02)
 1. **물타기(Add) 6중 방어막 적용** (`src/alpha_shield/engine/loop.py`, `src/alpha_shield/engine/kr.py`):
    - 미국장(`Engine._process_buys`): 신규 진입과 동일하게 **실적 D-1 · 8-K 공시 악재 · 뉴스 악재(`_symbol_guards`) · 당일 `-3×ATR` 비정상 급락(`add-abnormal-crash`) · 프리마켓 `-2.5%` 갭 급락(`add-premarket-gap`) · `RVOL ≥ 4.5x` 대량음봉 투매(`add-volume-dump-block`)** 6중 방어막을 물타기에도 전면 적용.
