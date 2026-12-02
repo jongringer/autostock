@@ -388,3 +388,17 @@ def test_kr_exit_config_has_no_unused_force_exit_buffer(tmp_path):
     assert not hasattr(strategy.exit, "force_exit_buffer_min")
     assert strategy.entry.signal_redelivery_rsi_max == d("20")
 
+
+def test_kr_add_blocked_by_abnormal_crash(tmp_path):
+    """코스피 물타기 시 당일 비정상 급락(-3×ATR) 종목은 추가 매수가 차단된다."""
+    h = KrHarness(tmp_path)
+    try:
+        h.hold(SAMSUNG, "2", "72000", first_entry=date(2026, 11, 27))
+        h.dip(SAMSUNG, "68000", hod="73000")
+        h.engine._note_crash(SAMSUNG, h.clock.now().date())
+        report = h.cycle()
+        assert report.buys == ()
+        assert f"{SAMSUNG}:add-abnormal-crash" in report.blocked
+    finally:
+        h.close()
+

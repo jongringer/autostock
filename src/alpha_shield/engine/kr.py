@@ -50,7 +50,7 @@ from ..numeric import HUNDRED, ZERO, dec, pct4
 from ..safety import AccountKillSwitch, DailyRiskGuard, HaltSwitch
 from ..state.repo import Repo
 from ..strategy.cooldown import REASON_STOP_LOSS_EOD, CooldownBook
-from ..strategy.entry import EntryEvaluation, SymbolInputs, evaluate_add, evaluate_entry
+from ..strategy.entry import EntryEvaluation, SymbolInputs, drawdown_from_high, evaluate_add, evaluate_entry
 from ..strategy.crash import CrashExit, MarketCrash, evaluate_crash_exit
 from ..strategy.exit import evaluate_exit, hold_days, preemptive_near_stop_pct, stop_loss_pct
 from ..strategy.kr_sizing import KrAllocation, allocate_add, allocate_entries
@@ -552,7 +552,11 @@ class KrEngine:
 
         # ---- 물타기 먼저 (보유 슬롯 안에서 한 번)
         budget = spendable
+        crash_today = self._crash_symbols(today)
         for position in positions.values():
+            if position.symbol in crash_today:
+                blocked.append(f"{position.symbol}:add-abnormal-crash")
+                continue
             quote = quotes.get(position.symbol)
             if quote is None:
                 continue
@@ -570,6 +574,28 @@ class KrEngine:
             )
             if not add_eval.allowed:
                 blocked.append(f"{position.symbol}:add-{add_eval.reason}")
+                continue
+            intraday = self._intraday_bars(position.symbol)
+            hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter)
+            if hod is not None and quote.last_price > hod:
+                hod = quote.last_price
+            if atr is not None and atr > ZERO and hod is not None:
+                dd = drawdown_from_high(quote.last_price, hod)
+                if dd <= -(atr * self.strategy.entry.crash_atr_multiple):
+                    self._note_crash(position.symbol, today)
+                    crash_today.add(position.symbol)
+                    blocked.append(f"{position.symbol}:add-abnormal-crash")
+                    continue
+            rvol, surge = volume_metrics(
+                bars, intraday, quote.last_price, auction_window=KR_AUCTION_WINDOW, bar_tz=KST
+            )
+            if (
+                rvol is not None
+                and surge is not None
+                and rvol >= self.strategy.entry.volume_dump_block_multiple
+                and surge < ZERO
+            ):
+                blocked.append(f"{position.symbol}:add-volume-dump-block")
                 continue
             allocation = allocate_add(
                 symbol=position.symbol,
@@ -604,7 +630,6 @@ class KrEngine:
         free = free_slots(capital.slots, list(positions.values()))
         if free <= 0:
             return results
-        crash_today = self._crash_symbols(today)
         candidates: list[tuple[str, Decimal, EntryEvaluation]] = []
         rsi_map: dict[str, Decimal | None] = {}
         for symbol in self.strategy.universe.symbols:

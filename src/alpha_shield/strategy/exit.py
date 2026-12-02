@@ -87,6 +87,16 @@ def trailing_exit_price(trail_high: Decimal, cfg: ExitConfig) -> Decimal:
     return trail_high * (Decimal(1) - cfg.trailing_drawdown_pct / HUNDRED)
 
 
+def early_trailing_trigger_pct(position: Position, cfg: ExitConfig) -> Decimal:
+    """목표 익절률에 연동된 조기 트레일링 발동 수익률(%).
+
+    - 불안장(VIX≥18, 목표 +5.0%) → +4.5% 유지
+    - 강세장(VIX<18, 목표 +8.0%) → +6.5%로 상향해 큰 파동을 끝까지 추종
+    """
+    linked = position.tp_target_pct - Decimal("1.5")
+    return linked if linked > cfg.early_trailing_trigger_pct else cfg.early_trailing_trigger_pct
+
+
 def evaluate_exit(
     position: Position,
     last_price: Decimal,
@@ -134,9 +144,9 @@ def evaluate_exit(
             )
         return ExitEvaluation(position.symbol, False, "trailing_hold", pct, trail_high=trail_high)
 
-    if cfg.early_trailing_on_profit and pct >= cfg.early_trailing_trigger_pct:
-        # +4.5% 이상 수익권에 도달하면 고정 익절로 자르지 않고 즉시 트레일링(-2.0%)을 가동해
-        # 최소 수익을 방어하면서 상승 추세를 끝까지 따라간다.
+    if cfg.early_trailing_on_profit and pct >= early_trailing_trigger_pct(position, cfg):
+        # 조기 트레일링 기준(+4.5% 또는 강세장 +6.5%)에 도달하면 고정 익절로 자르지 않고
+        # 즉시 트레일링(-2.0%)을 가동해 최소 수익을 방어하면서 상승 추세를 끝까지 따라간다.
         return ExitEvaluation(
             position.symbol,
             False,

@@ -141,19 +141,29 @@ class ExitTests(unittest.TestCase):
         self.assertTrue(evaluation.should_exit)
         self.assertEqual(evaluation.reason, "stop_loss")
 
-    def test_early_trailing_arms_before_time_exit_at_four_point_five_percent(self):
-        pos = self.position()
-        # +3.5% 는 새 발동선(+4.5%) 아래라 아직 트레일링을 켜지 않는다
-        below = evaluate_exit(pos, d("103.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
-        self.assertFalse(below.arm_trailing)
+    def test_early_trailing_arms_linked_to_tp_target_pct(self):
+        # 불안장(목표 +5%): +4.5%에서 조기 트레일링 가동
+        pos_high_vix = self.position(tp_target_pct=d("5"))
+        below_high_vix = evaluate_exit(pos_high_vix, d("103.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertFalse(below_high_vix.arm_trailing)
 
-        armed = evaluate_exit(pos, d("104.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
-        self.assertFalse(armed.should_exit)
-        self.assertTrue(armed.arm_trailing)
-        self.assertEqual(armed.reason, "trailing_armed")
+        armed_high_vix = evaluate_exit(pos_high_vix, d("104.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertFalse(armed_high_vix.should_exit)
+        self.assertTrue(armed_high_vix.arm_trailing)
+        self.assertEqual(armed_high_vix.reason, "trailing_armed")
+
+        # 강세장(VIX<18, 목표 +8%): +5.5%에서는 아직 가동하지 않고 +6.5%부터 가동
+        pos_low_vix = self.position(tp_target_pct=d("8"))
+        below_low_vix = evaluate_exit(pos_low_vix, d("105.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertFalse(below_low_vix.arm_trailing)
+
+        armed_low_vix = evaluate_exit(pos_low_vix, d("106.5"), self.cfg, trading_days_held=1, calendar_days_held=1)
+        self.assertFalse(armed_low_vix.should_exit)
+        self.assertTrue(armed_low_vix.arm_trailing)
+        self.assertEqual(armed_low_vix.reason, "trailing_armed")
 
         stopped = evaluate_exit(
-            pos, d("102.9"), self.cfg, trading_days_held=1, calendar_days_held=1, trail_high=d("105.0")
+            pos_low_vix, d("104.8"), self.cfg, trading_days_held=1, calendar_days_held=1, trail_high=d("107.0")
         )
         self.assertTrue(stopped.should_exit)
         self.assertEqual(stopped.reason, "trailing_stop")
