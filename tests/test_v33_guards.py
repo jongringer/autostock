@@ -335,18 +335,18 @@ class TC809AbnormalCrashGuard(unittest.TestCase):
             atr_pct=dec("2.0"), sma200=dec("85"),
         )
         evaluation = evaluate_entry(inputs, strategy.entry, strategy.universe)
-        # |낙폭|/임계 = 20/1.04 = 19.2 → 2.5배 캡 → 1.5 x 2.5
+        # |낙폭|/임계 = 20/0.80 = 25 → 2.5배 캡 → 1.5 x 2.5
         self.assertEqual(evaluation.score, dec("3.7500"))
 
     def test_hark2_score_uncapped_for_moderate_dip(self):
         strategy = self.h.strategy
         inputs = SymbolInputs(
-            symbol="NVDA", last_price=dec("98"), hod=dec("100"), rsi2=dec("9"),
+            symbol="NVDA", last_price=dec("98.8"), hod=dec("100"), rsi2=dec("9"),
             atr_pct=dec("2.0"), sma200=dec("90"),
         )
         evaluation = evaluate_entry(inputs, strategy.entry, strategy.universe)
-        self.assertEqual(evaluation.threshold_pct, dec("1.04"))
-        self.assertEqual(evaluation.score, dec("2.8846"))  # 1.5 x (2 / 1.04)
+        self.assertEqual(evaluation.threshold_pct, dec("0.80"))
+        self.assertEqual(evaluation.score, dec("2.2500"))  # 1.5 x (1.2 / 0.80)
 
 
 # ====================================================================== TC-810

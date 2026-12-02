@@ -76,7 +76,7 @@ STATUS_REASONS = {
     "no-dip": "눌림 부족",
     "rsi-too-high": "RSI(2) 높음",
     "chase-block": "추격 차단(눌림 있는데 RSI≥70)",
-    "below-sma-floor": "SMA200×0.95 미달",
+    "below-sma-floor": "SMA200×0.90 미달",
     "abnormal-crash": "비정상 급락(당일 매수 제외)",
     "rsi-unavailable": "RSI 결측",
     "sma200-unavailable": "SMA200 결측",

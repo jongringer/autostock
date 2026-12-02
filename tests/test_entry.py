@@ -42,9 +42,9 @@ class EntryTests(unittest.TestCase):
     def test_entry_passes_all_conditions(self):
         evaluation = evaluate_entry(self.inputs(), self.entry, self.universe)
         self.assertTrue(evaluation.allowed, evaluation.reasons)
-        self.assertEqual(evaluation.threshold_pct, d("1.04"))
+        self.assertEqual(evaluation.threshold_pct, d("0.80"))
         self.assertEqual(evaluation.drawdown_pct, d("-4.4776"))
-        # score = 1.5 x min(4.4776 / 1.04, 2.5) — v3.3 낙폭 비율 2.5배 상한 캡
+        # score = 1.5 x min(4.4776 / 0.80, 2.5) — 낙폭 비율 2.5배 상한 캡
         self.assertEqual(evaluation.score, d("3.75"))
 
     def test_entry_blocked_without_enough_dip(self):
@@ -53,7 +53,7 @@ class EntryTests(unittest.TestCase):
         self.assertEqual(evaluation.reason, "no-dip")
 
     def test_rsi_too_high_blocks(self):
-        evaluation = evaluate_entry(self.inputs(rsi2=d("20.01")), self.entry, self.universe)
+        evaluation = evaluate_entry(self.inputs(rsi2=d("30.01")), self.entry, self.universe)
         self.assertFalse(evaluation.allowed)
         self.assertIn("rsi-too-high", evaluation.reasons)
 
@@ -80,10 +80,43 @@ class EntryTests(unittest.TestCase):
         )
         self.assertEqual(evaluation.reason, "chase-block")
 
-    def test_rsi_max_is_20(self):
-        self.assertEqual(self.entry.rsi_max, d("20"))
-        ok = evaluate_entry(self.inputs(rsi2=d("18.00"), last_price=d("96.00")), self.entry, self.universe)
+    def test_rsi_max_is_30(self):
+        """2026-12-03 완화 — RSI(2) 상한 20 → 30."""
+        self.assertEqual(self.entry.rsi_max, d("30"))
+        ok = evaluate_entry(self.inputs(rsi2=d("28.00"), last_price=d("96.00")), self.entry, self.universe)
         self.assertTrue(ok.allowed, ok.reasons)
+        blocked = evaluate_entry(self.inputs(rsi2=d("30.01"), last_price=d("96.00")), self.entry, self.universe)
+        self.assertFalse(blocked.allowed)
+        self.assertIn("rsi-too-high", blocked.reasons)
+
+    def test_sma_floor_is_0_90(self):
+        """2026-12-03 완화 — SMA200 하한 0.95 → 0.90."""
+        self.assertEqual(self.entry.sma_floor_ratio, d("0.90"))
+        # SMA200 110 → 하한 99. 저가 96 은 여전히 미달
+        below = evaluate_entry(self.inputs(sma200=d("110.00")), self.entry, self.universe)
+        self.assertIn("below-sma-floor", below.reasons)
+        # 예전 0.95 기준(104.5)에는 걸렸을 102 는 이제 통과 구간(99) 안이다.
+        inside = evaluate_entry(
+            self.inputs(sma200=d("110.00"), last_price=d("102.00"), hod=d("107.00")),
+            self.entry,
+            self.universe,
+        )
+        self.assertNotIn("below-sma-floor", inside.reasons)
+
+    def test_atr_drawdown_multiple_is_0_40(self):
+        """2026-12-03 완화 — 눌림 임계 = 0.40 x ATR(20)%."""
+        self.assertEqual(self.entry.atr_drawdown_multiple, d("0.40"))
+        threshold, used_fallback = entry_threshold_pct(self.inputs(atr_pct=d("2.00")), self.entry)
+        self.assertFalse(used_fallback)
+        self.assertEqual(threshold, d("0.80"))
+        # -0.85% 눌림은 예전 기준(1.04%)엔 모자랐지만 이제 충분하다.
+        shallow = evaluate_entry(
+            self.inputs(last_price=d("99.15"), hod=d("100.00"), rsi2=d("25.00")),
+            self.entry,
+            self.universe,
+        )
+        self.assertTrue(shallow.allowed, shallow.reasons)
+        self.assertEqual(shallow.threshold_pct, d("0.80"))
 
     def test_sma_floor_blocks(self):
         evaluation = evaluate_entry(self.inputs(sma200=d("130.00")), self.entry, self.universe)
@@ -138,12 +171,12 @@ class EntryTests(unittest.TestCase):
 
     # ------------------------------------------------------------------ 거시 강화
     def test_macro_boost_adds_half_point(self):
-        inputs = self.inputs(last_price=d("98.7"), hod=d("100"))  # -1.3%
+        inputs = self.inputs(last_price=d("98.75"), hod=d("100"))  # -1.25%
         normal = evaluate_entry(inputs, self.entry, self.universe)
         boosted = evaluate_entry(inputs, self.entry, self.universe, extra_drawdown_pct=d("0.5"))
         self.assertTrue(normal.allowed)
         self.assertFalse(boosted.allowed)
-        self.assertEqual(boosted.threshold_pct, d("1.54"))
+        self.assertEqual(boosted.threshold_pct, d("1.30"))
 
     # ------------------------------------------------------------------ 물타기
     def position(self, add_count=0, avg="100"):

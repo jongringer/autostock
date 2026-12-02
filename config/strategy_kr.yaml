@@ -49,12 +49,12 @@ capital:
 
 entry:
   atr_period: 20
-  atr_drawdown_multiple: 0.52    # 장중 고점 대비 -0.52 × ATR(20)% 이상 눌림
+  atr_drawdown_multiple: 0.40    # 장중 고점 대비 -0.40 × ATR(20)% 이상 눌림 — 2026-12-03 완화(0.52→0.40)
   rsi_period: 2
-  rsi_max: 20                    # RSI(2) ≤ 20 — 2026-12-02 완화(15→20)
+  rsi_max: 30                    # RSI(2) ≤ 30 — 2026-12-03 완화(20→30)
   chase_rsi_block: 70            # RSI(2) ≥ 70 이면 추격 매수 차단
   sma_period: 200
-  sma_floor_ratio: 0.95          # 주가 ≥ SMA200 × 0.95
+  sma_floor_ratio: 0.90          # 주가 ≥ SMA200 × 0.90 — 2026-12-03 완화(0.95→0.90)
   score_cap_multiple: 2.5        # 점수 낙폭 비율 최대 2.5배 상한
   crash_atr_multiple: 3.0        # -3.0 × ATR(20)% 초과 급락은 당일 신규 매수 제외
   atr_fallback_pct:
@@ -63,7 +63,7 @@ entry:
     "373220": 1.6
     __default__: 1.3
   signal_ttl_seconds: 900        # BUY 신호 15분 만료
-  signal_redelivery_rsi_max: 20  # 재전달 전 최신 RSI(2) > 20 이면 폐기
+  signal_redelivery_rsi_max: 35  # 재전달 전 최신 RSI(2) > 35 이면 폐기 (rsi_max 30 + 5)
   hod_outlier_filter: true
   # 거래량 타점 보강 (눌림목 지지 가점 · 악재성 대량음봉 차단 · 상승 거래량 돌파)
   volume_spike_multiple: 1.8

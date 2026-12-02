@@ -6,7 +6,21 @@
 
 ## 1. 완료된 작업 및 커밋 이력 (`origin/main`)
 
-현재 백엔드 매매 엔진(미국장 10종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`465 passed, 1 skipped`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+현재 백엔드 매매 엔진(미국장 10종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`468 passed`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+
+### ⑬ 진입 기준 완화 — SMA200×0.90 · RSI(2)≤30 · 0.40×ATR (2026-12-03)
+- **배경**: 12-01·12-02 이틀 연속 체결 0건. 10종목 중 5종목(`GOOGL`·`NVDA`·`CAT`·`TSM`·`AVGO`)이 `SMA200×0.95` 아래로 후보에서 제외되고, 남은 종목도 완만한 장이라 `-0.52×ATR` 눌림·`RSI(2)≤20` 을 못 채웠다. 사용자가 선택 카드에서 **"둘 다 완화"(1번)** 를 골라 반영했다.
+- **변경 (`config/strategy.yaml` · `config/strategy_kr.yaml` 동일)**
+  | 항목 | 이전 | 이후 |
+  |---|---|---|
+  | `entry.sma_floor_ratio` | 0.95 | **0.90** |
+  | `entry.rsi_max` | 20 | **30** |
+  | `entry.atr_drawdown_multiple` | 0.52 | **0.40** |
+  | `entry.signal_redelivery_rsi_max` | 20 | **35** (`rsi_max + 5`) |
+- **재전달 RSI 상한**: `SignalBook(repo, strategy.entry.signal_redelivery_rsi_max)` (`engine/loop.py`·`engine/kr.py`) 로 설정값을 그대로 받는다. `rsi_max` 만 올리고 이 값을 20으로 두면 신호 생성 직후 `rsi > 20` 으로 즉시 폐기되므로 반드시 `rsi_max` 보다 크게(35) 유지한다.
+- **화면·문구 동기화**: `web.py`·`webui.py` 의 `below-sma-floor` 라벨(`SMA200×0.90 미달`), `docs/index.html` 규칙 표·근접도 RSI 점수(15→30), `docs/simulator.html` 상수(`mult:0.40`·`rsiMax:30`·`floor:0.90`·`redeliveryRsi:35`)·하단 규칙 문구, `README.md`·`docs/SPEC-KR.md`·`docs/AWS_DEPLOY_CHECKLIST.md`. 서비스워커 `docs/sw.js` 캐시 `toss-board-v30` → **`v31`**.
+- **테스트**: `tests/test_entry.py`(rsi_max 30·임계 0.80·거시 부스트 1.30), `tests/test_kr_config.py`, `tests/test_kr_engine.py`(재전달 35) 갱신. 전체 `pytest` 통과.
+- **주의**: 수치를 바꿨으므로 백테스트 기준값(2년 +48.68%, MDD -10.18%, 샤프 2.05)은 이 설정의 성과가 아니다. 진입이 잦아진 만큼 하락 추세 종목 편입 위험도 커진다.
 
 ### ⑫ Termux `start` 시 크롬 탭 + 설치 앱 중복 열림 수정 (2026-12-02)
 - **증상**: `bash run_phone.sh start` 후 크롬 브라우저 창과 홈 화면에 설치한 `toss자동매매` 앱(PWA·WebAPK)이 **2개 동시에** 떴습니다.
@@ -91,7 +105,7 @@
 - **장중·일봉 거래량 지표 (`volume_metrics`)**: `src/alpha_shield/indicators.py`
   - 장중 1분봉의 최근 5분 거래량 **중앙값**을 직전 60분(상위 10% 이상치 절사 평균) 기준 거래량과 비교해 `RVOL`(상대거래량 배수) 및 최근 5분 급등률(`surge_pct`) 산출 — 1분 스파이크·마감 동시호가(15:55~16:00 ET) 착시 차단, 오늘 세션 봉 15개 미만이면 RVOL 미산출(`None`, 일봉 부분거래량 폴백 폐기).
 - **투트랙 진입 판정 (`evaluate_entry`)**: `src/alpha_shield/strategy/entry.py`
-  - **공통 안전**: `주가 >= SMA200 × 0.95`, 장중 고점 대비 `-3.0 × ATR(20)%` 비정상 급락 당일 제외.
+  - **공통 안전**: `주가 >= SMA200 × 0.90`, 장중 고점 대비 `-3.0 × ATR(20)%` 비정상 급락 당일 제외.
   - **트랙 A — 상승 거래량 돌파 (`entry_mode="breakout"`)**: `RVOL >= 2.5x` + 최근 급등률 `+0.8%` 이상 + 장중 고점 대비 `0.35%` 이내 밀착(윗꼬리 추격 방지) + `RSI(2) <= 88` 충족 시 진입. `SignalBook.housekeeping`에서 돌파 신호는 `RSI(2) > 25`여도 폐기되지 않도록 예외 처리.
   - **트랙 B — 눌림목 거래량 보강 (`entry_mode="pullback"`)**:
     - `RVOL >= 4.5x` 대량음봉(`surge_pct < 0`) 투매 봉은 `volume-dump-block`으로 진입 차단.
