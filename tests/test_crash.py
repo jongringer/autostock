@@ -156,7 +156,15 @@ class CrashExitEvaluationTests(unittest.TestCase):
         self.assertEqual(at_loss.reason, "panic-dump-exit")
 
     def test_vwap_breakdown_detected_from_bars(self):
-        """고점 -3.5% + 손실 -2% + VWAP 아래 3봉 → vwap-breakdown."""
+        """고점 -3.5% + 손실 -3.5% 이하 + VWAP 아래 3봉 → vwap-breakdown (물타기 구간 -2.5%는 미발동)."""
+        prices_mid = ["100"] * 20 + ["96.4", "96.4", "96.4"]
+        bars_mid = series(et(2026, 12, 1, 10, 0), prices_mid)
+        # 평단 98.8 대비 -2.4% (물타기 구간)에서는 VWAP 손절이 먼저 자르지 않는다
+        no_break = evaluate_crash_exit(
+            self.cfg, daily=[], intraday=bars_mid, price=d("96.4"), avg_price=d("98.8")
+        )
+        self.assertFalse(no_break.vwap_breakdown)
+
         prices = ["100"] * 20 + ["96.6", "96.5", "96.4"]
         bars = series(et(2026, 12, 1, 10, 0), prices)
         crash = evaluate_crash_exit(

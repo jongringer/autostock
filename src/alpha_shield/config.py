@@ -425,7 +425,7 @@ class ExitConfig:
     panic_dump_drop_pct: dec = dec("2.0")
     panic_dump_rvol: dec = dec("2.5")
     panic_dump_lookback_bars: int = 10
-    vwap_breakdown_pnl_pct: dec = dec("2.0")
+    vwap_breakdown_pnl_pct: dec = dec("3.5")
     vwap_breakdown_hod_pct: dec = dec("3.5")
     vwap_breakdown_bars: int = 3
     market_crash_index_pct: dec = dec("2.0")
@@ -742,7 +742,7 @@ def _parse_exit(raw: Mapping[str, Any], where: str) -> ExitConfig:
         panic_dump_drop_pct=dec(exit_raw.get("panic_dump_drop_pct", "2.0")),
         panic_dump_rvol=dec(exit_raw.get("panic_dump_rvol", "2.5")),
         panic_dump_lookback_bars=int(exit_raw.get("panic_dump_lookback_bars", 10)),
-        vwap_breakdown_pnl_pct=dec(exit_raw.get("vwap_breakdown_pnl_pct", "2.0")),
+        vwap_breakdown_pnl_pct=dec(exit_raw.get("vwap_breakdown_pnl_pct", "3.5")),
         vwap_breakdown_hod_pct=dec(exit_raw.get("vwap_breakdown_hod_pct", "3.5")),
         vwap_breakdown_bars=int(exit_raw.get("vwap_breakdown_bars", 3)),
         market_crash_index_pct=dec(exit_raw.get("market_crash_index_pct", "2.0")),

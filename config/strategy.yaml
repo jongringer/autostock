@@ -106,7 +106,7 @@ exit:
   panic_dump_drop_pct: 2.0         # 최근 5~10분 -2.0% 이상 급락 +
   panic_dump_rvol: 2.5             # RVOL(중앙값) ≥ 2.5x 동시 → 즉시 손절(panic-dump-exit)
   panic_dump_lookback_bars: 10     # 급락 측정 창(분)
-  vwap_breakdown_pnl_pct: 2.0      # 평가손익 -2.0% 이하 +
+  vwap_breakdown_pnl_pct: 3.5      # 평가손익 -3.5% 이하 + (물타기 구간 -2~-3%와 충돌 방지)
   vwap_breakdown_hod_pct: 3.5      # 장중 고점 대비 -3.5% 이상 +
   vwap_breakdown_bars: 3           # 당일 VWAP 아래 3봉 연속 → 조기 손절(vwap-breakdown-exit)
   market_crash_index_pct: 2.0      # 지수(QQQ) 당일 -2.0% 이하 또는
