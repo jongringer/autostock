@@ -6,7 +6,22 @@
 
 ## 1. 완료된 작업 및 커밋 이력 (`origin/main`)
 
-현재 백엔드 매매 엔진(미국장 10종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`474 passed`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+현재 백엔드 매매 엔진(미국장 10종목 + 한국 코스피 10종목)과 리스크 가드, 테스트 스위트(**`477 passed, 1 skipped`**)는 100% 구현·검증되어 `origin/main`에 반영된 상태입니다.
+
+### ⑯ 정밀 버그 3건 수정 · 진입 기준 균형 조정 · 돌파 VWAP 필터 · 15:00~16:00 로그 도배 해결 (`2026-12-05`)
+1. **장중 고점(`HOD`) 정규장 1분봉 분리** (`src/alpha_shield/indicators.py` `today_regular_bars`, `loop.py`, `kr.py`, `web.py`):
+   - `intraday_bars(390)` 응답에 전일 오후 봉·프리/야간 봉이 섞여 어제 고점을 오늘 HOD로 착각하던 버그를 제거해 오늘 정규장 봉(`09:30~16:00 ET`, 국장 `09:00~15:30 KST`)으로만 HOD·VWAP을 산출.
+2. **토스 일봉 KST(`+09:00`) 타임존 실시간 동기화** (`indicators.py` `live_closes`):
+   - `last_ts.astimezone(bar_tz).date()`로 변환해 미국장(`ET`)·국장(`KST`) 모두 당일 실시간 `RSI(2)`와 등락률이 어긋나지 않게 수정.
+3. **기기 동기화 레코드 중복 주문 Kill Switch 오탐 제외** (`safety.py` `SYNTHETIC_ORDER_REASONS`):
+   - `device-sync`, `manual-close`, `manual-close-partial` 장부 동기화 기록을 `OrderRateGuard` 및 `AccountKillSwitch.note_order_attempt`에서 제외.
+4. **진입 기준 균형 조정 & 돌파 VWAP 필터** (`config/strategy.yaml`, `config/strategy_kr.yaml`, `entry.py`, `docs/index.html`, `docs/simulator.html`, `docs/sw.js` `v35`):
+   - 눌림목 진입을 과도 완화(`0.90 / RSI 30 / 0.40×ATR`)에서 균형값 **`SMA200×0.93 · RSI(2)≤25 · 0.45×ATR`**(재전달 상한 `30`)로 조정해 2슬롯 조기 소진 방지.
+   - 상승 거래량 돌파(`breakout`) 트랙에 **`현재가 ≥ 당일 VWAP`** 조건(`breakout-below-vwap`)을 추가해 가짜 돌파 차단.
+5. **15:00~16:00 ET(`closing-grace`) 15초 루프·로그 도배 해결 & PC 자동 업데이트** (`loop.py`, `run_pc.bat`):
+   - 소수점 매수·매도가 모두 마감된 `15:00~16:00 ET` 구간에서는 15초 방어 루프를 끄고 **300초 저전력 대기**로 자동 전환.
+   - 체결·메모·상태 변화 없는 동일 사이클 로그는 **5분에 1줄만 요약 출력**(`(이전 동일 상태 N회 생략)`).
+   - `run_pc.bat` 기동 시 `git pull --ff-only origin main` 자동 최신화 추가.
 
 ### ⑮ 성과판 진입 기준 문구 복구 — 1번 완화안 정렬 (`2026-12-04`)
 - **원인**: ⑭ 작업 커밋(`d839a21`)이 노트북의 예전 `docs/index.html` 사본을 그대로 올려, ⑬ 에서 반영한 완화안 문구가 두 곳에서 되돌아갔다. `config/strategy.yaml`·`strategy_kr.yaml` 은 그대로 완화안(`0.40`·`30`·`0.90`·재전달 `35`)이었지만 화면만 옛 기준을 보여 줬다.

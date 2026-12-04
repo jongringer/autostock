@@ -27,7 +27,16 @@ if not exist ".env" (
     exit /b 1
 )
 
-:: 3. state 디렉터리 및 ARMED 파일 확인
+:: 3. GitHub 최신 버전 자동 동기화
+if exist ".git" (
+    echo 🔄 GitHub 최신 버전 확인 중...
+    git pull --ff-only origin main
+    if errorlevel 1 (
+        echo ⚠️  git pull을 건너뛰었습니다 ^(로컬 변경 또는 오프라인 상태^)
+    )
+)
+
+:: 4. state 디렉터리 및 ARMED 파일 확인
 if not exist "state" mkdir state
 if not exist "logs" mkdir logs
 

@@ -36,7 +36,16 @@ from ..guards.gap import (
 from ..guards.macro import MacroGuard
 from ..guards.market import MarketGuard
 from ..guards.news import NewsGuard
-from ..indicators import atr_pct, live_closes, robust_intraday_high, sma, volume_metrics, wilder_rsi
+from ..indicators import (
+    atr_pct,
+    live_closes,
+    robust_intraday_high,
+    session_vwap,
+    sma,
+    today_regular_bars,
+    volume_metrics,
+    wilder_rsi,
+)
 from ..models import (
     ORDER_STATUS_DRY_RUN,
     ORDER_STATUS_FILLED,
@@ -160,7 +169,10 @@ def resolve_loop_interval(
         clock = getattr(engine, "clock", None)
         if session_guard is not None and clock is not None:
             try:
-                if not session_guard.evaluate(clock.now()).is_open:
+                ev = session_guard.evaluate(clock.now())
+                # 장이 닫혀 있거나, 소수점 매수·매도가 모두 마감된 구간(15:00~16:00 ET closing-grace)이면
+                # 15초 초고속 루프를 끄고 일반 주기(300초) 저전력 대기로 전환한다.
+                if not ev.is_open or (not ev.entry_allowed and not ev.fractional_sell_allowed):
                     return interval_seconds
             except Exception:  # noqa: BLE001
                 pass
@@ -240,6 +252,9 @@ class Engine:
         self._market_crash: MarketCrash | None = None
         self._market_crash_notified: date | None = None
         self._gap_state: GapGuardState | None = None
+        self._last_log_sig: tuple[object, ...] | None = None
+        self._last_log_at: datetime | None = None
+        self._suppressed_logs: int = 0
 
     # ================================================================== 공개
     def bootstrap(self) -> None:
@@ -1304,7 +1319,8 @@ class Engine:
                 continue
             # 장중 비정상 급락(-3×ATR) 및 대량음봉 투매(RVOL≥4.5x 음봉) 물타기 차단
             intraday = self._intraday_bars_cached(symbol, cache)
-            hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter)
+            reg_bars = today_regular_bars(intraday, session_date=today)
+            hod = robust_intraday_high(reg_bars, enabled=self.strategy.entry.hod_outlier_filter)
             if hod is not None and quote.last_price > hod:
                 hod = quote.last_price
             if atr is not None and atr > ZERO and hod is not None:
@@ -1543,11 +1559,13 @@ class Engine:
             except Exception as exc:  # noqa: BLE001
                 LOG.warning("1분봉 조회 실패 %s: %s", symbol, exc)
                 intraday_cache[symbol] = []
+        reg_bars = today_regular_bars(intraday_cache[symbol], session_date=bar_day)
         hod = robust_intraday_high(
-            intraday_cache[symbol], enabled=self.strategy.entry.hod_outlier_filter
+            reg_bars, enabled=self.strategy.entry.hod_outlier_filter
         )
         if hod is None or hod < quote.last_price:
             hod = quote.last_price
+        vwap = session_vwap(reg_bars)
         rvol, surge_pct = volume_metrics(daily, intraday_cache[symbol], quote.last_price)
         return SymbolInputs(
             symbol=symbol,
@@ -1560,6 +1578,7 @@ class Engine:
             rvol=rvol,
             surge_pct=surge_pct,
             daily_change_pct=daily_change_pct,
+            vwap=vwap,
         )
 
     def _daily_bars(self, symbol: str, cache: dict[str, list[Bar]]) -> list[Bar]:
@@ -1869,18 +1888,36 @@ class Engine:
         return parts[2] if len(parts) >= 3 else None
 
     def _finish(self, report: CycleReport, session: SessionEvaluation, extra: Mapping[str, object]) -> CycleReport:
+        has_event = bool(report.sells or report.buys or report.notes)
+        sig = (report.skipped or session.reason or "open", tuple(report.blocked))
+        if (
+            not has_event
+            and self._last_log_sig == sig
+            and self._last_log_at is not None
+            and 0 <= (report.at - self._last_log_at).total_seconds() < 300
+        ):
+            self._suppressed_logs += 1
+            LOG.debug("cycle %s | 동일 상태 생략 (%d회)", report.at.isoformat(), self._suppressed_logs)
+            return report
+
+        suffix = f" (이전 동일 상태 {self._suppressed_logs}회 생략)" if self._suppressed_logs > 0 else ""
+        self._last_log_sig = sig
+        self._last_log_at = report.at
+        self._suppressed_logs = 0
+
         if report.skipped:
             LOG.info(
-                "cycle %s | session=%s (장외 대기중) | sells=%d | notes=%s | blocked=%s",
+                "cycle %s | session=%s (장외 대기중) | sells=%d | notes=%s | blocked=%s%s",
                 report.at.isoformat(),
                 report.skipped,
                 len(report.sells),
                 ",".join(report.notes) or "-",
                 ",".join(report.blocked) or "-",
+                suffix,
             )
             return report
         LOG.info(
-            "cycle %s | session=%s | equity=%s cash=%s | sells=%d buys=%d | blocked=%s",
+            "cycle %s | session=%s | equity=%s cash=%s | sells=%d buys=%d | blocked=%s%s",
             report.at.isoformat(),
             session.reason or "open",
             report.equity_usd,
@@ -1888,6 +1925,7 @@ class Engine:
             len(report.sells),
             len(report.buys),
             ",".join(report.blocked) or "-",
+            suffix,
         )
         return report
 

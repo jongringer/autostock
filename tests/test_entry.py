@@ -42,9 +42,9 @@ class EntryTests(unittest.TestCase):
     def test_entry_passes_all_conditions(self):
         evaluation = evaluate_entry(self.inputs(), self.entry, self.universe)
         self.assertTrue(evaluation.allowed, evaluation.reasons)
-        self.assertEqual(evaluation.threshold_pct, d("0.80"))
+        self.assertEqual(evaluation.threshold_pct, d("0.90"))
         self.assertEqual(evaluation.drawdown_pct, d("-4.4776"))
-        # score = 1.5 x min(4.4776 / 0.80, 2.5) — 낙폭 비율 2.5배 상한 캡
+        # score = 1.5 x min(4.4776 / 0.90, 2.5) — 낙폭 비율 2.5배 상한 캡
         self.assertEqual(evaluation.score, d("3.75"))
 
     def test_entry_blocked_without_enough_dip(self):
@@ -53,7 +53,7 @@ class EntryTests(unittest.TestCase):
         self.assertEqual(evaluation.reason, "no-dip")
 
     def test_rsi_too_high_blocks(self):
-        evaluation = evaluate_entry(self.inputs(rsi2=d("30.01")), self.entry, self.universe)
+        evaluation = evaluate_entry(self.inputs(rsi2=d("25.01")), self.entry, self.universe)
         self.assertFalse(evaluation.allowed)
         self.assertIn("rsi-too-high", evaluation.reasons)
 
@@ -80,43 +80,43 @@ class EntryTests(unittest.TestCase):
         )
         self.assertEqual(evaluation.reason, "chase-block")
 
-    def test_rsi_max_is_30(self):
-        """2026-12-03 완화 — RSI(2) 상한 20 → 30."""
-        self.assertEqual(self.entry.rsi_max, d("30"))
-        ok = evaluate_entry(self.inputs(rsi2=d("28.00"), last_price=d("96.00")), self.entry, self.universe)
+    def test_rsi_max_is_25(self):
+        """2026-12-04 균형 조정 — RSI(2) 상한 30 → 25."""
+        self.assertEqual(self.entry.rsi_max, d("25"))
+        ok = evaluate_entry(self.inputs(rsi2=d("24.00"), last_price=d("96.00")), self.entry, self.universe)
         self.assertTrue(ok.allowed, ok.reasons)
-        blocked = evaluate_entry(self.inputs(rsi2=d("30.01"), last_price=d("96.00")), self.entry, self.universe)
+        blocked = evaluate_entry(self.inputs(rsi2=d("25.01"), last_price=d("96.00")), self.entry, self.universe)
         self.assertFalse(blocked.allowed)
         self.assertIn("rsi-too-high", blocked.reasons)
 
-    def test_sma_floor_is_0_90(self):
-        """2026-12-03 완화 — SMA200 하한 0.95 → 0.90."""
-        self.assertEqual(self.entry.sma_floor_ratio, d("0.90"))
-        # SMA200 110 → 하한 99. 저가 96 은 여전히 미달
+    def test_sma_floor_is_0_93(self):
+        """2026-12-04 균형 조정 — SMA200 하한 0.90 → 0.93."""
+        self.assertEqual(self.entry.sma_floor_ratio, d("0.93"))
+        # SMA200 110 → 하한 102.3. 저가 96 은 미달
         below = evaluate_entry(self.inputs(sma200=d("110.00")), self.entry, self.universe)
         self.assertIn("below-sma-floor", below.reasons)
-        # 예전 0.95 기준(104.5)에는 걸렸을 102 는 이제 통과 구간(99) 안이다.
+        # 103.0 은 하한(102.3) 위라 통과한다.
         inside = evaluate_entry(
-            self.inputs(sma200=d("110.00"), last_price=d("102.00"), hod=d("107.00")),
+            self.inputs(sma200=d("110.00"), last_price=d("103.00"), hod=d("108.00")),
             self.entry,
             self.universe,
         )
         self.assertNotIn("below-sma-floor", inside.reasons)
 
-    def test_atr_drawdown_multiple_is_0_40(self):
-        """2026-12-03 완화 — 눌림 임계 = 0.40 x ATR(20)%."""
-        self.assertEqual(self.entry.atr_drawdown_multiple, d("0.40"))
+    def test_atr_drawdown_multiple_is_0_45(self):
+        """2026-12-04 균형 조정 — 눌림 임계 = 0.45 x ATR(20)%."""
+        self.assertEqual(self.entry.atr_drawdown_multiple, d("0.45"))
         threshold, used_fallback = entry_threshold_pct(self.inputs(atr_pct=d("2.00")), self.entry)
         self.assertFalse(used_fallback)
-        self.assertEqual(threshold, d("0.80"))
-        # -0.85% 눌림은 예전 기준(1.04%)엔 모자랐지만 이제 충분하다.
+        self.assertEqual(threshold, d("0.90"))
+        # -0.95% 눌림은 새 기준(0.90%)을 충족한다.
         shallow = evaluate_entry(
-            self.inputs(last_price=d("99.15"), hod=d("100.00"), rsi2=d("25.00")),
+            self.inputs(last_price=d("99.05"), hod=d("100.00"), rsi2=d("24.00")),
             self.entry,
             self.universe,
         )
         self.assertTrue(shallow.allowed, shallow.reasons)
-        self.assertEqual(shallow.threshold_pct, d("0.80"))
+        self.assertEqual(shallow.threshold_pct, d("0.90"))
 
     def test_sma_floor_blocks(self):
         evaluation = evaluate_entry(self.inputs(sma200=d("130.00")), self.entry, self.universe)
@@ -176,7 +176,7 @@ class EntryTests(unittest.TestCase):
         boosted = evaluate_entry(inputs, self.entry, self.universe, extra_drawdown_pct=d("0.5"))
         self.assertTrue(normal.allowed)
         self.assertFalse(boosted.allowed)
-        self.assertEqual(boosted.threshold_pct, d("1.30"))
+        self.assertEqual(boosted.threshold_pct, d("1.40"))
 
     # ------------------------------------------------------------------ 물타기
     def position(self, add_count=0, avg="100"):
@@ -445,6 +445,65 @@ class EntryTests(unittest.TestCase):
         closes, chg = live_closes(bars, d("103"), date(2026, 12, 1))
         self.assertEqual(closes, [d("100"), d("103")])
         self.assertEqual(chg, d("3"))
+
+    def test_live_closes_handles_kst_timestamp_for_us_trade_date(self):
+        """토스 일봉이 KST(+09:00)로 내려와도 ET 거래일과 정확히 매칭한다."""
+        from datetime import datetime
+        from alpha_shield.clock import KST
+
+        bars = [
+            Bar(timestamp=datetime(2026, 12, 1, 6, 0, tzinfo=KST), open=d("100"), high=d("101"), low=d("99"), close=d("100")),
+            Bar(timestamp=datetime(2026, 12, 2, 0, 15, tzinfo=KST), open=d("100.5"), high=d("102"), low=d("100"), close=d("101")),
+        ]
+        closes, chg = live_closes(bars, d("104"), date(2026, 12, 1))
+        self.assertEqual(closes, [d("100"), d("104")])
+        self.assertEqual(chg, d("4"))
+
+    def test_breakout_blocked_below_vwap(self):
+        """상승 거래량 돌파 조건이어도 현재가가 당일 VWAP 아래면 가짜 돌파로 차단한다."""
+        below = evaluate_entry(
+            self.inputs(
+                last_price=d("100.0"),
+                hod=d("100.1"),
+                rsi2=d("85"),
+                rvol=d("3.2"),
+                surge_pct=d("1.2"),
+                vwap=d("100.5"),
+            ),
+            self.entry,
+            self.universe,
+        )
+        self.assertFalse(below.allowed)
+        self.assertEqual(below.reason, "breakout-below-vwap")
+
+        above = evaluate_entry(
+            self.inputs(
+                last_price=d("100.6"),
+                hod=d("100.7"),
+                rsi2=d("85"),
+                rvol=d("3.2"),
+                surge_pct=d("1.2"),
+                vwap=d("100.5"),
+            ),
+            self.entry,
+            self.universe,
+        )
+        self.assertTrue(above.allowed, above.reasons)
+        self.assertEqual(above.entry_mode, "breakout")
+
+    def test_today_regular_bars_strips_yesterday_and_premarket(self):
+        """오늘 정규장 1분봉만 분리해 어제 고점·프리마켓 봉이 HOD에 섞이지 않게 한다."""
+        from alpha_shield.indicators import robust_intraday_high, today_regular_bars
+
+        bars = [
+            Bar(timestamp=et(2026, 12, 1, 15, 50), open=d("140"), high=d("145"), low=d("139"), close=d("140")),
+            Bar(timestamp=et(2026, 12, 2, 8, 30), open=d("138"), high=d("142"), low=d("137"), close=d("138")),
+            Bar(timestamp=et(2026, 12, 2, 9, 31), open=d("135"), high=d("136"), low=d("134"), close=d("135.5")),
+            Bar(timestamp=et(2026, 12, 2, 9, 35), open=d("135.5"), high=d("137"), low=d("135"), close=d("137")),
+        ]
+        reg = today_regular_bars(bars, session_date=date(2026, 12, 2))
+        self.assertEqual(len(reg), 2)
+        self.assertEqual(robust_intraday_high(reg), d("137"))
 
 
 if __name__ == "__main__":

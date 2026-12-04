@@ -208,6 +208,7 @@ class TC806StopLossEODCooldown(unittest.TestCase):
 
         self.h.clock.set(et(2026, 12, 2, 10, 30))
         self.h.daily("NVDA", spread="0.03")
+        self.h.md.set_intraday("NVDA", make_intraday([100.5, 100.0, 96.0], 96.0, day=date(2026, 12, 2)))
         self.h.quote("NVDA", 96)
         report = self.h.cycle()
         self.assertEqual(len([r for r in report.buys if r.status == "FILLED"]), 1)
@@ -345,8 +346,8 @@ class TC809AbnormalCrashGuard(unittest.TestCase):
             atr_pct=dec("2.0"), sma200=dec("90"),
         )
         evaluation = evaluate_entry(inputs, strategy.entry, strategy.universe)
-        self.assertEqual(evaluation.threshold_pct, dec("0.80"))
-        self.assertEqual(evaluation.score, dec("2.2500"))  # 1.5 x (1.2 / 0.80)
+        self.assertEqual(evaluation.threshold_pct, dec("0.90"))
+        self.assertEqual(evaluation.score, dec("2.0000"))  # 1.5 x (1.2 / 0.90)
 
 
 # ====================================================================== TC-810

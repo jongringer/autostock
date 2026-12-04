@@ -5095,11 +5095,11 @@
             <div class="rule-table">
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">✓</span>눌림목 진입 (슬롯 50% + 물타기 50%)</div>
-                <div class="rule-v">장중 고점 대비 -0.40×ATR 눌림 · RSI(2) ≤ 30 · SMA200×0.90 이상</div>
+                <div class="rule-v">장중 고점 대비 -0.45×ATR 눌림 · RSI(2) ≤ 25 · SMA200×0.93 이상</div>
               </div>
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">✓</span>거래량 돌파 (슬롯 80% 1회 투입)</div>
-                <div class="rule-v">RVOL(5분 중앙값) ≥ 2.5x · 5분 +0.8%↑ · 고점 0.35% 밀착 · RSI(2) ≤ 95 · 당일 +5.0% 이하 ·
+                <div class="rule-v">RVOL(5분 중앙값) ≥ 2.5x · 5분 +0.8%↑ · 고점 0.35% 밀착 · 당일 VWAP 위 · RSI(2) ≤ 95 · 당일 +5.0% 이하 ·
                   09:45~14:00 ET</div>
               </div>
               <div class="rule-row">
@@ -6431,7 +6431,7 @@
       const th = Math.max(0.5, Math.abs(Number(u.threshold_pct || 1.5)));
       const dipRatio = clamp((dd / th) * 60, 0, 60);
       const rsi = u.rsi2 == null ? 50 : Number(u.rsi2);
-      const rsiScore = rsi <= 30 ? 30 : clamp(((50 - rsi) / 35) * 25, 0, 25);
+      const rsiScore = rsi <= 25 ? 30 : clamp(((50 - rsi) / 35) * 25, 0, 25);
       const rvol = Number(u.rvol || 0);
       const brkScore = rvol >= 2.0 ? clamp((rvol / 2.5) * 75, 0, 88) : 0;
       return Math.round(Math.max(dipRatio + rsiScore, brkScore));

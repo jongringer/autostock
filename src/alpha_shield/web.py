@@ -38,7 +38,9 @@ from .indicators import (
     atr_pct,
     live_closes,
     robust_intraday_high,
+    session_vwap,
     sma,
+    today_regular_bars,
     volume_metrics,
     wilder_rsi,
 )
@@ -79,13 +81,14 @@ CRASH_INDEX_SYMBOL = "QQQ"
 STATUS_REASONS = {
     "ok": "진입 조건 충족",
     "breakout": "거래량 돌파 충족",
+    "breakout-below-vwap": "VWAP 하단 돌파 차단",
     "breakout-overextended": "당일 과열(+5% 초과) 돌파 차단",
     "breakout-window-closed": "돌파 진입 시한(14:00 ET) 경과",
     "volume-dump-block": "대량음봉 급락 차단",
     "no-dip": "눌림 부족",
     "rsi-too-high": "RSI(2) 높음",
     "chase-block": "추격 차단(눌림 있는데 RSI≥70)",
-    "below-sma-floor": "SMA200×0.90 미달",
+    "below-sma-floor": "SMA200×0.93 미달",
     "abnormal-crash": "비정상 급락(당일 매수 제외)",
     "rsi-unavailable": "RSI 결측",
     "sma200-unavailable": "SMA200 결측",
@@ -1471,9 +1474,11 @@ class WebApp:
             rsi2 = wilder_rsi(closes, entry_cfg.rsi_period) if closes else None
             atr = atr_pct(daily, entry_cfg.atr_period) if daily else None
             sma200 = sma(closes, entry_cfg.sma_period) if closes else None
-            hod = robust_intraday_high(intraday, enabled=entry_cfg.hod_outlier_filter) if intraday else None
+            reg_bars = today_regular_bars(intraday, session_date=None if ext_visible else today)
+            hod = robust_intraday_high(reg_bars, enabled=entry_cfg.hod_outlier_filter) if reg_bars else None
             if price is not None and (hod is None or hod < price):
                 hod = price
+            vwap = session_vwap(reg_bars)
             if price is None:
                 out.append({
                     "symbol": symbol,
@@ -1503,6 +1508,7 @@ class WebApp:
                 rvol=rvol,
                 surge_pct=surge_pct,
                 daily_change_pct=daily_change_pct,
+                vwap=vwap,
             )
             evaluation = evaluate_entry(
                 inputs, entry_cfg, self.strategy.universe, breakout_time_ok=breakout_window_open(now, entry_cfg)
@@ -1830,20 +1836,24 @@ class WebApp:
                     "status": "nodata", "status_label": "시세 없음", "reason": "no-data", "held": symbol in held,
                 })
                 continue
-            closes, daily_change_pct = live_closes(daily, price, to_kst(now).date())
+            closes, daily_change_pct = live_closes(daily, price, to_kst(now).date(), bar_tz=KST)
             rsi2 = wilder_rsi(closes, entry_cfg.rsi_period) if closes else None
             atr = atr_pct(daily, entry_cfg.atr_period) if daily else None
             sma200 = sma(closes, entry_cfg.sma_period) if closes else None
-            hod = robust_intraday_high(intraday, enabled=entry_cfg.hod_outlier_filter) if intraday else None
+            kr_reg = today_regular_bars(
+                intraday, session_date=None, open_hhmm="09:00", close_hhmm="15:30", bar_tz=KST
+            )
+            hod = robust_intraday_high(kr_reg, enabled=entry_cfg.hod_outlier_filter) if kr_reg else None
             if hod is None or hod < price:
                 hod = price
+            vwap = session_vwap(kr_reg)
             rvol, surge_pct = volume_metrics(
                 daily, intraday, price, auction_window=KR_AUCTION_WINDOW, bar_tz=KST
             )
             inputs = SymbolInputs(
                 symbol=symbol, last_price=price, hod=hod, rsi2=rsi2, atr_pct=atr, sma200=sma200,
                 quote_time=quote.timestamp if quote else None,
-                rvol=rvol, surge_pct=surge_pct, daily_change_pct=daily_change_pct,
+                rvol=rvol, surge_pct=surge_pct, daily_change_pct=daily_change_pct, vwap=vwap,
             )
             evaluation = evaluate_entry(inputs, entry_cfg, strategy.universe)
             threshold, _fallback = entry_threshold_pct(inputs, entry_cfg)

@@ -381,12 +381,12 @@ def test_kr_crash_state_fires_on_broad_kospi_decline(tmp_path):
 
 
 def test_kr_exit_config_has_no_unused_force_exit_buffer(tmp_path):
-    """미사용 설정(force_exit_buffer_min)은 정리했고, 신호 재전달 RSI 상한은 진입 기준(30)+5 로 둔다."""
+    """미사용 설정(force_exit_buffer_min)은 정리했고, 신호 재전달 RSI 상한은 진입 기준(25)+5 로 둔다."""
     from alpha_shield.config import load_strategy_kr
 
     strategy = load_strategy_kr()
     assert not hasattr(strategy.exit, "force_exit_buffer_min")
-    assert strategy.entry.signal_redelivery_rsi_max == d("35")
+    assert strategy.entry.signal_redelivery_rsi_max == d("30")
     assert strategy.entry.signal_redelivery_rsi_max > strategy.entry.rsi_max
 
 

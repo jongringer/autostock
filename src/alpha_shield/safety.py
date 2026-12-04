@@ -77,6 +77,9 @@ class HaltSwitch:
             return "halt.flag"
 
 
+SYNTHETIC_ORDER_REASONS = frozenset({"device-sync", "manual-close", "manual-close-partial"})
+
+
 class OrderRateGuard:
     """어뷰징 방지 — 1분 내 주문 6건 초과, 동일 종목·방향 60초 내 중복 차단."""
 
@@ -86,11 +89,18 @@ class OrderRateGuard:
 
     def check(self, symbol: str, side: str, now: datetime) -> GuardDecision:
         minute_ago = now - timedelta(seconds=60)
-        count = self.repo.count_orders(minute_ago)
+        recent_minute = [
+            record
+            for record in self.repo.orders_since(minute_ago)
+            if record.reason not in SYNTHETIC_ORDER_REASONS
+        ]
+        count = len(recent_minute)
         if count >= self.config.max_orders_per_minute:
             return GuardDecision.block("order-rate-limit", orders_last_minute=count)
         window_start = now - timedelta(seconds=self.config.duplicate_order_window_seconds)
         for record in self.repo.orders_since(window_start):
+            if record.reason in SYNTHETIC_ORDER_REASONS:
+                continue
             if record.symbol == symbol and record.side == side and record.status not in ("REJECTED", "CANCELED"):
                 return GuardDecision.block("duplicate-order", existing=record.client_order_id)
         return GuardDecision.ok(orders_last_minute=count)
@@ -338,9 +348,11 @@ class AccountKillSwitch:
 
     # ------------------------------------------------------------------ 중복·불일치
     def note_order_attempt(self, symbol: str, side: str, now: datetime) -> GuardDecision:
-        """5분 내 동일 종목·방향 주문 시도 → Safe Halt."""
+        """5분 내 동일 종목·방향 주문 시도 → Safe Halt (장부 동기화 레코드는 제외)."""
         window_start = now - timedelta(seconds=self.config.duplicate_window_seconds)
         for record in self.repo.orders_since(window_start):
+            if record.reason in SYNTHETIC_ORDER_REASONS:
+                continue
             if record.symbol != symbol or record.side != side:
                 continue
             if record.status in ("REJECTED", "CANCELED"):

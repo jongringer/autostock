@@ -31,7 +31,9 @@ from ..indicators import (
     atr_pct,
     live_closes,
     robust_intraday_high,
+    session_vwap,
     sma,
+    today_regular_bars,
     volume_metrics,
     wilder_rsi,
 )
@@ -561,7 +563,7 @@ class KrEngine:
             if quote is None:
                 continue
             bars = self._daily_bars(position.symbol)
-            closes, _chg = live_closes(bars, quote.last_price, today)
+            closes, _chg = live_closes(bars, quote.last_price, today, bar_tz=KST)
             rsi2 = wilder_rsi(closes, self.strategy.entry.rsi_period) if closes else None
             atr = atr_pct(bars, self.strategy.entry.atr_period) if bars else None
             add_eval = evaluate_add(
@@ -576,7 +578,10 @@ class KrEngine:
                 blocked.append(f"{position.symbol}:add-{add_eval.reason}")
                 continue
             intraday = self._intraday_bars(position.symbol)
-            hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter)
+            reg_bars = today_regular_bars(
+                intraday, session_date=today, open_hhmm="09:00", close_hhmm="15:30", bar_tz=KST
+            )
+            hod = robust_intraday_high(reg_bars, enabled=self.strategy.entry.hod_outlier_filter)
             if hod is not None and quote.last_price > hod:
                 hod = quote.last_price
             if atr is not None and atr > ZERO and hod is not None:
@@ -718,11 +723,15 @@ class KrEngine:
 
     def _build_inputs(self, symbol: str, quote: Quote, bars: Sequence[Bar]) -> SymbolInputs:
         bar_day = kst_date(quote.timestamp) if quote.timestamp is not None else None
-        closes, daily_change_pct = live_closes(bars, quote.last_price, bar_day)
+        closes, daily_change_pct = live_closes(bars, quote.last_price, bar_day, bar_tz=KST)
         intraday = self._intraday_bars(symbol)
-        hod = robust_intraday_high(intraday, enabled=self.strategy.entry.hod_outlier_filter) if intraday else None
+        reg_bars = today_regular_bars(
+            intraday, session_date=bar_day, open_hhmm="09:00", close_hhmm="15:30", bar_tz=KST
+        )
+        hod = robust_intraday_high(reg_bars, enabled=self.strategy.entry.hod_outlier_filter) if reg_bars else None
         if hod is None or hod < quote.last_price:
             hod = quote.last_price
+        vwap = session_vwap(reg_bars)
         rvol, surge_pct = volume_metrics(
             bars, intraday, quote.last_price, auction_window=KR_AUCTION_WINDOW, bar_tz=KST
         )
@@ -737,6 +746,7 @@ class KrEngine:
             rvol=rvol,
             surge_pct=surge_pct,
             daily_change_pct=daily_change_pct,
+            vwap=vwap,
         )
 
     # ------------------------------------------------------------------ 원장

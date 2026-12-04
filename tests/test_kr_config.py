@@ -78,10 +78,10 @@ def test_session_window_matches_korea_rules():
 
 def test_entry_add_exit_parameters_match_us_engine():
     strategy = load_strategy_kr()
-    assert strategy.entry.atr_drawdown_multiple == krw("0.40")
-    assert strategy.entry.rsi_max == krw("30")
-    assert strategy.entry.sma_floor_ratio == krw("0.90")
-    assert strategy.entry.signal_redelivery_rsi_max == krw("35")
+    assert strategy.entry.atr_drawdown_multiple == krw("0.45")
+    assert strategy.entry.rsi_max == krw("25")
+    assert strategy.entry.sma_floor_ratio == krw("0.93")
+    assert strategy.entry.signal_redelivery_rsi_max == krw("30")
     assert strategy.add.trigger_pct == krw("1.5")
     assert strategy.add.atr_multiple == krw("0.8")
     assert strategy.add.max_adds == 1

@@ -176,7 +176,7 @@
   <section class="panel">
     <h2>다중 방어막 (v3.3) <small>브라우저가 직접 계산</small></h2>
     <div class="guardgrid" id="guards"></div>
-    <p class="foot">실적·8-K·뉴스 가드와 계좌 규정(GFV·PDT)·계좌 Kill Switch 상태는 <b>봇 대시보드(`python -m alpha_shield --web`)</b> 에서 확인합니다. 이 페이지는 시장·세션·거시·데이터 가드와 v3.3 전략 판정(점수 2.5배 캡 · 비정상 급락 제외 · SMA200×0.90)을 그대로 재현합니다.</p>
+    <p class="foot">실적·8-K·뉴스 가드와 계좌 규정(GFV·PDT)·계좌 Kill Switch 상태는 <b>봇 대시보드(`python -m alpha_shield --web`)</b> 에서 확인합니다. 이 페이지는 시장·세션·거시·데이터 가드와 v3.3 전략 판정(점수 2.5배 캡 · 비정상 급락 제외 · SMA200×0.93)을 그대로 재현합니다.</p>
   </section>
 
   <section class="panel">
@@ -232,10 +232,10 @@
 const SYMS = ["NVDA","TSLA","AMZN","TSM","AVGO","QQQ","AAPL","GOOGL"];
 const WEIGHT = {NVDA:1.5, TSLA:1.4, AMZN:1.2, TSM:1.1, AVGO:1.0, QQQ:1.0, AAPL:0.9, GOOGL:0.9};
 const OPTS = {
-  atr:20, mult:0.40, rsi:2, rsiMax:30, chase:70, sma:200, floor:0.90,
+  atr:20, mult:0.45, rsi:2, rsiMax:25, chase:70, sma:200, floor:0.93,
   scoreCap:2.5, crashMult:3.0,
   fallback:{QQQ:0.7, AAPL:1.0, GOOGL:1.0, AMZN:1.3}, fallbackDefault:1.5,
-  signalTtl:900, redeliveryRsi:35,
+  signalTtl:900, redeliveryRsi:30,
   add:{trigger:1.5, atrMult:0.8, rsiMax:35, max:1, minHours:2},
   exit:{stop:5.0, stopAdded:3.5, nearStop:0.5, vixLow:18.0, tpLow:8.0, tpHigh:5.0,
         timeTd:10, timeCd:14, cooldown:900, eodCooldown:true,
@@ -574,7 +574,7 @@ function symbolData(sym){
 
 const REASON = {
   "ok":"진입 조건 충족","no-dip":"눌림 부족","rsi-too-high":"RSI(2) 높음","chase-block":"추격 차단(RSI≥70)",
-  "below-sma-floor":"SMA200×0.90 미달","abnormal-crash":"비정상 급락(당일 제외)",
+  "below-sma-floor":"SMA200×0.93 미달","abnormal-crash":"비정상 급락(당일 제외)",
   "rsi-unavailable":"RSI 결측","sma200-unavailable":"SMA200 결측",
   "hod-unavailable":"장중고점 결측","quote-missing":"시세 없음","no-data":"데이터 없음"
 };
@@ -922,7 +922,7 @@ function renderSlots(){
       box.appendChild(d);
     }
   }
-  $("simFoot").textContent = "규칙: 신규 진입 −0.40×ATR(20)% 눌림 + RSI(2)≤30 + 주가≥SMA200×0.90 · 점수 낙폭 비율 최대 2.5배 캡 · "+
+  $("simFoot").textContent = "규칙: 신규 진입 −0.45×ATR(20)% 눌림 + RSI(2)≤25 + 주가≥SMA200×0.93 · 점수 낙폭 비율 최대 2.5배 캡 · "+
     "−3.0×ATR(20)% 초과 급락은 당일 제외 · 물타기 max(−1.5%, 0.8×ATR) & RSI≤35 · 1차 진입 2시간 후 1회 · "+
     "익절 진입 VIX<18 → +8%, 아니면 +5% · 손절 −5.0%(물타기 −3.5%) · 14:50~14:58 ET 선제 청산 · "+
     "시간청산 10거래일/14일(+3% 이상은 고점 대비 −2% 트레일링) · 손절 시 당일 재진입 금지 · 일반 쿨다운 15분";

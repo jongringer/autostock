@@ -1,6 +1,6 @@
 """진입·물타기 판정 — ALPHA SHIELD v3.3 (Hark 1 · Hark 2).
 
-- 신규 진입: 장중 고점 대비 `-0.40 x ATR(20)%` 이상 눌림 + `RSI(2) <= 30` + `주가 >= SMA200 x 0.90`
+- 신규 진입: 장중 고점 대비 `-0.45 x ATR(20)%` 이상 눌림 + `RSI(2) <= 25` + `주가 >= SMA200 x 0.93`
 - 비정상 급락 가드: 장중 고점 대비 `-3.0 x ATR(20)%` 초과 폭락은 당일 신규 매수 제외
 - 슬롯 점수: 알파 가중치 x min(|낙폭| / |진입 임계|, 2.5)
 - 물타기: 평단 대비 max(1.5%, 0.8 x ATR(20)%) 이상 하락 + RSI(2) <= 35 + 1차 진입 후 2시간(또는 익거래일)
@@ -33,6 +33,7 @@ class SymbolInputs:
     rvol: Decimal | None = None
     surge_pct: Decimal | None = None
     daily_change_pct: Decimal | None = None
+    vwap: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,7 @@ class EntryEvaluation:
     rvol: Decimal | None = None
     surge_pct: Decimal | None = None
     daily_change_pct: Decimal | None = None
+    vwap: Decimal | None = None
 
     @property
     def abnormal_crash(self) -> bool:
@@ -154,9 +156,9 @@ def evaluate_entry(
 ) -> EntryEvaluation:
     """신규 진입(Hark 1 눌림목 + 거래량 보강 / 거래량 상승 돌파) 판정.
 
-    1) 공통 안전: 가격/지표 유효, 주가 >= SMA200 x 0.90, -3.0xATR 비정상 급락 차단
-    2) 상승 거래량 돌파(`breakout`): RVOL >= 2.5x + 최근 양봉 급등(>= +0.8%) + 장중 고점 밀착(<= 0.35%) + RSI(2) <= 88
-    3) 눌림목(`pullback`): 장중 고점 대비 -0.40xATR% 이상 눌림 + RSI(2) <= 30
+    1) 공통 안전: 가격/지표 유효, 주가 >= SMA200 x 0.93, -3.0xATR 비정상 급락 차단
+    2) 상승 거래량 돌파(`breakout`): RVOL >= 2.5x + 최근 양봉 급등(>= +0.8%) + 장중 고점 밀착(<= 0.35%) + 주가 >= 당일 VWAP + RSI(2) <= 95
+    3) 눌림목(`pullback`): 장중 고점 대비 -0.45xATR% 이상 눌림 + RSI(2) <= 25
        - 대량음봉 투매(RVOL >= 4.5x & 음봉) 차단(`volume-dump-block`)
        - 거래량 실린 양봉 지지(RVOL >= 1.8x & 양봉) 시 슬롯 점수 가산(`x 1.25`)
     """
@@ -193,6 +195,22 @@ def evaluate_entry(
         and inputs.rsi2 is not None
         and inputs.rsi2 <= entry.breakout_rsi_max
     ):
+        if inputs.vwap is not None and inputs.vwap > ZERO and inputs.last_price < inputs.vwap:
+            return EntryEvaluation(
+                symbol=inputs.symbol,
+                allowed=False,
+                reason="breakout-below-vwap",
+                reasons=("breakout-below-vwap",),
+                drawdown_pct=drawdown,
+                threshold_pct=threshold,
+                score=ZERO,
+                used_fallback=used_fallback,
+                crash_pct=crash_limit,
+                entry_mode="breakout",
+                rvol=inputs.rvol,
+                surge_pct=inputs.surge_pct,
+                daily_change_pct=inputs.daily_change_pct,
+            )
         if not breakout_time_ok:
             return EntryEvaluation(
                 symbol=inputs.symbol,

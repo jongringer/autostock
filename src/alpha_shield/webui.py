@@ -1030,9 +1030,10 @@ PAGE = r"""<!doctype html>
 
   var REASON = {
     "ok":"진입 조건 충족", "breakout":"거래량 돌파 충족",
+    "breakout-below-vwap":"VWAP 하단 돌파 차단",
     "breakout-overextended":"당일 과열(+5% 초과) 돌파 차단", "volume-dump-block":"대량음봉 급락 차단",
     "no-dip":"눌림 부족", "rsi-too-high":"RSI(2) 높음",
-    "chase-block":"추격 차단(RSI≥70)", "below-sma-floor":"SMA200×0.90 미달",
+    "chase-block":"추격 차단(RSI≥70)", "below-sma-floor":"SMA200×0.93 미달",
     "abnormal-crash":"비정상 급락(당일 제외)",
     "rsi-unavailable":"RSI 결측", "sma200-unavailable":"SMA200 결측",
     "hod-unavailable":"장중고점 결측", "invalid-price":"가격 이상",

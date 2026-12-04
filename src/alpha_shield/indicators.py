@@ -267,6 +267,41 @@ def regular_session_bars(
     return out
 
 
+def today_regular_bars(
+    intraday: Sequence[Bar],
+    *,
+    session_date=None,
+    open_hhmm: str = "09:30",
+    close_hhmm: str = "16:00",
+    bar_tz: ZoneInfo = ET,
+    max_gap_minutes: int = 30,
+) -> list[Bar]:
+    """오늘 정규장 1분봉만 분리한다 — 전일 봉·프리/애프터/야간 봉이 HOD·VWAP에 섞이지 않게 한다."""
+    if not intraday:
+        return []
+    ordered = sorted(intraday, key=lambda item: item.timestamp)
+
+    def _bar_date(bar: Bar):
+        if bar.timestamp is None:
+            return None
+        return bar.timestamp.astimezone(bar_tz).date() if bar.timestamp.tzinfo is not None else bar.timestamp.date()
+
+    target_date = session_date if session_date is not None else _bar_date(ordered[-1])
+    if target_date is None:
+        return []
+    day_bars = [bar for bar in ordered if _bar_date(bar) == target_date]
+    if not day_bars:
+        return []
+    open_min = _minutes_of_day(open_hhmm)
+    close_min = _minutes_of_day(close_hhmm)
+    reg = [
+        bar
+        for bar in day_bars
+        if (m := _bar_minutes(bar, bar_tz)) is not None and open_min <= m <= close_min
+    ]
+    return reg if reg else day_bars
+
+
 def volume_metrics(
     daily: Sequence[Bar],
     intraday: Sequence[Bar],
@@ -320,13 +355,18 @@ def live_closes(
     daily: Sequence[Bar],
     last_price: Decimal | None,
     today=None,
+    *,
+    bar_tz: ZoneInfo = ET,
 ) -> tuple[list[Decimal], Decimal | None]:
     """당일 일봉 종가를 실시간 현재가로 동기화하고 전일 종가 대비 당일 등락률(%)을 돌려준다."""
     closes = [bar.close for bar in daily]
     if not daily or last_price is None or last_price <= ZERO:
         return closes, None
     last_ts = daily[-1].timestamp
-    last_bar_date = last_ts.date() if last_ts is not None else None
+    if last_ts is not None:
+        last_bar_date = last_ts.astimezone(bar_tz).date() if last_ts.tzinfo is not None else last_ts.date()
+    else:
+        last_bar_date = None
     if today is not None and last_bar_date == today:
         closes[-1] = last_price
         prev_close = daily[-2].close if len(daily) >= 2 else None

@@ -597,6 +597,41 @@ class EngineFastLoopTests(unittest.TestCase):
         finally:
             h.close()
 
+    def test_closing_grace_switches_to_normal_300s_interval(self):
+        """15:00~16:00 ET(소수점 매수·매도 모두 마감) 구간에서는 보유 종목이 있어도 300초 저전력 대기로 전환한다."""
+        from alpha_shield.engine.loop import resolve_loop_interval
+
+        h = Harness(now=et(2026, 12, 1, 15, 30))
+        try:
+            h.repo.save_position(
+                Position(
+                    symbol="AAPL",
+                    qty=d("0.26"),
+                    avg_price=d("346"),
+                    entry_at=et(2026, 12, 1, 10, 0),
+                    first_entry_date=date(2026, 12, 1),
+                    tp_target_pct=d("5"),
+                )
+            )
+            self.assertEqual(resolve_loop_interval(h.engine, 300, 15, skipped=None), 300)
+        finally:
+            h.close()
+
+    def test_device_sync_does_not_trip_duplicate_order_kill_switch(self):
+        """기기 간 동기화(device-sync) 직후 5분 내 실제 매수가 나가도 중복 주문 Kill Switch가 오작동하지 않는다."""
+        h = Harness()
+        try:
+            h.engine.mode = "live"
+            h.broker._positions = {"AAPL": {"qty": d("0.26"), "avg_price": d("239")}}
+            h.engine.bootstrap()
+            # 동기화 직후 1분 뒤 AAPL BUY 시도
+            now = h.clock.advance(60)
+            self.assertTrue(h.engine.rate_guard.check("AAPL", "BUY", now).allowed)
+            self.assertTrue(h.engine.kill_switch.note_order_attempt("AAPL", "BUY", now).allowed)
+            self.assertFalse(h.engine.kill_switch.active)
+        finally:
+            h.close()
+
 
 if __name__ == "__main__":
     unittest.main()
