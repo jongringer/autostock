@@ -4800,8 +4800,8 @@
           <span style="display:inline-flex;align-items:center;gap:8px">
             <span class="range" id="rangeText">거래 시작 전</span>
             <span class="segtab mini" id="unitToggle">
-              <button data-unit="krw" class="on">원</button>
-              <button data-unit="usd">$</button>
+              <button data-unit="krw">원</button>
+              <button data-unit="usd" class="on">$</button>
             </span>
           </span>
         </div>
@@ -4811,7 +4811,7 @@
           <div>
             <div class="label">누적 토탈 수익</div>
             <div class="amount-line">
-              <span class="big norm" id="totalPnl">0원</span>
+              <span class="big norm" id="totalPnl">$0.00</span>
               <span class="pct norm" id="totalPct">0.00%</span>
             </div>
             <div class="meta-line" id="tradeMeta">0거래일 · 0건 · 승률 —</div>
@@ -4998,8 +4998,8 @@
       <div class="h2">
         <span>📈 누적 수익 곡선</span>
         <span class="segtab mini">
-          <button data-cur="krw" class="on">원</button>
-          <button data-cur="usd">$</button>
+          <button data-cur="krw">원</button>
+          <button data-cur="usd" class="on">$</button>
           <button data-cur="pct">%</button>
         </span>
       </div>
@@ -5291,8 +5291,10 @@
       showKr: (() => { try { return localStorage.getItem("alpha_show_kr") === "1"; } catch (e) { return false; } })(),
       period: "all",
       startDate: "",
-      currency: "krw",
-      unit: "krw",
+      currency: "usd",
+      unit: "usd",
+      unitTouched: false,
+      curTouched: false,
       mode: "offline",
       botUrl: "http://127.0.0.1:8080",
       token: SERVER_TOKEN,
@@ -6806,7 +6808,9 @@
     function setMarket(market) {
       state.market = market;
       syncMarketButtons();
-      if (state.market === "kr") { state.currency = "krw"; }
+      if (!state.curTouched) state.currency = market === "us" ? "usd" : "krw";
+      if (!state.unitTouched) state.unit = market === "us" ? "usd" : "krw";
+      document.querySelectorAll("#unitToggle button[data-unit]").forEach(x => x.classList.toggle("on", x.dataset.unit === state.unit));
       document.querySelectorAll(".graph .segtab button[data-cur]").forEach(x => x.classList.toggle("on", x.dataset.cur === state.currency));
       renderPerf(); renderLive();
       tick();
@@ -6937,6 +6941,7 @@
       b.addEventListener("click", () => {
         document.querySelectorAll("#unitToggle button[data-unit]").forEach(x => x.classList.toggle("on", x === b));
         state.unit = b.dataset.unit;
+        state.unitTouched = true;
         renderPerf();
       });
     });
@@ -6944,6 +6949,7 @@
       b.addEventListener("click", () => {
         document.querySelectorAll(".graph .segtab button[data-cur]").forEach(x => x.classList.toggle("on", x === b));
         state.currency = b.dataset.cur;
+        state.curTouched = true;
         drawChart();
       });
     });

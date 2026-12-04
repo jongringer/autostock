@@ -583,7 +583,7 @@ def test_board_html_renders_kill_switch_halt_banner(harness):
 
     status, sw = _get_html(harness, "/sw.js")
     assert status == 200
-    assert "toss-board-v32" in sw
+    assert "toss-board-v33" in sw
 
 
 def test_board_html_renders_extended_gap_ui(harness):
@@ -970,6 +970,25 @@ def test_day_night_theme_toggle_in_webui_and_docs(harness):
     assert 'data-theme="night"' in index_html
     assert "alpha_theme" in index_html
     assert "#FAF7F2" in index_html
+
+
+def test_perf_default_unit_is_usd():
+    """누적 토탈 수익·수익 곡선의 기본 통화는 달러($)여야 한다(사용자 요청).
+
+    원/코스피/통합으로 직접 바꾸는 토글은 그대로 남고, 초기 디폴트만 달러다.
+    """
+    index_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert 'data-unit="usd" class="on"' in index_html
+    assert 'data-unit="krw" class="on"' not in index_html
+    assert 'data-cur="usd" class="on"' in index_html
+    assert 'data-cur="krw" class="on"' not in index_html
+    assert 'id="totalPnl">$0.00<' in index_html
+    assert 'currency: "usd"' in index_html
+    assert 'unit: "usd"' in index_html
+    # 사용자가 직접 바꾸는 토글 버튼은 유지
+    assert 'data-unit="krw"' in index_html
+    assert 'data-cur="krw"' in index_html
+    assert 'data-cur="pct"' in index_html
 
 
 def test_sqlite_connection_works_across_worker_threads(tmp_path):
