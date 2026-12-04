@@ -1869,6 +1869,16 @@ class Engine:
         return parts[2] if len(parts) >= 3 else None
 
     def _finish(self, report: CycleReport, session: SessionEvaluation, extra: Mapping[str, object]) -> CycleReport:
+        if report.skipped:
+            LOG.info(
+                "cycle %s | session=%s (장외 대기중) | sells=%d | notes=%s | blocked=%s",
+                report.at.isoformat(),
+                report.skipped,
+                len(report.sells),
+                ",".join(report.notes) or "-",
+                ",".join(report.blocked) or "-",
+            )
+            return report
         LOG.info(
             "cycle %s | session=%s | equity=%s cash=%s | sells=%d buys=%d | blocked=%s",
             report.at.isoformat(),

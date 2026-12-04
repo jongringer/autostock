@@ -1014,5 +1014,30 @@ def test_http_response_decompresses_gzip_and_deflate():
     assert df.json() == {"result": {"cashBuyingPower": "425.00"}}
 
 
+def test_web_sync_live_broker_positions_uses_snapshot_vix(harness):
+    from decimal import Decimal as d
+    from alpha_shield.models import AccountState, PositionView
+    from alpha_shield.web import MarketSnapshot
+
+    account = AccountState(
+        cash_usd=d("244.62"),
+        equity_usd=d("425.65"),
+        positions={
+            "AAPL": PositionView(symbol="AAPL", qty=d("0.260623"), avg_price=d("346.59"), last_price=d("347.10")),
+        },
+        as_of=harness.app.clock(),
+    )
+    snap = MarketSnapshot(vix=d("16.5"))
+    repo = harness.app.repo_factory()
+    try:
+        harness.app._sync_live_broker_positions(repo, account, snap, {"AAPL": d("347.10")})
+        pos = repo.position("AAPL")
+        assert pos is not None
+        assert pos.qty == d("0.260623")
+        assert pos.tp_target_pct == d("8.0")
+    finally:
+        repo.close()
+
+
 
 

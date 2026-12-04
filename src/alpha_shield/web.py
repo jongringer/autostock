@@ -937,7 +937,7 @@ class WebApp:
                     )
                     changed = True
 
-            vix = snapshot.vix_close
+            vix = snapshot.vix
             tp_pct = vix_take_profit_pct(vix, self.strategy.exit)
             adopted = adopt_broker_positions(
                 repo,
