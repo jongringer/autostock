@@ -127,6 +127,18 @@ class AutoDetectTests(unittest.TestCase):
         detect_cashflow(self.repo, cash_usd=d("1380"), equity_usd=d("1380"), now=at(1), mode="live")
         self.assertIsNone(detect_cashflow(self.repo, cash_usd=d("1380"), equity_usd=d("1390"), now=at(2), mode="live"))
 
+    def test_cross_device_stock_buy_and_sell_not_mistaken_for_cashflow(self):
+        """타 기기(스마트폰)에서 주식을 매수·매도해 예수금만 바뀌고 총자산이 유지될 때 출금/입금으로 오판하지 않는다."""
+        detect_cashflow(self.repo, cash_usd=d("425.44"), equity_usd=d("425.44"), now=at(), mode="live")
+        # 스마트폰에서 AAPL·AMZN $180.82어치 매수 → 예수금 $244.62, 총자산 $425.65 (+$0.21 수익)
+        flow_buy = detect_cashflow(self.repo, cash_usd=d("244.62"), equity_usd=d("425.65"), now=at(2), mode="live")
+        self.assertIsNone(flow_buy)
+        self.assertEqual(self.repo.cashflows(), [])
+        # 이후 스마트폰에서 전량 매도 → 예수금 $427.10, 총자산 $427.10
+        flow_sell = detect_cashflow(self.repo, cash_usd=d("427.10"), equity_usd=d("427.10"), now=at(3), mode="live")
+        self.assertIsNone(flow_sell)
+        self.assertEqual(self.repo.cashflows(), [])
+
     def _record_buy(self, symbol: str, *, amount: Decimal, at_time: datetime, commission: Decimal = Decimal("0")):
         request = OrderRequest(
             client_order_id=f"t-{symbol}-{at_time.timestamp()}",

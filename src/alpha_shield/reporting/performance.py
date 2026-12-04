@@ -228,17 +228,52 @@ def detect_cashflow(
     """
     anchor = repo.kv_get_json(KV_CASH_ANCHOR)
     if not isinstance(anchor, dict) or "cash_usd" not in anchor or "at" not in anchor:
-        repo.kv_set_json(KV_CASH_ANCHOR, {"at": now.isoformat(), "cash_usd": str(cash_usd)})
+        repo.kv_set_json(
+            KV_CASH_ANCHOR,
+            {"at": now.isoformat(), "cash_usd": str(cash_usd), "equity_usd": None if equity_usd is None else str(equity_usd)},
+        )
         return None
     try:
         anchor_at = datetime.fromisoformat(str(anchor["at"]))
         anchor_cash = dec(anchor["cash_usd"])
+        raw_anchor_eq = anchor.get("equity_usd")
+        anchor_equity = dec(raw_anchor_eq) if raw_anchor_eq not in (None, "") else None
     except (TypeError, ValueError):
-        repo.kv_set_json(KV_CASH_ANCHOR, {"at": now.isoformat(), "cash_usd": str(cash_usd)})
+        repo.kv_set_json(
+            KV_CASH_ANCHOR,
+            {"at": now.isoformat(), "cash_usd": str(cash_usd), "equity_usd": None if equity_usd is None else str(equity_usd)},
+        )
         return None
 
-    expected = anchor_cash + sum((_order_cash_effect(order) for order in repo.orders_since(anchor_at)), ZERO)
+    recent_orders = list(repo.orders_since(anchor_at))
+    expected = anchor_cash + sum((_order_cash_effect(order) for order in recent_orders), ZERO)
     drift = dec(cash_usd) - expected
+
+    # 타 기기(스마트폰↔PC)나 토스 앱에서 주식을 매수·매도하면 로컬 주문 기록 없이 예수금(cash_usd)이 변하지만,
+    # 그만큼 주식 평가금(equity - cash)이 반대 방향으로 변해 총자산(equity_usd)은 거의 그대로 유지된다.
+    # 이를 입금/출금으로 오판하지 않도록 주식 평가금 반대 변동분을 대조해 걸러낸다.
+    if abs(drift) > tolerance and anchor_equity is not None and equity_usd is not None:
+        anchor_stock = anchor_equity - anchor_cash
+        now_stock = dec(equity_usd) - dec(cash_usd)
+        order_stock_effect = sum(
+            (
+                (order.filled_amount or ZERO) if order.side == "BUY" else -(order.filled_amount or ZERO)
+                for order in recent_orders
+            ),
+            ZERO,
+        )
+        unexplained_stock_delta = (now_stock - anchor_stock) - order_stock_effect
+        if drift * unexplained_stock_delta < ZERO:
+            net_external = drift + unexplained_stock_delta
+            stock_swing_allowance = max(tolerance, abs(unexplained_stock_delta) * Decimal("0.15"))
+            if abs(net_external) <= stock_swing_allowance:
+                repo.kv_set_json(
+                    KV_CASH_ANCHOR,
+                    {"at": now.isoformat(), "cash_usd": str(cash_usd), "equity_usd": str(equity_usd)},
+                )
+                return None
+            drift = net_external
+
     flow: Cashflow | None = None
     if abs(drift) > tolerance and record:
         flow = record_cashflow(
@@ -444,15 +479,18 @@ def _bucket(period: str, now: datetime, trades: Sequence[ClosedTrade], points: S
     if start is None:
         start = points[0].at if points else now
     base: Decimal | None = None
+    denom: Decimal = ZERO
     for point in points:
         if point.at >= start:
             base = point.equity_usd - point.net_flow_usd
+            denom = point.equity_usd if point.equity_usd > ZERO else point.net_flow_usd
             break
     if base is None and points:
         base = points[-1].equity_usd - points[-1].net_flow_usd
+        denom = points[-1].equity_usd if points[-1].equity_usd > ZERO else points[-1].net_flow_usd
     current = (points[-1].equity_usd - points[-1].net_flow_usd) if points else ZERO
     pnl = (current - base) if base is not None else ZERO
-    pct = (pnl / base * HUNDRED) if base and base > ZERO else ZERO
+    pct = (pnl / denom * HUNDRED) if denom > ZERO else ZERO
     period_trades = [trade for trade in trades if (trade.close_at.astimezone(KST) if trade.close_at.tzinfo else trade.close_at) >= start]
     wins = sum(1 for trade in period_trades if trade.pnl_usd > ZERO)
     losses = sum(1 for trade in period_trades if trade.pnl_usd < ZERO)

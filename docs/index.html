@@ -583,6 +583,7 @@
     }
 
     @keyframes tmPulse {
+
       0%,
       100% {
         transform: scale(1);
@@ -801,11 +802,14 @@
     }
 
     @keyframes pulseStandby {
-      0%, 100% {
+
+      0%,
+      100% {
         transform: scale(0.96);
         opacity: 0.7;
         box-shadow: 0 0 0 1.5px rgba(148, 163, 184, .16), 0 0 4px rgba(148, 163, 184, .25);
       }
+
       50% {
         transform: scale(1.06);
         opacity: 1;
@@ -2447,6 +2451,7 @@
     }
 
     @keyframes hbPulse {
+
       0%,
       100% {
         opacity: 1
@@ -4036,6 +4041,7 @@
     }
 
     @media (max-width:390px) {
+
       /* 360~390px: Termux 배지 + 테마 + 상태 버튼이 한 줄에 들어가도록 컴팩트화 */
       .head-right {
         gap: 5px;
@@ -5089,11 +5095,12 @@
             <div class="rule-table">
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">✓</span>눌림목 진입 (슬롯 50% + 물타기 50%)</div>
-                <div class="rule-v">장중 고점 대비 -0.40×ATR 눌림 · RSI(2) ≤ 30 · SMA200×0.90 이상</div>
+                <div class="rule-v">장중 고점 대비 -0.52×ATR 눌림 · RSI(2) ≤ 20 · SMA200×0.95 이상</div>
               </div>
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">✓</span>거래량 돌파 (슬롯 80% 1회 투입)</div>
-                <div class="rule-v">RVOL(5분 중앙값) ≥ 2.5x · 5분 +0.8%↑ · 고점 0.35% 밀착 · RSI(2) ≤ 95 · 당일 +5.0% 이하 · 09:45~14:00 ET</div>
+                <div class="rule-v">RVOL(5분 중앙값) ≥ 2.5x · 5분 +0.8%↑ · 고점 0.35% 밀착 · RSI(2) ≤ 95 · 당일 +5.0% 이하 ·
+                  09:45~14:00 ET</div>
               </div>
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">✓</span>포지션별 전용 손절선</div>
@@ -5109,11 +5116,13 @@
               </div>
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">⚡</span>지수 급락 방어</div>
-                <div class="rule-v">QQQ 당일 -2.0% 이하 또는 VIX ≥ 28 → 신규 매수 전면 정지 + 보유 손절 -3.0%로 축소 (market-crash-tight-stop)</div>
+                <div class="rule-v">QQQ 당일 -2.0% 이하 또는 VIX ≥ 28 → 신규 매수 전면 정지 + 보유 손절 -3.0%로 축소
+                  (market-crash-tight-stop)</div>
               </div>
               <div class="rule-row">
                 <div class="rule-k"><span class="ok">⚡</span>VWAP 붕괴 손절</div>
-                <div class="rule-v">손실 -2.0% 이하 + 장중 고점 대비 -3.5% + 당일 VWAP 아래 3봉 연속 → 추세 붕괴로 조기 청산 (vwap-breakdown-exit)</div>
+                <div class="rule-v">손실 -2.0% 이하 + 장중 고점 대비 -3.5% + 당일 VWAP 아래 3봉 연속 → 추세 붕괴로 조기 청산 (vwap-breakdown-exit)
+                </div>
               </div>
             </div>
           </div>
@@ -5657,7 +5666,7 @@
         const x = (a.buckets && a.buckets[key]) || { pnl_usd: "0", trades: 0, wins: 0, losses: 0, win_rate_pct: null };
         const v = Number(x.pnl_usd), p = Number(x.pnl_pct);
         const noTrade = !x.trades && Math.abs(v) < 0.005;
-        const main = noTrade ? moneyText(0, cur, state.unit, true) : (v > 0 ? "+" : "−") + moneyText(Math.abs(v), cur, state.unit, true);
+        const main = noTrade ? moneyText(0, cur, state.unit, true) : moneyText(v, cur, state.unit, true);
         const mainCls = noTrade ? "b-val muted" : ("b-val " + (v >= 0 ? "up" : "down"));
         const wr = x.win_rate_pct == null ? "—" : x.win_rate_pct + "%";
         const closed = (x.wins || 0) + (x.losses || 0);
@@ -6420,7 +6429,7 @@
       const th = Math.max(0.5, Math.abs(Number(u.threshold_pct || 1.5)));
       const dipRatio = clamp((dd / th) * 60, 0, 60);
       const rsi = u.rsi2 == null ? 50 : Number(u.rsi2);
-      const rsiScore = rsi <= 30 ? 30 : clamp(((50 - rsi) / 35) * 25, 0, 25);
+      const rsiScore = rsi <= 15 ? 30 : clamp(((50 - rsi) / 35) * 25, 0, 25);
       const rvol = Number(u.rvol || 0);
       const brkScore = rvol >= 2.0 ? clamp((rvol / 2.5) * 75, 0, 88) : 0;
       return Math.round(Math.max(dipRatio + rsiScore, brkScore));
@@ -6811,7 +6820,7 @@
     if ($("krToggleBtn")) {
       $("krToggleBtn").addEventListener("click", () => {
         state.showKr = !state.showKr;
-        try { localStorage.setItem("alpha_show_kr", state.showKr ? "1" : "0"); } catch (e) {}
+        try { localStorage.setItem("alpha_show_kr", state.showKr ? "1" : "0"); } catch (e) { }
         applyKrVisibility();
       });
     }

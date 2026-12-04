@@ -7,7 +7,8 @@
    예전 캐시에 남은 구버전 화면("/index.html")을 지우고 새 화면으로 다시 채운다. */
 /* v30: 프리·애프터마켓 갭(PRE/POST) 표시와 개장 전 갭 가드 배지 추가 */
 /* v31: 진입 기준 완화 — SMA200×0.90 · RSI(2)≤30 · 0.40×ATR (성과판·시뮬레이터 문구 갱신) */
-const VERSION = "toss-board-v31";
+/* v32: 기기 간(스마트폰↔PC) 주식 매매 오판 방지 + 타 기기 보유 포지션 자동 이어받기 + 부호 중복 표기 수정 */
+const VERSION = "toss-board-v32";
 const SHELL = [
   "./",
   "./index.html",

@@ -42,12 +42,21 @@ from .indicators import (
     volume_metrics,
     wilder_rsi,
 )
+from .engine.manual_sync import (
+    adopt_broker_positions,
+    apply_manual_adjustments,
+    describe_mismatches,
+    detect_manual_changes,
+    recent_order_symbols,
+)
+from .engine.reconcile import reconcile
 from .guards.account import AccountRegulationGuard
 from .guards.gap import GapGuardState, gap_state_from_dict, in_open_block_window
 from .marketdata.macro import MacroCalendarError, load_macro_calendar
 from .models import Bar, CycleReport, ExtendedQuote, Position, Quote
 from .numeric import ZERO, dec, pct4
 from .reporting.performance import (
+    KV_CASH_ANCHOR,
     ensure_initial_deposit,
     reconcile_capital_basis,
     record_cashflow,
@@ -59,7 +68,7 @@ from .safety import AccountKillSwitch, HaltSwitch, LiveOrdersDisabled, SafetyLoc
 from .state.repo import Repo
 from .strategy.crash import market_crash_state
 from .strategy.entry import SymbolInputs, breakout_window_open, entry_threshold_pct, evaluate_entry
-from .strategy.exit import hold_days, stop_loss_pct
+from .strategy.exit import hold_days, stop_loss_pct, vix_take_profit_pct
 from .strategy.slots import free_slots
 from .webui import PAGE
 
@@ -889,6 +898,7 @@ class WebApp:
             except Exception as exc:  # noqa: BLE001
                 return {"equity_usd": None, "cash_usd": None, "positions_value": None, "buffer_usd": None,
                         "spendable_usd": None, "source": "live", "error": str(exc)}
+            self._sync_live_broker_positions(repo, account, snapshot, prices)
             return self._account_payload(account, "live")
         # dry-run: 시작 자금 + 사용자가 입금 컨펌한 금액(최초 잔고 기록은 이미 시작 자금이므로 제외)
         user_flows = sum(
@@ -900,6 +910,72 @@ class WebApp:
         broker = DryRunBroker(starting, clock=self.clock)
         account = broker.account()
         return self._account_payload(account, "dry-run")
+
+    def _sync_live_broker_positions(
+        self, repo: Repo, account, snapshot: MarketSnapshot, prices: Mapping[str, Decimal]
+    ) -> None:
+        """장 외 시간이나 대시보드 단독 조회 시에도 타 기기(스마트폰↔PC) 보유·수동 매도를 즉시 동기화한다."""
+        try:
+            now = self.clock()
+            today = et_date(now)
+            tol = self.guards.risk.reconcile_qty_tolerance
+            local = repo.positions()
+            pending_local = {order.symbol.upper() for order in repo.pending_orders()}
+            recent = recent_order_symbols(repo, now)
+            skip = pending_local | recent
+
+            changed = False
+            if local:
+                changes = [
+                    item
+                    for item in detect_manual_changes(local, account.positions, tol)
+                    if item.symbol.upper() not in skip
+                ]
+                if changes:
+                    apply_manual_adjustments(
+                        repo, changes, now=now, today=today, mode="live", prices=prices
+                    )
+                    changed = True
+
+            vix = snapshot.vix_close
+            tp_pct = vix_take_profit_pct(vix, self.strategy.exit)
+            adopted = adopt_broker_positions(
+                repo,
+                account.positions,
+                universe_symbols=self.strategy.universe.symbols,
+                max_slots=self.strategy.capital.slots,
+                tp_target_pct=tp_pct,
+                entry_vix=vix,
+                now=now,
+                today=today,
+                mode="live",
+                tolerance=tol,
+                skip_symbols=skip,
+            )
+            if adopted:
+                changed = True
+
+            if changed:
+                repo.kv_set_json(
+                    KV_CASH_ANCHOR,
+                    {"at": now.isoformat(), "cash_usd": str(account.cash_usd), "equity_usd": str(account.equity_usd)},
+                )
+            rec = reconcile(repo.positions(), account.positions, tol)
+            if rec.ok:
+                state = repo.kv_get_json("reconcile_state")
+                if isinstance(state, dict) and not state.get("ok", True):
+                    repo.kv_set_json(
+                        "reconcile_state",
+                        {"date": today.isoformat(), "ok": True, "mismatches": [], "at": now.isoformat()},
+                    )
+            else:
+                remaining = describe_mismatches(repo.positions(), account.positions) or list(rec.mismatches)
+                repo.kv_set_json(
+                    "reconcile_state",
+                    {"date": today.isoformat(), "ok": False, "mismatches": remaining, "at": now.isoformat()},
+                )
+        except Exception as exc:  # noqa: BLE001 - 대시보드 조회를 막지 않는다
+            LOG.warning("실계좌 포지션 자동 동기화 실패: %s", exc)
 
     def _account_payload(self, account, source: str) -> dict[str, Any]:
         equity = account.equity_usd
@@ -2163,7 +2239,16 @@ def performance_view(app: "WebApp", period: str = "all", market: str = "us") -> 
         last = repo.last_equity_point()
         stale = last is None or (now - last.at).total_seconds() >= 120
         if mode != "dry-run" and has_real_account and not readonly_live and stale:
-            sync_equity(repo, equity_usd=equity, cash_usd=cash, now=now, mode=mode, detect_flow=mode == "live")
+            rec_state = repo.kv_get_json("reconcile_state")
+            rec_ok = not (isinstance(rec_state, dict) and rec_state.get("ok") is False)
+            sync_equity(
+                repo,
+                equity_usd=equity,
+                cash_usd=cash,
+                now=now,
+                mode=mode,
+                detect_flow=(mode == "live" and rec_ok),
+            )
         board = performance_summary(repo, equity_usd=equity, cash_usd=cash, now=now, period=period)
     finally:
         repo.close()

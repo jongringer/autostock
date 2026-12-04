@@ -562,6 +562,41 @@ class EngineFastLoopTests(unittest.TestCase):
         finally:
             h.close()
 
+    def test_live_mode_adopts_cross_device_broker_positions(self):
+        """live 모드에서는 다른 기기(스마트폰)가 매수해 둔 브로커 유니버스 보유분을 불일치 정지 대신 자동 이어받는다."""
+        from alpha_shield.reporting.performance import closed_trades
+
+        h = Harness()
+        try:
+            h.engine.mode = "live"
+            h.broker._positions = {
+                "AAPL": {"qty": d("0.260623"), "avg_price": d("239.10")},
+                "AMZN": {"qty": d("0.351406"), "avg_price": d("208.50")},
+            }
+            h.broker._cash = d("244.62")
+            h.md.set_daily("AAPL", make_daily([240] * 210, last_day=date(2026, 11, 30)))
+            h.md.set_daily("AMZN", make_daily([210] * 210, last_day=date(2026, 11, 30)))
+            h.md.set_quote("AAPL", 240.0, at=h.clock.now() - timedelta(seconds=10))
+            h.md.set_quote("AMZN", 209.0, at=h.clock.now() - timedelta(seconds=10))
+
+            h.engine.bootstrap()
+            self.assertIsNotNone(h.repo.position("AAPL"))
+            self.assertIsNotNone(h.repo.position("AMZN"))
+            self.assertEqual(h.repo.position("AAPL").qty, d("0.260623"))
+            self.assertEqual(h.repo.position("AMZN").qty, d("0.351406"))
+            state = h.repo.kv_get_json("reconcile_state")
+            self.assertTrue(state["ok"])
+
+            # 이후 이 기기에서 손절/익절 매도가 체결되면 device-sync 매수 로트와 짝지어 닫힌 거래로 집계된다.
+            h.clock.advance(300)
+            h.md.set_quote("AAPL", 220.0, at=h.clock.now() - timedelta(seconds=10))  # 손절 발동
+            report = h.cycle()
+            self.assertEqual(len(report.sells), 1)
+            self.assertIsNone(h.repo.position("AAPL"))
+            self.assertEqual(len(closed_trades(h.repo)), 1)
+        finally:
+            h.close()
+
 
 if __name__ == "__main__":
     unittest.main()
