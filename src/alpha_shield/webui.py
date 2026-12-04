@@ -1058,7 +1058,7 @@ PAGE = r"""<!doctype html>
     var th = Math.max(0.5, Math.abs(Number(u.threshold_pct || 1.5)));
     var dipRatio = clamp((dd / th) * 60, 0, 60);
     var rsi = (u.rsi2 === null || u.rsi2 === undefined) ? 50 : Number(u.rsi2);
-    var rsiScore = rsi <= 15 ? 30 : clamp(((50 - rsi) / 35) * 25, 0, 25);
+    var rsiScore = rsi <= 30 ? 30 : clamp(((50 - rsi) / 35) * 25, 0, 25);
     var rvol = Number(u.rvol || 0);
     var brkScore = rvol >= 2.0 ? clamp((rvol / 2.5) * 75, 0, 88) : 0;
     return Math.round(Math.max(dipRatio + rsiScore, brkScore));

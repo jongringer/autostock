@@ -583,7 +583,34 @@ def test_board_html_renders_kill_switch_halt_banner(harness):
 
     status, sw = _get_html(harness, "/sw.js")
     assert status == 200
-    assert "toss-board-v33" in sw
+    assert "toss-board-v34" in sw
+
+
+def test_board_html_shows_relaxed_entry_criteria(harness):
+    """성과판 규칙표·근접도 점수는 12-03 1번 완화안(-0.40×ATR · RSI(2)≤30 · SMA200×0.90)을 보여야 한다.
+
+    2026-12-04 노트북 커밋이 예전 문구(-0.52×ATR · RSI(2)≤20 · SMA200×0.95)로 덮어써서
+    화면과 config 가 어긋났던 회귀를 막는다.
+    """
+    status, html = _get_html(harness, "/")
+    assert status == 200
+    assert "-0.40×ATR 눌림 · RSI(2) ≤ 30 · SMA200×0.90 이상" in html
+    assert "-0.52×ATR" not in html
+    assert "RSI(2) ≤ 20" not in html
+    assert "SMA200×0.95" not in html
+    assert "const rsiScore = rsi <= 30 ? 30" in html
+
+
+def test_board_html_and_config_entry_criteria_agree():
+    """성과판 문구와 config/strategy.yaml 의 진입 파라미터가 같은 완화안을 가리켜야 한다."""
+    settings, strategy, _guards = load_all(root=ROOT, mode="dry-run", data_dir=str(ROOT / "state"))
+    entry = strategy.entry
+    index_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert entry.atr_drawdown_multiple == Decimal("0.40")
+    assert entry.rsi_max == Decimal("30")
+    assert entry.sma_floor_ratio == Decimal("0.90")
+    assert entry.signal_redelivery_rsi_max == Decimal("35")
+    assert "-0.40×ATR 눌림 · RSI(2) ≤ 30 · SMA200×0.90 이상" in index_html
 
 
 def test_board_html_renders_extended_gap_ui(harness):
